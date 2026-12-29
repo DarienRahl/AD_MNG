@@ -52,14 +52,14 @@ internal sealed class WindowHostRawUserInterface : PSHostRawUserInterface
 
     public override bool KeyAvailable => false;
 
-    public override string WindowTitle { get; set; } = "AD Manager PowerShell";
+    public override string WindowTitle { get; set; } = "Sternik AD PowerShell";
 
     public override void FlushInputBuffer()
     {
     }
 
     public override KeyInfo ReadKey(ReadKeyOptions options) =>
-        throw new NotSupportedException("The AD Manager PowerShell window does not read single keys.");
+        throw new NotSupportedException("The Sternik AD PowerShell window does not read single keys.");
 
     public override void SetBufferContents(Coordinates origin, BufferCell[,] contents)
     {

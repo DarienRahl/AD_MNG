@@ -13,6 +13,8 @@ important requirement is bulk editing.
 | Related documents | [`ARCHITECTURE.md`](ARCHITECTURE.md), architecture decisions in [`adr/`](adr/) |
 | Client decisions | WPF/.NET 10 technology; PL + EN UI; priority: AD Recycle Bin and Exchange/mail attributes; configurable views for OU divisions |
 
+Written before the program was named Sternik AD; AD_MNG here is the program.
+
 **Conventions.** Names of attributes, classes, controls, OIDs, APIs and ADUC UI elements are left in the original
 (English). The note **(to be verified in the lab)** marks a fact the researchers did not confirm in a primary source: it
 was given from memory, came from a search-result snippet, or the sources contradicted each other. Before we base an

@@ -6,6 +6,7 @@ using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.Schema;
+using AdMng.Testing;
 
 namespace AdMng.Presentation.Tests.TestDoubles;
 
@@ -42,6 +43,7 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
         BoundUserDn = "CN=Helpdesk,CN=Users,DC=contoso,DC=test",
         Authentication = AuthenticationMode.Credentials,
         Security = TransportSecurity.SignAndSeal,
+        RecycleBinEnabled = true,
     };
 
     public SessionInfo Info { get; }
@@ -56,13 +58,14 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
 
     /// <summary>
     /// Evaluated when a search starts; a returned task makes that search pause after its first result until the task
-    /// completes (or the search is cancelled). Lets tests hold one specific load in flight.
+    /// completes (or the search is cancelled). Lets tests hold one specific load in flight. A search that finds nothing
+    /// is not held at all: use <see cref="HoldBeforeResults"/> for it.
     /// </summary>
     public Func<DirectorySearch, Task?>? Hold { get; set; }
 
     /// <summary>
     /// Like <see cref="Hold"/>, but the search pauses before its first result - for base reads, whose callers stop
-    /// enumerating after one result.
+    /// enumerating after one result, and for searches that may find nothing.
     /// </summary>
     public Func<DirectorySearch, Task?>? HoldBeforeResults { get; set; }
 
@@ -224,10 +227,16 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
 
     /// <summary>
     /// A server sorted virtual list like AD: offset windows, or a seek (<see cref="VirtualListRequest.SeekValue"/>) to
-    /// the first entry at or after the value in the list order (descending lists: at or below it).
+    /// the first entry at or after the value in the list order (descending lists: at or below it); with entries before
+    /// the target (<see cref="VirtualListRequest.BeforeCount"/>) as AD returns them.
     /// </summary>
     public async Task<VirtualListPage> GetVirtualListPageAsync(DirectorySearch search, VirtualListRequest window, CancellationToken cancellationToken)
     {
+        // The window is checked as LdapDirectorySession checks it: a request it refuses never passes here either.
+        ArgumentOutOfRangeException.ThrowIfNegative(window.Offset, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfLessThan(window.Count, 1, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.BeforeCount, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.EstimatedCount, nameof(window));
         VirtualListRequests.Enqueue((search, window));
         if (search.Sort is null)
         {
@@ -265,9 +274,22 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
             offset = all.Count == 0 ? 0 : Math.Min(window.Offset, all.Count - 1);
         }
 
-        var items = all.Skip(offset).Take(window.Count).Select(o => Project(o, search.Attributes)).ToList();
+        if (VirtualListDc is { } dc)
+        {
+            return dc.Answer(window, all.Count, offset, (start, count) => [.. all.Skip(start).Take(count).Select(o => Project(o, search.Attributes))]);
+        }
+
+        // Entries before the target (fewer at the start of the list); the offset stays the target's.
+        var first = Math.Max(0, offset - window.BeforeCount);
+        var items = all.Skip(first).Take(offset - first + window.Count).Select(o => Project(o, search.Attributes)).ToList();
         return new VirtualListPage(items, offset, all.Count, [0x56, 0x4C, 0x56]);
     }
+
+    /// <summary>
+    /// A domain controller whose VLV numbers are estimates or that drops its contexts (<see cref="VirtualListDcModel"/>);
+    /// null (the default) answers exactly, like the Samba lab.
+    /// </summary>
+    public VirtualListDcModel? VirtualListDc { get; set; }
 
     /// <summary>Number of base reads (<see cref="GetAsync"/>).</summary>
     public int GetCount => _getCount;

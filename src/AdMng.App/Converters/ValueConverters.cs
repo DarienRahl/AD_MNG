@@ -69,6 +69,17 @@ public sealed class EqualsConverter : IValueConverter
 }
 
 /// <summary>
+/// Passes a value through; on the way back a null is not passed on. For the selected value of a combo box bound to a
+/// property that cannot be null: while its items are replaced the combo box has no selection for a moment.
+/// </summary>
+public sealed class KeepValueOnNullConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value ?? Binding.DoNothing;
+}
+
+/// <summary>
 /// Multi-binding: Visible when all values are the same instance (e.g. a document and the selected document), else
 /// Collapsed.
 /// </summary>
@@ -163,4 +174,38 @@ public sealed class ConnectionColorToBrushConverter : IValueConverter
         Connections.ConnectionChrome.Brush(value as Presentation.Connections.ConnectionColor?);
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => DependencyProperty.UnsetValue;
+}
+
+/// <summary>
+/// The name of an area icon (<c>Directory</c> of <c>Icon.Directory</c>) → the glyph that stands in for it in the monochrome style
+/// and in High Contrast (<see cref="Glyphs.ForArea"/>): the categories of the settings and their search results.
+/// </summary>
+[ValueConversion(typeof(string), typeof(string))]
+public sealed class AreaGlyphConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Glyphs.ForArea(value as string);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => DependencyProperty.UnsetValue;
+}
+
+/// <summary>
+/// A count typed into a text box whose empty box means "any": 0 is shown empty and an empty box is 0; what is no count is not
+/// passed on, so the last count stays.
+/// </summary>
+[ValueConversion(typeof(int), typeof(string))]
+public sealed class CountTextConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is int count && count != 0 ? count.ToString(culture) : string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var text = (value as string)?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return 0;
+        }
+
+        return int.TryParse(text, NumberStyles.None, culture, out var count) ? count : Binding.DoNothing;
+    }
 }

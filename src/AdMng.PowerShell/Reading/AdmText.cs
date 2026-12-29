@@ -4,7 +4,7 @@ using System.Resources;
 namespace AdMng.PowerShell.Reading;
 
 /// <summary>
-/// The texts of AD Manager's commands (<c>Resources/CommandStrings(.pl).resx</c>) in the window's language - the culture of the
+/// The texts of Sternik AD's commands (<c>Resources/CommandStrings(.pl).resx</c>) in the window's language - the culture of the
 /// session's host (audit ps-commands-8: about 28 errors and warnings were English in a Polish window). The help of the commands
 /// (<c>Get-Help</c>) stays English like the help of PowerShell itself, and so do the messages of the engine and of the window's own
 /// refusals of the session (the guide says so). A missing key comes back as itself in brackets (a test keeps every key present).
@@ -90,5 +90,96 @@ internal static class AdmText
 
         /// <summary>Plural: {0} = the size of a binary value in bytes.</summary>
         public const string CellBinary = "Cell.Binary";
+
+        // The pending plan (R2a, docs/dev/r2-powershell-writes.md).
+        public const string PlanMissing = "Plan.Missing";
+        public const string PlanTooManyObjects = "Plan.TooManyObjects";
+        public const string PlanAmbiguous = "Plan.Ambiguous";
+        public const string PlanNoGuid = "Plan.NoGuid";
+        public const string PlanShouldProcess = "Plan.ShouldProcess";
+        public const string PlanRefused = "Plan.Refused";
+        public const string PlanRefusedConflict = "Plan.Refused.Conflict";
+        public const string PlanDeleteCombined = "Plan.DeleteCombined";
+        public const string PlanChanged = "Plan.Changed";
+        public const string PlanFull = "Plan.Full";
+        /// <summary>Plural: {0} = how many objects, {1} = examples.</summary>
+        public const string PlanNoChange = "Plan.NoChange";
+        public const string PlanEmpty = "Plan.Empty";
+        public const string PlanPreviewUnavailable = "Plan.Preview.Unavailable";
+        /// <summary>Plural: {0} = how many objects the plan holds.</summary>
+        public const string PlanClearTarget = "Plan.Clear.Target";
+        public const string PlanClearAction = "Plan.Clear.Action";
+        public const string PlanNoteSkipped = "Plan.Note.Skipped";
+        public const string PlanChangeNone = "Plan.Change.None";
+        public const string PlanChangeAddMember = "Plan.Change.AddMember";
+        public const string PlanChangeRemoveMember = "Plan.Change.RemoveMember";
+        public const string PlanChangeRename = "Plan.Change.Rename";
+        public const string PlanChangeMove = "Plan.Change.Move";
+        public const string PlanChangeDelete = "Plan.Change.Delete";
+        public const string PlanChangeDeleteSubtree = "Plan.Change.DeleteSubtree";
+        public const string PlanChangeValueAdd = "Plan.Change.ValueAdd";
+        public const string PlanChangeValueRemove = "Plan.Change.ValueRemove";
+        public const string PlanChangeUnlock = "Plan.Change.Unlock";
+        public const string PlanChangeAccount = "Plan.Change.Account";
+        public const string PlanAccountLocked = "Plan.Account.Locked";
+        public const string PlanAccountUnlocked = "Plan.Account.Unlocked";
+        public const string PlanAccountEnabled = "Plan.Account.Enabled";
+        public const string PlanAccountDisabled = "Plan.Account.Disabled";
+        public const string PlanValueBytes = "Plan.Value.Bytes";
+        public const string PlanValueDate = "Plan.Value.Date";
+        public const string PlanValueEmpty = "Plan.Value.Empty";
+        public const string PlanValueType = "Plan.Value.Type";
+        public const string PlanValueTwice = "Plan.Value.Twice";
+        public const string PlanNothing = "Plan.Nothing";
+        public const string PlanAttributeInvalid = "Plan.Attribute.Invalid";
+        public const string PlanAttributeSecret = "Plan.Attribute.Secret";
+        public const string PlanTargetInvalid = "Plan.Target.Invalid";
+        public const string PlanNameEmpty = "Plan.Name.Empty";
+        public const string PlanRenameOne = "Plan.Rename.One";
+
+        // New objects and passwords (R2b, docs/dev/r2b-powershell-create.md).
+        public const string PlanNewNameEmpty = "Plan.New.Name.Empty";
+        public const string PlanNewPathInvalid = "Plan.New.Path.Invalid";
+        public const string PlanNewNoDefaultContainer = "Plan.New.NoDefaultContainer";
+        public const string PlanNewManagerKind = "Plan.New.Manager.Kind";
+        public const string PlanNewManagedByKind = "Plan.New.ManagedBy.Kind";
+        public const string PlanNewAttributeSecret = "Plan.New.Attribute.Secret";
+        public const string PlanNewAttributeTwice = "Plan.New.Attribute.Twice";
+        public const string PlanNewAttributeBlocked = "Plan.New.Attribute.Blocked";
+        public const string PlanNewAttributeEmpty = "Plan.New.Attribute.Empty";
+        public const string PlanCellYesNo = "Plan.Cell.YesNo";
+        public const string PlanCellNumber = "Plan.Cell.Number";
+        public const string PlanCellGroupCategory = "Plan.Cell.GroupCategory";
+        public const string PlanCellTable = "Plan.Cell.Table";
+        public const string PlanOuUnprotectedHint = "Plan.New.Ou.UnprotectedHint";
+        public const string PlanChangeProtection = "Plan.Change.Protection";
+        public const string PlanChangeChildDeletion = "Plan.Change.ChildDeletion";
+        public const string PlanProtectionOn = "Plan.Protection.On";
+        public const string PlanDenied = "Plan.Protection.Denied";
+        public const string PlanPasswordNotSecure = "Plan.Password.NotSecure";
+        public const string PlanPasswordEmpty = "Plan.Password.Empty";
+        public const string PlanPasswordBoth = "Plan.Password.Both";
+        public const string PlanPasswordNone = "Plan.Password.None";
+        public const string PlanPasswordLengthAlone = "Plan.Password.LengthAlone";
+        public const string PlanPasswordLength = "Plan.Password.Length";
+        public const string PlanPasswordPositional = "Plan.Password.Positional";
+        public const string PlanPasswordNotAUser = "Plan.Password.NotAUser";
+        public const string PlanEnabledWithoutPassword = "Plan.Password.EnabledWithout";
+        public const string PlanChangeAtLogonWithoutPassword = "Plan.Password.ChangeAtLogonWithout";
+        public const string PlanChangeNewUser = "Plan.Change.New.User";
+        public const string PlanChangeNewGroup = "Plan.Change.New.Group";
+        public const string PlanChangeNewContact = "Plan.Change.New.Contact";
+        public const string PlanChangeNewOrganizationalUnit = "Plan.Change.New.OrganizationalUnit";
+        public const string PlanChangeGroupType = "Plan.Change.GroupType";
+        public const string PlanChangePassword = "Plan.Change.Password";
+        public const string PlanChangeAtLogon = "Plan.Change.ChangeAtLogon";
+        public const string PlanRequired = "Plan.Required";
+        public const string PlanPasswordGenerated = "Plan.Password.Generated";
+        public const string PlanPasswordTyped = "Plan.Password.Typed";
+        public const string PlanScopeDomainLocal = "Plan.Scope.DomainLocal";
+        public const string PlanScopeGlobal = "Plan.Scope.Global";
+        public const string PlanScopeUniversal = "Plan.Scope.Universal";
+        public const string PlanCategorySecurity = "Plan.Category.Security";
+        public const string PlanCategoryDistribution = "Plan.Category.Distribution";
     }
 }

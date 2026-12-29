@@ -181,10 +181,19 @@ internal static class PlanValidation
     /// <summary>Schema, syntax, reference and permission validation of the draft's attribute changes.</summary>
     public static async Task ValidateAttributeChangesAsync(PlanningContext context, ObjectPlanDraft draft, EffectivePermissions permissions)
     {
+        // One attribute can have two changes (a linked list with a removal and an addition): a finding is reported once.
+        void Report(ValidationIssue issue)
+        {
+            if (!draft.AttributeIssues.Contains(issue))
+            {
+                draft.AttributeIssues.Add(issue);
+            }
+        }
+
         foreach (var change in draft.AttributeChanges)
         {
             var issues = ValidateChange(context, draft, change).ToList();
-            draft.AttributeIssues.AddRange(issues);
+            issues.ForEach(Report);
             if (issues.Any(i => i.Severity == IssueSeverity.Error && i.Code is IssueCodes.UnknownAttribute or IssueCodes.ReadOnlyAttribute))
             {
                 continue;
@@ -192,7 +201,7 @@ internal static class PlanValidation
 
             if (!permissions.CanWrite(change.Attribute))
             {
-                draft.AttributeIssues.Add(Error(IssueCodes.NotWritable,
+                Report(Error(IssueCodes.NotWritable,
                     $"You do not have permission to write '{change.Attribute}' on this object.", change.Attribute));
             }
 
@@ -204,7 +213,13 @@ internal static class PlanValidation
     /// Uniqueness of sAMAccountName / userPrincipalName / mail values being written: duplicates inside the batch and
     /// values already used by other objects in the domain (batched OR-filter searches).
     /// </summary>
-    public static async Task ValidateUniquenessAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts)
+    /// <param name="context">The planning run.</param>
+    /// <param name="drafts">The objects of the plan.</param>
+    /// <param name="includeMail">
+    /// False when the address checks of the run cover <c>mail</c> (forest-wide, with <c>proxyAddresses</c>;
+    /// docs/dev/p3-mail-addresses.md 7), so that nothing is said twice.
+    /// </param>
+    public static async Task ValidateUniquenessAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts, bool includeMail = true)
     {
         var claims = new Dictionary<UniqueKey, List<ObjectPlanDraft>>();
         foreach (var draft in drafts.Where(d => d.Current is not null))
@@ -212,7 +227,8 @@ internal static class PlanValidation
             foreach (var change in draft.AttributeChanges)
             {
                 var attribute = UniqueAttributes.FirstOrDefault(a => string.Equals(a, change.Attribute, StringComparison.OrdinalIgnoreCase));
-                if (attribute is null || change.Kind is not (AttributeChangeKind.Replace or AttributeChangeKind.AddValues))
+                if (attribute is null || change.Kind is not (AttributeChangeKind.Replace or AttributeChangeKind.AddValues)
+                    || (!includeMail && attribute == Attr.Mail))
                 {
                     continue;
                 }
@@ -545,17 +561,26 @@ internal static class PlanValidation
             return;
         }
 
+        // Values the object already holds are kept, not newly referred to.
+        var kept = new HashSet<string>(change.OldValues, StringComparer.OrdinalIgnoreCase);
         foreach (var value in change.NewValues)
         {
-            if (!DistinguishedName.TryParse(value, out var dn) || dn.IsRoot)
+            if (kept.Contains(value) || !DistinguishedName.TryParse(value, out var dn) || dn.IsRoot)
             {
                 continue;
             }
 
-            if (await context.GetReferenceAsync(value).ConfigureAwait(false) is null)
+            try
             {
-                draft.AttributeIssues.Add(Error(IssueCodes.NotFound,
-                    $"'{change.Attribute}' refers to '{value}', which does not exist.", change.Attribute));
+                if (await context.GetReferenceAsync(value).ConfigureAwait(false) is null)
+                {
+                    draft.AttributeIssues.Add(Error(IssueCodes.NotFound,
+                        $"'{change.Attribute}' refers to '{value}', which does not exist.", change.Attribute));
+                }
+            }
+            catch (DirectoryException ex) when (ex.Kind == DirectoryErrorKind.Referral)
+            {
+                // An object of another domain of the forest: this DC cannot read it, and checks it itself on the write.
             }
         }
     }

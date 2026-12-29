@@ -1,4 +1,5 @@
 using AdMng.App.Behaviors;
+using AdMng.App.Cards;
 using AdMng.App.Infrastructure;
 using AdMng.App.Services;
 using AdMng.Presentation.BatchEditing.Cards;
@@ -7,7 +8,10 @@ using AdMng.Presentation.Services;
 
 namespace AdMng.App;
 
-/// <summary><em>Assign cards…</em> (docs/dev/phase3-card-assignment.md, unit 4) in the smoke test.</summary>
+/// <summary>
+/// <em>Assign cards…</em> (docs/dev/phase3-card-assignment.md, unit 4) and <em>Find card owner…</em> (docs/dev/phase3-card-lookup.md,
+/// unit 4) in the smoke test.
+/// </summary>
 internal static partial class SmokeTest
 {
     /// <summary>
@@ -56,6 +60,34 @@ internal static partial class SmokeTest
         if (walk.CheckScan is not null || walk.SettingsPane is null)
         {
             throw new InvalidOperationException("The settings pane of the card walk did not open after the check scan.");
+        }
+
+        await RenderCardOwnerAsync(factory, windows).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Disconnected, no directory: the window of <em>Find card owner</em> with its status line ("not connected"), the scan card and
+    /// the note a line gets while the window has no session (L13). The window has its keyboard behaviour and the guard is on while it
+    /// is open (L3). The result cards, the empty state, the history and the settings pane need a session and a directory: the UI tests
+    /// render them over the fake directory (CardOwnerWindowTests); the settings pane's Find card owner section is rendered by the
+    /// walk's pane above.
+    /// </summary>
+    private static async Task RenderCardOwnerAsync(IDialogViewModelFactory factory, IWindowService windows)
+    {
+        var lookup = factory.CreateCardOwnerLookup();
+        var window = (CardOwnerWindow)windows.CreateWindow(lookup);
+        UiTestSupport.ShowOffScreen(window);
+        await UiTestSupport.WaitForIdleAsync().ConfigureAwait(true);
+        if (CardScanInput.Of(window) is not { View: not null } || !CardScanGuard.IsHooked)
+        {
+            throw new InvalidOperationException("The lookup window has no keyboard behaviour, or the guard of stray scans is off.");
+        }
+
+        lookup.SubmitLine("04A1B2C3", KeyTiming.None);
+        await UiTestSupport.WaitForIdleAsync().ConfigureAwait(true);
+        if (lookup.Note is null || window.NoteHost.Visibility != System.Windows.Visibility.Visible)
+        {
+            throw new InvalidOperationException("The lookup window without a session did not say that it is paused.");
         }
     }
 }

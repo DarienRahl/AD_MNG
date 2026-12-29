@@ -8,15 +8,20 @@ using AdMng.Presentation.BatchEditing.Cards;
 namespace AdMng.App.Services;
 
 /// <summary>
-/// The process-wide guard of the card windows (design note docs/dev/phase3-card-assignment.md D4, D5): the one input hook of the
-/// program. While at least one card window is open it sees every key and every text input of the process through
+/// The process-wide guard of the card windows (design notes docs/dev/phase3-card-assignment.md D4, D5 and
+/// docs/dev/phase3-card-lookup.md L3): the one input hook of the program. The card windows are of two kinds - a batch editor that
+/// assigns cards (the walk) and the window of <em>Find card owner</em> (the lookup) - and the guard treats them alike: while at
+/// least one of them is open, also when the lookup is the only one, it sees every key and every text input of the process through
 /// <see cref="InputManager.PreProcessInput"/>, before any element does, and hands what is aimed at a card window to that window's
-/// <see cref="CardScanInput"/> (which moves the text to the scan box, ends its lines and guards the window's other states). What
+/// <see cref="CardScanInput"/> (which moves the text to the scan box, ends its lines and guards the window's other states). With a
+/// walk and a lookup both open each takes its own lines. What
 /// is aimed at any other window of the program - a property sheet, whose OK writes without a preview, the main list, where Enter
 /// opens the selected row, a dialog, another connection's window - is watched for a scan: a run of characters at reader speed
 /// ended by Enter or Tab (<see cref="StrayScanRuns"/>, 6 characters). Its line end is handled, so nothing is pressed or opened,
 /// the field gets back what it held, and the card window activated last says so (<em>A card was read into "…" and was not
-/// used</em>), plays the attention tone and comes to the front.
+/// used</em>), plays the attention tone and comes to the front. A lookup left open keeps the guard on for every window of the
+/// process: a password manager's auto-type into a field of another window (6 or more characters at reader speed, then Enter) gets
+/// its Enter stopped too - said openly in the lookup's ready note and the guide (L3).
 /// </summary>
 /// <remarks>
 /// <para><b>Subscribed only while needed.</b> The first card window that is shown subscribes the hook, the last one that closes

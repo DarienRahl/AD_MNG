@@ -1,3 +1,5 @@
+using AdMng.Core.Batch.Pending;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.PowerShell;
@@ -60,6 +62,40 @@ public sealed class PowerShellRegistrationTests
         Assert.Contains("lockdown", source.Calls);
         Assert.True(window.Policies.Transcription.Enabled);
         Assert.Equal(PageStatusKind.Attention, window.Status.Current.Kind);
+    }
+
+    [Fact]
+    public async Task ThePendingPlanExists_OnlyWhenTheHostRegisteredItsPreviewWindow()
+    {
+        var factory = new FakePowerShellSessionFactory();
+        await using (var host = new ConnectionScopeHost(services => services.AddSingleton<IPowerShellSessionFactory>(factory)))
+        {
+            await using var connection = host.CreateConnection();
+            await connection.ConnectAsync();
+            Assert.Null(connection.Get<PowerShellServices>().Plan);
+
+            using var window = connection.Get<IDialogViewModelFactory>().CreatePowerShell();
+            await window.InitializeAsync();
+            Assert.Null(factory.Requests[^1].PlanHost);
+        }
+
+        await using (var host = new ConnectionScopeHost(services =>
+        {
+            services.AddSingleton<IPowerShellSessionFactory>(factory);
+            services.AddScoped<IPendingPlanDialogs, FakePendingPlanDialogs>();
+        }))
+        {
+            await using var connection = host.CreateConnection();
+            await connection.ConnectAsync();
+            var plan = connection.Get<PowerShellServices>().Plan;
+            Assert.NotNull(plan);
+            Assert.IsType<PendingPlanComposer>(plan.Composer);
+            Assert.Same(connection.Get<IPendingPlanDialogs>(), plan.Dialogs);
+
+            using var window = connection.Get<IDialogViewModelFactory>().CreatePowerShell();
+            await window.InitializeAsync();
+            Assert.Same(window.PendingPlan, factory.Requests[^1].PlanHost);
+        }
     }
 
     [Fact]

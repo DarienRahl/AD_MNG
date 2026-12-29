@@ -13,7 +13,7 @@
     <ProjectReference Include="..\AdMng.Core\AdMng.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- 7.6.x is the LTS line that targets net10.0 (7.7 targets net11.0); a version change is a new AD Manager release. -->
+    <!-- 7.6.x is the LTS line that targets net10.0 (7.7 targets net11.0); a version change is a new Sternik AD release. -->
     <PackageReference Include="Microsoft.PowerShell.SDK" />
   </ItemGroup>
   <!-- The sni.dll packages of the SDK's closure are not OSI licensed (ADR-0010, "Package licenses"): every program that uses

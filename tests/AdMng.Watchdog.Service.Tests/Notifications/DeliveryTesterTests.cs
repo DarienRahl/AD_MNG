@@ -122,7 +122,8 @@ public sealed class DeliveryTesterTests
         Assert.Equal([DeliveryStage.HttpRequest, DeliveryStage.HttpResponse], result.Stages.Select(s => s.Stage));
         Assert.Equal("HTTP 202", result.Stages[1].Detail);
         Assert.Contains(DeliveryHints.AcceptedNotDelivered, result.Hints);
-        Assert.Contains("Wiadomość testowa", Assert.Single(sink.Requests).BodyText, StringComparison.Ordinal);
+        // The card names the installation by its instance name – the default of an unconfigured service (RN-D10).
+        Assert.Contains("Sternik Watchdog – wiadomość testowa", Assert.Single(sink.Requests).BodyText, StringComparison.Ordinal);
         Assert.Null(fixture.Health.Channel(channel.Id));
 
         // A test is not counted against the channel's rate limit: a real delivery right after still goes out.

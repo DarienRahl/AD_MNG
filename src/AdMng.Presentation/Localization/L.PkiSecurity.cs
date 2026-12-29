@@ -123,7 +123,6 @@ public static partial class L
         public const string OpenAccount = "PkiEsc.OpenAccount";
         public const string OpenComputer = "PkiEsc.OpenComputer";
         public const string OpenObject = "PkiEsc.OpenObject";
-        public const string NoFixNote = "PkiEsc.NoFixNote";
         public const string Copied = "PkiEsc.Copied";
         public const string ExportCsv = "PkiEsc.ExportCsv";
         public const string ExportHtml = "PkiEsc.ExportHtml";

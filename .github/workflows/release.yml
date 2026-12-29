@@ -1,6 +1,6 @@
 name: Release
 
-# Releases of AD Manager (docs/dev/releasing.md; tools/release/release.sh writes the commits). Three ways to start one:
+# Releases of Sternik AD (docs/dev/releasing.md; tools/release/release.sh writes the commits). Three ways to start one:
 #  - push release notes docs/releases/v<major>.<minor>.<patch>[-suffix].md to a release branch (below). The first line
 #    may name the commit to release: <!-- release-commit: <sha> --> (default: the pushed commit; it must be in the
 #    branch history). The workflow creates the tag on that commit and the GitHub release. Changing the notes of a tag
@@ -14,9 +14,9 @@ name: Release
 # The tag is created by the last job only: after the build, the tests and all packages succeeded.
 # The build job builds, tests and publishes AdMng.exe on Windows and – only for a major release X.0.0 (X >= 1) or when
 # the notes contain <!-- screenshots --> – renders screenshots of exactly that commit (they are large); the
-# openwec-package and linux-package jobs build the Debian packages of AdMng Watchdog from the same commit exactly like
+# openwec-package and linux-package jobs build the Debian packages of Sternik Watchdog from the same commit exactly like
 # the CI jobs of the same names (admng-openwec for Debian 12 and 13 with its GPL-3.0 source tarball, admng-watchdog with
-# the install test on Debian 12 and 13 and lintian). The release gets the AD Manager zip, the screenshots if any, the three
+# the install test on Debian 12 and 13 and lintian). The release gets the Sternik AD zip, the screenshots if any, the three
 # .deb packages, the OpenWEC source tarball and SHA256SUMS.txt of all of them. From 0.3.0 the Watchdog service is
 # Linux-only (docs/dev/watchdog-linux-design.md L1): no Windows Watchdog zip is published any more. Tags v0.* and tags
 # with a suffix are pre-releases.
@@ -195,9 +195,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'full'
     runs-on: windows-latest
-    # As the CI job: the three test steps have their own limits (15, 10 and 60 minutes; the UI tests took 14 to more than 36
-    # minutes on unchanged code), and 100 minutes leave room for all three at their limits and the rest of the job.
-    timeout-minutes: 100
+    # As the CI job: the two test steps have their own limits (15 and 10 minutes); the UI tests are the job "ui-tests".
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -214,15 +213,15 @@ jobs:
           if (-not $env:VERSION.StartsWith($prefix)) {
             throw "Release version $($env:VERSION) does not match VersionPrefix $prefix in Directory.Build.props."
           }
-          "Releasing AD Manager $($env:VERSION) from $(git rev-parse HEAD)"
+          "Releasing Sternik AD $($env:VERSION) from $(git rev-parse HEAD)"
       - name: Restore
         run: dotnet restore AdMng.slnx
       - name: Build
         id: build
         run: dotnet build AdMng.slnx -c Release --no-restore -p:Version=${{ needs.plan.outputs.version }}
-      # The tests in three steps as in CI: the solution but the PowerShell engine tests and the UI tests, then the PowerShell
-      # engine tests with the detailed console logger, then the UI tests, each with its own limit. Any red test step fails
-      # this job, and the release job needs this job to succeed.
+      # The tests in two steps as in CI: the solution but the PowerShell engine tests and the UI tests, then the PowerShell
+      # engine tests with the detailed console logger, each with its own limit (the UI tests run in the job "ui-tests"). Any
+      # red test step fails this job, and the release job needs this job and "ui-tests" to succeed.
       - name: Unit tests
         timeout-minutes: 15
         run: dotnet test AdMng.slnx -c Release --no-build -p:AdMngSkipPowerShellTests=true -p:AdMngSkipUiTests=true
@@ -233,13 +232,6 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 10
         run: dotnet test tests/AdMng.PowerShell.Tests -c Release --no-build --logger "console;verbosity=detailed"
-        env:
-          ADMNG_UI_TESTS: "1"
-      - name: UI tests
-        # Also after a red test step before it, as when all ran in one call. The limit is the one of the CI step.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 60
-        run: dotnet test tests/AdMng.App.UiTests -c Release --no-build
         env:
           ADMNG_UI_TESTS: "1"
       # Publish and smoke test also after a red test step, when the build succeeded, so the log says whether the program
@@ -266,6 +258,12 @@ jobs:
           "AdMng.exe file version $($info.FileVersion), product version $($info.ProductVersion)"
           if (-not "$($info.ProductVersion)".StartsWith($env:VERSION)) {
             "::warning::AdMng.exe reports product version '$($info.ProductVersion)', expected $($env:VERSION)."
+          }
+          # ADR-0011 (RN-D6): the file properties name the product - Task Manager and Explorer show the file description,
+          # and publisher rules made from the signed file take its product name.
+          "AdMng.exe product name '$($info.ProductName)', file description '$($info.FileDescription)'"
+          if ($info.ProductName -cne 'Sternik AD' -or $info.FileDescription -cne 'Sternik AD') {
+            throw "AdMng.exe names '$($info.ProductName)' / '$($info.FileDescription)', expected 'Sternik AD' for both (ADR-0011)"
           }
       - name: Published layout of the PowerShell engine
         # As the CI step of the same name (track R, ADR-0010): the engine runs from the single-file AdMng.exe (the smoke test above proves
@@ -299,9 +297,12 @@ jobs:
         run: |
           $version = $env:VERSION
           New-Item -ItemType Directory -Path dist | Out-Null
-          # Symbols are not shipped in the zip; LICENSE and NOTICE are (Apache-2.0, section 4).
+          # Symbols are not shipped in the zip; LICENSE and NOTICE are (Apache-2.0, section 4). The rule - the top-level
+          # files of the publish folder without .pdb, then LICENSE and NOTICE - is Select-ProgramFiles, which the Microsoft
+          # Store package takes its program from too (docs/dev/microsoft-store.md D2).
           # SHA256SUMS.txt of all release files is written by the release job.
-          $files = @(Get-ChildItem -Path publish -File | Where-Object { $_.Extension -ne '.pdb' }) + @(Get-Item LICENSE, NOTICE)
+          Import-Module ./tools/packaging/AdMng.Packaging.psm1
+          $files = @(Select-ProgramFiles -Folder publish -Add LICENSE, NOTICE)
           Compress-Archive -Path $files.FullName -DestinationPath "dist/AdMng-$version-win-x64.zip"
           if (Test-Path screenshots) {
             Get-ChildItem screenshots -Filter *.png | ForEach-Object {
@@ -332,6 +333,35 @@ jobs:
           name: release-files
           path: dist/
           retention-days: 7
+
+  ui-tests:
+    # As the CI job of the same name: the WPF UI tests in two shards (tools/ci/run-ui-tests.ps1), of the release's commit.
+    name: UI tests (Windows, ${{ matrix.shard }}/2)
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore AdMng.slnx
+      - name: Build
+        run: dotnet build tests/AdMng.App.UiTests -c Release --no-restore -p:Version=${{ needs.plan.outputs.version }}
+      - name: UI tests
+        timeout-minutes: 60
+        shell: pwsh
+        run: tools/ci/run-ui-tests.ps1 -Shard ${{ matrix.shard }}
+        env:
+          ADMNG_UI_TESTS: "1"
 
   openwec-package:
     # As the CI job "openwec-package": OpenWEC from the pinned upstream commit, built in the release's Rust image so that
@@ -462,7 +492,7 @@ jobs:
 
   release:
     name: Create the GitHub release
-    needs: [plan, build, linux-package]
+    needs: [plan, build, ui-tests, linux-package]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -497,14 +527,16 @@ jobs:
           NOTES: ${{ needs.plan.outputs.notes }}
         run: |
           set -euo pipefail
-          title="AD Manager ${VERSION}"
+          # The title is set only when the release is created (ADR-0011, RN-D8 of docs/dev/rename-sternik-ad.md): a
+          # retried run and notes corrected later keep the title a release already has, so older releases keep theirs.
+          title="Sternik AD ${VERSION}"
           prerelease=()
           case "$TAG" in
             v0.*|*-*) prerelease=(--prerelease) ;;
           esac
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
-            gh release edit "$TAG" --title "$title" --notes-file "$NOTES" "${prerelease[@]}"
+            gh release edit "$TAG" --notes-file "$NOTES" "${prerelease[@]}"
           elif [ "$REF_TYPE" = tag ]; then
             gh release create "$TAG" dist/* --verify-tag --title "$title" --notes-file "$NOTES" "${prerelease[@]}"
           else
@@ -547,5 +579,6 @@ jobs:
           NOTES: ${{ needs.plan.outputs.notes }}
         run: |
           set -euo pipefail
-          gh release edit "$TAG" --title "AD Manager ${VERSION}" --notes-file "$NOTES"
+          # Only the description: the release keeps the title it was created with (ADR-0011, RN-D8).
+          gh release edit "$TAG" --notes-file "$NOTES"
           gh release view "$TAG" --json url --jq .url

@@ -152,7 +152,7 @@ public sealed partial class SmtpEmailTransport : INotificationTransport
             var toRejected = client.RejectedRecipients.Where(r => to.Contains(r.Address)).ToList();
             if (toRejected.Count > 0 && client.AcceptedAddresses.All(a => !to.Contains(a)))
             {
-                // Nobody in To got it (a CC may have): classified by the To rejection, as AD Manager's direct transport does.
+                // Nobody in To got it (a CC may have): classified by the To rejection, as Sternik AD's direct transport does.
                 return new SmtpAttempt(SmtpErrorClassifier.ClassifyCommand(toRejected[0].Status, toRejected[0].Reply), client.AcceptedRecipients, 0, toRejected.Count);
             }
 

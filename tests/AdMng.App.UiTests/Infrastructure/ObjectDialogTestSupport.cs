@@ -30,6 +30,9 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
     /// <summary>Answers of <see cref="PickObjectsAsync"/> (nothing is picked when empty).</summary>
     public Queue<IReadOnlyList<string>> PickedObjects { get; } = new();
 
+    /// <summary>Answers of <see cref="PickContainerAsync"/> (nothing is picked when empty).</summary>
+    public Queue<string> PickedContainers { get; } = new();
+
     /// <summary>Record <see cref="ShowPropertiesAsync"/> instead of opening the property sheet.</summary>
     public bool RecordPropertiesOnly { get; set; }
 
@@ -71,7 +74,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
         return Task.FromResult(CloseAnswers.Count > 0 ? CloseAnswers.Dequeue() : CloseAnswer.KeepOpen);
     }
 
-    public Task<string?> PickContainerAsync(IDirectorySession session, string? startDn) => Task.FromResult<string?>(null);
+    public Task<string?> PickContainerAsync(IDirectorySession session, string? startDn) =>
+        Task.FromResult<string?>(PickedContainers.Count > 0 ? PickedContainers.Dequeue() : null);
 
     public Task<IReadOnlyList<string>> PickObjectsAsync(IDirectorySession session, IReadOnlyList<ObjectKind> kinds, bool multiSelect) =>
         Task.FromResult(PickedObjects.Count > 0 ? PickedObjects.Dequeue() : (IReadOnlyList<string>)[]);
@@ -88,11 +92,50 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn) => Inner.ShowNewObjectAsync(kind, parentDn);
 
+    public Task<string?> ShowCopyUserAsync(string templateDn) => Inner.ShowCopyUserAsync(templateDn);
+
+    public Task ShowSurnameChangeAsync(string distinguishedName) => Inner.ShowSurnameChangeAsync(distinguishedName);
+
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
+        Inner.ShowCopyMembershipsAsync(sourceDn, targetDns);
+
+    public Task ShowUpnSuffixChangeAsync(AdMng.Presentation.Wizards.UpnSuffixStart start) => Inner.ShowUpnSuffixChangeAsync(start);
+
+    public Task ShowInactiveAccountsAsync(AdMng.Presentation.Wizards.InactiveAccountsStart start) => Inner.ShowInactiveAccountsAsync(start);
+
+    public Task ShowQuarantineDeleteAsync() => Inner.ShowQuarantineDeleteAsync();
+
+    public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
+
+    public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);
+
+    public Task ShowSheetEditorAsync(AdMng.Presentation.Sheets.SheetStart start) => Inner.ShowSheetEditorAsync(start);
+
     public Task ShowFindAsync(string? startDn) => Inner.ShowFindAsync(startDn);
 
     public Task ShowSessionLogAsync() => Task.CompletedTask;
 
     public Task ShowPowerShellAsync() => Inner.ShowPowerShellAsync();
+
+    public Task ShowCardOwnerAsync() => Inner.ShowCardOwnerAsync();
+
+    public Task ShowBitLockerSearchAsync() => Inner.ShowBitLockerSearchAsync();
+
+    public Task ShowPasswordPoliciesAsync() => Inner.ShowPasswordPoliciesAsync();
+
+    public Task ShowGroupSyncAsync(string? groupDn) => Inner.ShowGroupSyncAsync(groupDn);
+
+    public Task ShowPasteListAsync() => Inner.ShowPasteListAsync();
+
+    public Task ShowLargeGroupsAsync() => Inner.ShowLargeGroupsAsync();
+
+    public Task ShowContainerCountsAsync(string? containerDn) => Inner.ShowContainerCountsAsync(containerDn);
+
+    public Task ShowMembershipReportAsync(AdMng.Presentation.Reports.MembershipReportStart start) => Inner.ShowMembershipReportAsync(start);
+
+    public Task ShowBasketAsync() => Inner.ShowBasketAsync();
+
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Inner.ShowPermissionOptionsAsync(distinguishedNames);
 
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null) => Inner.ShowPowerShellGridAsync(table, closed);
 
@@ -102,13 +145,15 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task ShowAccountReviewAsync() => Inner.ShowAccountReviewAsync();
 
-    public Task ShowSettingsAsync() => Task.CompletedTask;
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => Task.FromResult<string?>(null);
 
     public Task ShowConnectAsync() => Task.CompletedTask;
 
     public Task<bool> ShowChangeDomainControllerAsync() => Inner.ShowChangeDomainControllerAsync();
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor) => Task.FromResult(false);
+
+    public Task<string?> AskNameAsync(NamePrompt prompt) => Task.FromResult<string?>(null);
 
     public Task<bool> ShowFilterEditorAsync(Presentation.Filters.FilterEditorViewModel editor) => Task.FromResult(false);
 

@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.Text;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Services;
+using AdMng.Presentation.Settings;
 using AdMng.Presentation.Watchdog;
 using AdMng.Watchdog.Client;
 using AdMng.Watchdog.Contracts.Events;
@@ -295,6 +296,38 @@ public sealed class WatchdogEventsTests
             Assert.Contains(lines, l => l.Contains("Żaneta Szymańska", StringComparison.Ordinal));
             Assert.Contains(lines, l => l.Contains("'=HYPERLINK", StringComparison.Ordinal));
             Assert.DoesNotContain(lines, l => l.Contains(",=HYPERLINK", StringComparison.Ordinal) || l.Contains(",\"=HYPERLINK", StringComparison.Ordinal));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        h.AssertNoUiErrors();
+    }
+
+    [Fact]
+    public async Task CsvExport_WatchdogEventsUseTheChosenEncoding()
+    {
+        // N8, N9: the events export opened its own file; it now goes through CsvFiles and follows the separator and the encoding.
+        using var h = await WatchdogHarness.CreateAsync();
+        await h.Ad.Settings.UpdateAsync(s =>
+        {
+            s.CsvEncoding = CsvEncodingChoice.Utf8;
+            s.CsvSeparator = CsvSeparatorChoice.Semicolon;
+        }, Ct);
+        var path = Path.Combine(Path.GetTempPath(), $"admng-watchdog-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await h.Ui.RunAsync(async () =>
+            {
+                var tab = await h.OpenAsync();
+                h.Ad.Files.NextSavePath = path;
+                await tab.Events.ExportCsvCommand.ExecuteAsync(null);
+            });
+
+            var bytes = await File.ReadAllBytesAsync(path, Ct);
+            Assert.False(bytes is [0xEF, 0xBB, 0xBF, ..]);
+            Assert.StartsWith("Time;Severity;Event;Object;", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
         }
         finally
         {

@@ -168,14 +168,30 @@ public sealed class ComparisonEntryPointTests
     }
 }
 
-/// <summary>Records what the shell or a property sheet asked the comparison window for.</summary>
+/// <summary>Records what the shell, a property sheet or a window asked the comparison windows for.</summary>
 internal sealed class RecordingComparisonLauncher : IObjectComparisonLauncher
 {
     public List<string> Requests { get; } = [];
 
+    public List<(string A, string B)> Pairs { get; } = [];
+
+    public List<string?> OuRequests { get; } = [];
+
     public Task CompareAsync(string distinguishedName)
     {
         Requests.Add(distinguishedName);
+        return Task.CompletedTask;
+    }
+
+    public Task ComparePairAsync(string distinguishedNameA, string distinguishedNameB)
+    {
+        Pairs.Add((distinguishedNameA, distinguishedNameB));
+        return Task.CompletedTask;
+    }
+
+    public Task CompareOusAsync(string? baseDnA)
+    {
+        OuRequests.Add(baseDnA);
         return Task.CompletedTask;
     }
 }

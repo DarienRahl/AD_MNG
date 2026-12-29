@@ -1,11 +1,13 @@
 [English](en/POWERSHELL.md) · **Polski**
 
-# Okno PowerShell w AD Managerze (etap R1)
+# Okno PowerShell w programie Sternik AD (etapy R1, R2a i R2b)
 
-Ten dokument opisuje okno **PowerShell**: wiersz poleceń przy oknie połączenia z własnymi **poleceniami odczytu** AD Managera
-(`Get-AdmUser`, `Search-AdmObject` i pozostałe), wynikami, które są zwykłymi obiektami PowerShell, siatką dla nich i zasadami,
-które utrzymują okno w bezpiecznych granicach. Etap R1 to **tylko odczyt**: żadne polecenie nie zmienia katalogu (rozdział 9).
-Projekt techniczny: [docs/dev/r1-powershell-window.md](dev/r1-powershell-window.md); decyzje właściciela i ich uzasadnienie:
+Ten dokument opisuje okno **PowerShell**: wiersz poleceń przy oknie połączenia z własnymi **poleceniami odczytu** Sternika AD
+(`Get-AdmUser`, `Search-AdmObject` i pozostałe), wynikami, które są zwykłymi obiektami PowerShell, siatką dla nich, **poleceniami,
+które zbierają zmiany w planie** (`Set-AdmObject`, `Disable-AdmAccount` i inne, a także `New-AdmUser` i `Set-AdmAccountPassword`,
+rozdział 9) i zasadami, które utrzymują okno w bezpiecznych granicach. Żadne polecenie nie zmienia katalogu samo: zmiany trafiają do planu i wykonujesz je z jego podglądu.
+Projekt techniczny: [docs/dev/r1-powershell-window.md](dev/r1-powershell-window.md),
+[docs/dev/r2-powershell-writes.md](dev/r2-powershell-writes.md) i [docs/dev/r2b-powershell-create.md](dev/r2b-powershell-create.md); decyzje właściciela i ich uzasadnienie:
 [ADR-0010](adr/0010-okno-powershell-osadzony-silnik.md).
 
 Zasady, które obowiązują wszędzie:
@@ -13,8 +15,8 @@ Zasady, które obowiązują wszędzie:
 - **Nic z katalogu nie trafia na dysk.** Tekst w oknie, wyniki i historia poleceń istnieją tylko w pamięci okna i znikają
   razem z nim. Plik powstaje wyłącznie wtedy, gdy operator go wskaże albo wybierze w oknie *Zapisz jako* (rozdział 5). Zasady
   grupy mogą to zmienić z zewnątrz programu – rozdział 8.
-- **Żadne polecenie nie zapisuje w katalogu.** Zapisy przechodzą przez plan zmian (podgląd, audyt, cofnięcie); polecenia, które
-  będą do niego dodawać operacje, to etap R2.
+- **Żadne polecenie nie zapisuje w katalogu.** Zapisy przechodzą przez plan zmian (podgląd, audyt, cofnięcie): polecenia
+  zmieniające tylko dodają do niego operacje, a wykonujesz je w podglądzie (rozdział 9).
 - **Jeden kontroler domeny na okno.** Polecenia czytają przez własną sesję okna: ten sam kontroler domeny i to samo konto co
   okno, do którego należą. Nie mają parametrów `-Server` ani `-Credential`, a skrypt w trybie domyślnym nie dosięga sesji okna
   ani jego hasła (rozdział 7).
@@ -27,8 +29,8 @@ ma jedno okno PowerShell; należy do tego połączenia, w tytule pokazuje jego d
 dc01.contoso.test – CONTOSO\admin – PowerShell*) i zamyka się razem z nim. Okna dwóch połączeń niczego nie dzielą: każde ma
 własną sesję PowerShell (*runspace*) i własne zmienne.
 
-Okno uruchamia **PowerShell 7.6 wbudowany w AD Managera**. Nie potrzebujesz `pwsh.exe`, Windows PowerShell ani modułów RSAT i
-nie logujesz się ponownie. Pierwsze okno w uruchomieniu programu startuje krócej niż sekundę (wiersz stanu mówi *Uruchamianie
+Okno uruchamia **PowerShell 7.6 wbudowany w program Sternik AD**. Nie potrzebujesz `pwsh.exe`, Windows PowerShell ani modułów RSAT
+i nie logujesz się ponownie. Pierwsze okno w uruchomieniu programu startuje krócej niż sekundę (wiersz stanu mówi *Uruchamianie
 PowerShell…*); następne są szybkie.
 
 Od góry okno ma:
@@ -42,9 +44,9 @@ Od góry okno ma:
 - **wiersz poleceń** z przyciskami *Uruchom* (gdy polecenie trwa, jest to *Zatrzymaj*), *Wyczyść* i przełącznikiem *Tryb zaufany
   (FullLanguage)*.
 
-Po otwarciu okno pisze dwa wiersze: w jakim jest trybie języka i jak znaleźć polecenia (`Get-Command *-Adm*`,
-`Get-Help <polecenie>`), razem z nazwą tego dokumentu. Pod wynikami zarezerwowano miejsce na oczekujący plan zmian etapu R2; w
-R1 zostaje puste i ukryte.
+Po otwarciu okno pisze trzy wiersze: w jakim jest trybie języka, jak znaleźć polecenia (`Get-Command *-Adm*`,
+`Get-Help <polecenie>`, razem z nazwą tego dokumentu) i że polecenia zmieniające tylko dodają zmiany do planu. Pod wynikami
+pojawia się panel **planu zmian**, gdy plan coś zawiera (rozdział 9).
 
 Zamknięcie okna w trakcie polecenia zadaje pytanie *Zatrzymać trwającą operację i zamknąć okno?* – w trybie zaufanym to, co
 wpiszesz, może zrobić wszystko, więc okno traktuje trwające polecenie jak każdą operację, która może zapisywać.
@@ -52,14 +54,14 @@ wpiszesz, może zrobić wszystko, więc okno traktuje trwające polecenie jak ka
 ## 2. Polecenia
 
 Nazwy są takie same w angielskim i polskim interfejsie. `Get-Command *-Adm*` wypisuje je, `Get-Help <polecenie> -Examples`
-pokazuje pomoc z przykładami (po angielsku, jak pomoc samego PowerShella). Błędy i ostrzeżenia poleceń AD Managera są w języku
+pokazuje pomoc z przykładami (po angielsku, jak pomoc samego PowerShella). Błędy i ostrzeżenia poleceń Sternika AD są w języku
 interfejsu; komunikaty silnika PowerShell (np. *The term '…' is not recognized*) i odmowy samej sesji okna (rozdział 7) są po
 angielsku, jak w każdej konsoli PowerShell. Polecenia nie mają parametrów `-Server` ani `-Credential`: zawsze używają sesji
 okna.
 
 | Polecenie | Co robi | Przykład |
 |---|---|---|
-| `Get-AdmVersion` | Wersje AD Managera i silnika, tryb języka oraz domena, kontroler i konto okna | `Get-AdmVersion` |
+| `Get-AdmVersion` | Wersje Sternika AD i silnika, tryb języka oraz domena, kontroler i konto okna | `Get-AdmVersion` |
 | `Get-AdmObject` | Jeden obiekt według tożsamości albo obiekty znalezione gotowym filtrem LDAP | `Get-AdmObject 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test' -Properties description` |
 | `Get-AdmUser` | Konta użytkowników według tożsamości albo filtrów | `Get-AdmUser -Department 'Księgowość' -Enabled $true -Properties mail,title` |
 | `Get-AdmGroup` | Grupy według tożsamości albo filtrów | `Get-AdmGroup -Name 'GG_*' -GroupScope Global -GroupCategory Security` |
@@ -123,7 +125,7 @@ Prawdziwa sesja (przykładowa firma z testowego katalogu):
 PS> Get-AdmVersion
 
 ApplicationVersion : 1.2.3-test
-EngineVersion      : 7.6.10
+EngineVersion      : 7.6.11
 LanguageMode       : Constrained
 Domain             : contoso.test
 DomainController   : dc01.contoso.test
@@ -223,8 +225,9 @@ polecenie otwiera najwyżej 10 okien właściwości; nazwa, która nie istnieje,
 Plik powstaje w dokładnie trzech przypadkach i tylko wtedy, gdy o to prosisz:
 
 - **`Export-AdmList`** zapisuje obiekty potoku jako CSV tak jak program eksportuje listę: **formuły są chronione** (wartość
-  zaczynająca się od `=`, `+`, `-` lub `@` nie może uruchomić się w Excelu), separator pochodzi z ustawień regionalnych
-  (`-Delimiter ';'` go zastępuje), UTF-8 ze znacznikiem kolejności bajtów. Zapisuje **tylko do pliku, który wskażesz** w
+  zaczynająca się od `=`, `+`, `-` lub `@` nie może uruchomić się w Excelu), separator i kodowanie z *Ustawienia → Listy
+  i eksport → Eksport i kopiowanie* (domyślnie separator z ustawień regionalnych i UTF-8 ze znacznikiem kolejności bajtów;
+  `-Delimiter ';'` zastępuje separator). Zapisuje **tylko do pliku, który wskażesz** w
   `-Path` (pierwszy parametr) **albo wybierzesz w oknie *Zapisz jako***, gdy nie podasz ścieżki. Nigdy nie zapisuje w
   miejscu domyślnym; istniejący plik zastępuje tylko z `-Force`; bez ścieżki i z anulowanym oknem nie zapisuje niczego i
   mówi o tym. Ścieżkę, `-Force` i separator sprawdza, zanim polecenie przed nim cokolwiek przeczyta, więc
@@ -246,6 +249,12 @@ Plik powstaje w dokładnie trzech przypadkach i tylko wtedy, gdy o to prosisz:
 komunikatem, który to mówi, a przekierowanie do pliku (`>`, `>>`, `2>`) jest odrzucane, zanim polecenie ruszy (`> $null` nadal
 odrzuca wynik, a `2>&1` nadal łączy strumienie). Do CSV użyj `Export-AdmList`.
 
+**Ścieżka względna oznacza folder *Dokumenty*.** Okno zaczyna pracę w Twoim folderze *Dokumenty*, niezależnie od tego, skąd
+uruchomiono program, więc `Export-AdmList lista.csv` zapisuje `Dokumenty\lista.csv`, a `Start-Transcript -Path log.txt` –
+`Dokumenty\log.txt`. `Set-Location` (`cd`) zmienia folder na czas sesji; nowe okno i sesja po wyłączeniu trybu zaufanego
+(rozdział 7) zaczynają znowu w *Dokumentach*. `Get-Location` pokazuje, gdzie jesteś. Gdy profil nie ma folderu *Dokumenty*, okno
+zaczyna w folderze, z którego uruchomiono program.
+
 ## 6. Historia i to, co zostaje w pamięci
 
 - **Historia poleceń jest tylko w pamięci okna** – ostatnie 500 wierszy, bez powtórzeń z rzędu. **Góra** i **Dół** chodzą po
@@ -256,10 +265,14 @@ odrzuca wynik, a `2>&1` nadal łączy strumienie). Do CSV użyj `Export-AdmList`
   albo z wartością wpisaną wprost dla nazwy sekretu – parametru (`-Password 'tekst'`), klucza tablicy skrótów (`@{ Password = 'tekst' }`,
   także przekazanej przez `@h` i klucza złożonego ze zmiennej, jak `"Pass$x"`) albo zmiennej lub właściwości (`$password = 'tekst'`,
   `$cred.Password = 'tekst'`). Nazwą sekretu jest nazwa, która zawiera `Password`, `Passwd`, `Passphrase`, `Pwd`, `Secret`,
-  `Token`, `ApiKey` lub `PrivateKey`, nazwa `Pw`, `Pin` albo `Key` w całości i skróty `-Pa`, `-Pas`, `-Pass`. Wartość w
+  `Token`, `ApiKey` lub `PrivateKey`, nazwa `Pw`, `Pin` albo `Key` w całości i skróty `-Pa`, `-Pas`, `-Pass`, `-AccountP`, `-NewP`,
+  `-OldP` i dłuższe, a przy `New-AdmUser` i `Set-AdmAccountPassword` każdy skrót parametru hasła, także `-A` i `-N`. Wartość w
   nawiasach albo złożona z samych napisów (`-Password ('tekst')`, `$password = 'te' + 'kst'`, `$password = $x = 'tekst'`) liczy
   się tak samo jak wpisana wprost. Nie jest zapamiętywany także
-  wiersz z wartością wpisaną bez nazwy parametru dla polecenia, którego nazwa mówi o haśle (`Reset-AdmPassword jan 'tekst'`),
+  wiersz z wartością wpisaną bez nazwy parametru dla polecenia, którego nazwa mówi o haśle (`Set-AdmAccountPassword jan 'tekst'`),
+  ani dla `New-AdmUser` po nazwie (`New-AdmUser jan 'tekst'`; sama nazwa tego polecenia, sama tożsamość `Set-AdmAccountPassword`
+  przy `-NewPassword` albo `-GeneratePassword` bez `-Identity` i liczba po `-PasswordLength` nie są sekretem, więc taki wiersz
+  jest pamiętany),
   z napisem, który trafia do nazwy sekretu przez zmienną ustawioną w tym samym wierszu (`$p = 'tekst'; Set-Thing -Password $p`),
   z poświadczeniem złożonym z napisu (`New-Object PSCredential 'jan', 'tekst'`, `[pscredential]::new('jan', 'tekst')`) ani z
   hasłem programu konsolowego: po `net user jan` (`net user jan tekst`) i po `net use \\serwer\udział`, w przełączniku z nazwą
@@ -269,7 +282,8 @@ odrzuca wynik, a `2>&1` nadal łączy strumienie). Do CSV użyj `Export-AdmList`
   konsolowego spoza tych nazw ani nazwy spoza listy (np. polskiej: `$haslo = 'tekst'` zostaje zapamiętany). Wpisany wiersz zostaje
   też w obszarze wyników, dopóki go nie wyczyścisz albo nie zamkniesz okna – z hasłem, które filtr rozpoznał, zastąpionym przez
   `***` (polecenie działa z hasłem, jak je wpisano) – a zasady grupy albo sam PowerShell mogą go zarejestrować (rozdział 8), więc nie wpisuj hasła do
-  polecenia w ogóle. Hasło, o które prosi `Read-Host -AsSecureString` albo parametr obowiązkowy, wpisuje się w polu hasła i
+  polecenia w ogóle. Błąd polecenia z rozpoznanym hasłem okno pokazuje bez miejsca w skrypcie (silnik zacytowałby tam cały
+  wiersz, z hasłem); komunikat, który sam powtarza wartość (np. nieudana konwersja), nie jest maskowany. Hasło, o które prosi `Read-Host -AsSecureString` albo parametr obowiązkowy, wpisuje się w polu hasła i
   nigdy nie jest pokazywane.
 - **Program nie zapisuje niczego więcej.** PSReadLine nie jest ładowany (nie ma pliku historii), żaden profil nie jest
   uruchamiany (`$PROFILE` nigdy nie jest ładowany), telemetria i kanał diagnostyczny silnika są wyłączone, automatyczne
@@ -278,12 +292,12 @@ odrzuca wynik, a `2>&1` nadal łączy strumienie). Do CSV użyj `Export-AdmList`
   foldery PowerShella (*AppData*, *Dokumenty*) są też porównywane przed i po. Jedyne pliki, które silnik zapisuje sam z siebie, są na Windows: żeby
   sprawdzić, czy działa AppLocker, zapisuje w Twoim folderze tymczasowym dwa małe pliki testowe,
   `__PSScriptPolicyTest_<losowo>.ps1` i `.psm1` (wiersz komentarza, żadnych danych z katalogu), i od razu je usuwa – raz na
-  jedno uruchomienie AD Managera, gdy otwiera się pierwsze okno PowerShell. Dziennik diagnostyczny programu nigdy nie zawiera
+  jedno uruchomienie Sternika AD, gdy otwiera się pierwsze okno PowerShell. Dziennik diagnostyczny programu nigdy nie zawiera
   polecenia ani wartości.
 
 ## 7. Tryby języka i tryb zaufany
 
-**Okno zaczyna w trybie *ConstrainedLanguage*.** Polecenia AD Managera, zwykłe cmdlety, zmienne, pętle, warunki i bloki
+**Okno zaczyna w trybie *ConstrainedLanguage*.** Polecenia Sternika AD, zwykłe cmdlety, zmienne, pętle, warunki i bloki
 skryptów działają; ograniczony jest dowolny kod .NET:
 
 - `[pscustomobject]@{ a = 1 }` jest odrzucane (*Only core types are supported in this language mode*); użyj `New-Object PSObject
@@ -291,11 +305,15 @@ skryptów działają; ograniczony jest dowolny kod .NET:
 - wywołanie metody typu, który nie jest typem podstawowym, np. `[System.IO.File]::ReadAllText(…)` albo
   `$PSCmdlet.ShouldProcess()`, jest odrzucane (*Method invocation is supported only on core types in this language mode*);
   definiowanie nowego typu (`Add-Type -TypeDefinition`) jest odrzucane;
-- `Format-*`, `Out-String`, `Select-Object`, `Sort-Object`, `Group-Object` i `Measure-Object` działają.
+- `Format-*`, `Out-String`, `Select-Object`, `Sort-Object`, `Group-Object` i `Measure-Object` działają;
+- obiekty, które mogłyby zmieniać katalog z pominięciem planu, nie są w tym trybie typami podstawowymi: `[adsi]`,
+  `[adsisearcher]`, `[wmi]`, `[wmiclass]`, `[wmisearcher]` i `[cimsession]`. Sam obiekt może powstać, ale nie można wywołać
+  jego metod (`SetInfo()`, `CommitChanges()`, `Create()`…) ani ustawić właściwości (*… is supported only on core types in this
+  language mode*). Programy konsolowe (np. `dsmod`, `ldifde`) i tryb zaufany nadal działają poza planem (niżej).
 
 **Okno ma zamkniętą listę poleceń** – tę samą w obu trybach, na każdym komputerze:
 
-- polecenia AD Managera (rozdział 2);
+- polecenia Sternika AD (rozdział 2) i polecenia planu zmian (rozdział 9);
 - obiekty i potok: `Where-Object`, `Select-Object`, `Sort-Object`, `Group-Object`, `Measure-Object`, `Compare-Object`,
   `ForEach-Object` (bez `-Parallel`, `-AsJob` i pozostałych parametrów równoległych), `Tee-Object` (do zmiennej, `-Variable`),
   `Get-Unique`, `Join-String`, `Get-Member`, `Add-Member`, `New-Object` (bez `-ComObject`);
@@ -342,11 +360,12 @@ wierszu poleceń, a to, co wpisano w pole, jest odrzucane.
 
 **Tryb zaufany (FullLanguage)** to przełącznik pod wierszem poleceń:
 
-- jego **włączenie** najpierw pyta. Pytanie wymienia domenę i mówi, na co tryb pozwala: na dowolny kod .NET w procesie AD
-  Managera, który może sięgnąć do sesji katalogu okna i jej poświadczeń, i zmiany katalogu wykonywane bezpośrednio, **z
-  pominięciem planu zmian** – bez podglądu, dziennika sesji i cofania zmian AD Managera, a także że wyłączenie trybu uruchamia
-  nową sesję. Dopóki tryb jest włączony, mówi to samo wiersz stanu. Nic w R1 nie powstrzymuje skryptu przed zapisem w tym trybie (polecenia R1 tylko czytają, ale .NET
-  potrafi więcej): kod .NET sięga do wszystkiego w procesie AD Managera, także do sesji katalogu okna i jej poświadczeń.
+- jego **włączenie** najpierw pyta. Pytanie wymienia domenę i mówi, na co tryb pozwala: na dowolny kod .NET w procesie
+  Sternika AD, który może sięgnąć do sesji katalogu okna i jej poświadczeń, i zmiany katalogu wykonywane bezpośrednio, **z
+  pominięciem planu zmian** – bez podglądu, dziennika sesji i cofania zmian Sternika AD, a także że wyłączenie trybu uruchamia
+  nową sesję. Dopóki tryb jest włączony, mówi to samo wiersz stanu. W tym trybie nic nie powstrzymuje skryptu przed zapisem (polecenia Sternika AD nie
+  zapisują same, ale .NET potrafi więcej): kod .NET sięga do wszystkiego w procesie Sternika AD, także do sesji katalogu okna i jej
+  poświadczeń.
   Włączenie zachowuje sesję i jej zmienne (funkcje zdefiniowane wcześniej w ConstrainedLanguage silnik PowerShella sam usuwa);
 - nie dodaje poleceń: lista wyżej jest ta sama. Zadanie, które kod .NET umieści w sesji (własne `ForEach-Object -Parallel
   -AsJob` silnika, osiągnięte przez .NET), jest zatrzymywane razem z poleceniem jak każde inne (gdy silnik otwiera akurat runspace
@@ -365,7 +384,7 @@ wierszu poleceń, a to, co wpisano w pole, jest odrzucane.
   czekają. Zmienne, funkcje, aliasy i bloki skryptu z trybu zaufanego znikają razem ze starą sesją, więc nic z nich nie działa
   dalej w FullLanguage w oknie, które mówi ConstrainedLanguage; okno pisze o tym w wynikach, a historia poleceń i zawartość okna
   zostają. Gdy nowej sesji nie da się uruchomić, okno nie zostaje w trybie zaufanym: mówi *Nie można uruchomić PowerShell* i nie
-  wykonuje już poleceń (rozdział 11);
+  wykonuje już poleceń (rozdział 12);
 - to, co kod .NET trybu zaufanego zmienił **poza sesją**, zostaje do zamknięcia programu – także w innych oknach PowerShell i
   w nowym oknie: wątek albo licznik czasu, który uruchomił, i składowa, którą `Add-Member` dodał do typu .NET albo obiektu
   całego procesu (np. `[string] | Add-Member -MemberType ScriptMethod …` albo to samo na kulturze z `Get-Culture`) – taką
@@ -377,38 +396,38 @@ wierszu poleceń, a to, co wpisano w pole, jest odrzucane.
   podaje powód, tak jak w każdym innym stanie, w którym przełącznik jest wyłączony.
 
 W ConstrainedLanguage żadne polecenie okna nie uruchamia kodu w innym trybie języka, a nic w sesji – żadna zmienna, parametr ani
-nic z `$Host` – nie przekazuje skryptowi sesji katalogu okna ani jej poświadczeń: polecenia AD Managera znajdują swoje okno
+nic z `$Host` – nie przekazuje skryptowi sesji katalogu okna ani jej poświadczeń: polecenia Sternika AD znajdują swoje okno
 w tablicy silnika, której skrypt nie odczyta. Każdy znaleziony dotąd sposób obejścia tego – przez audyt R1 i trzy późniejsze
 próby obejścia okna – jest testem automatycznym, który musi pozostać odrzucony.
 
 Tryb języka i lista poleceń to **zabezpieczenie przed pomyłką, a nie granica bezpieczeństwa.** Granicą są uprawnienia konta okna
 w AD: okno nigdy nie daje więcej, niż konto ma, a zmiany wykonanej z pominięciem planu nie ma w dzienniku sesji programu i nie
-można jej cofnąć (*Cofnij*) – AdMng Watchdog widzi ją jak każdą inną zmianę w AD.
+można jej cofnąć (*Cofnij*) – Sternik Watchdog widzi ją jak każdą inną zmianę w AD.
 
 ## 8. Co robi z oknem rejestrowanie z zasad grupy
 
 Zasady grupy – komputera albo użytkownika – mogą włączyć w PowerShell **transkrypcję**, **rejestrowanie bloków skryptów** i
-**rejestrowanie modułów**. Dotyczą każdego programu, który hostuje silnik PowerShell, **także AD Managera**: transkrypcja
+**rejestrowanie modułów**. Dotyczą każdego programu, który hostuje silnik PowerShell, **także Sternika AD**: transkrypcja
 zapisuje polecenia wykonywane tutaj **i ich wyniki** – czyli dane z katalogu – w katalogu wskazanym przez zasadę, rejestrowanie
 bloków skryptów zapisuje treść poleceń w dzienniku zdarzeń systemu Windows (*PowerShellCore/Operational*), a rejestrowanie modułów
-zapisuje w tym samym dzienniku szczegóły poleceń (zdarzenie 4103), wśród których mogą być **wyniki**. AD Manager nie zmienia tych
+zapisuje w tym samym dzienniku szczegóły poleceń (zdarzenie 4103), wśród których mogą być **wyniki**. Sternik AD nie zmienia tych
 zasad i ich nie omija.
 
-**Rejestrowania bloków skryptów nie ustawia program.** AD Manager ani go nie włącza, ani nie wyłącza: decydują zasady grupy, a
+**Rejestrowania bloków skryptów nie ustawia program.** Sternik AD ani go nie włącza, ani nie wyłącza: decydują zasady grupy, a
 gdy żadna zasada grupy go nie ustawia – Twój własny `powershell.config.json` (uwaga okna mówi wtedy o tym). Gdy jest włączone,
 treść każdego polecenia wykonanego tutaj trafia do dziennika zdarzeń (zdarzenie 4104), jak w `pwsh.exe`; zasada ustawiona na
 *Wyłączone* je wyłącza.
 
 **Bez zasady PowerShell i tak rejestruje niektóre polecenia.** PowerShell 7 ma wbudowane sprawdzenie podejrzanej treści – listę
 słów, np. `Add-Type`, i pewne konstrukcje – i polecenie, które oznaczy, i tak zapisuje w tym samym dzienniku jako ostrzeżenie
-(zdarzenie 4104). Które polecenia oznacza, decyduje silnik, nie AD Manager, i mogą to być zwykłe polecenia: np. nazwa konta może
+(zdarzenie 4104). Które polecenia oznacza, decyduje silnik, nie Sternik AD, i mogą to być zwykłe polecenia: np. nazwa konta może
 zawierać słowo z listy. Traktuj więc każdy wiersz wpisany w oknie jak taki, który może trafić do dziennika, i nigdy nie wpisuj
 sekretu jawnym tekstem. Uwaga okna mówi, co rejestrują zasady i pliki; o tym domyślnym zachowaniu silnika nie wspomina.
 
 **Dokąd trafiają zdarzenia.** Do dziennika trafiają tylko tam, gdzie zarejestrowano dostawcę zdarzeń PowerShell 7: robi to
 domyślnie instalator MSI PowerShell 7 (opcja *Register Windows Event Logging Manifest*) albo skrypt `RegisterManifest.ps1` z
-folderu PowerShell 7 uruchomiony jako administrator; pakiety zip i MSIX (Microsoft Store) tego nie robią, a AD Manager niczego
-nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
+folderu PowerShell 7 uruchomiony jako administrator; pakiety zip i MSIX (Microsoft Store) PowerShella 7 tego nie robią,
+a Sternik AD niczego nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
 
 **Znane różnice wobec zwykłego `pwsh.exe`:**
 
@@ -416,12 +435,12 @@ nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
   `pwsh.exe` – okno czyta zamiast niego plik obok `AdMng.exe`;
 - Twój własny `powershell.config.json`, który włącza transkrypcję albo rejestrowanie modułów, działa w `pwsh.exe`, ale nie w oknie,
   bo plik obok `AdMng.exe` wyłącza oba (niżej; zasada grupy włącza je w obu);
-- rejestrowanie modułów (zdarzenie 4103) działa według modułów: polecenia AD Managera i własne wersje `ForEach-Object`,
+- rejestrowanie modułów (zdarzenie 4103) działa według modułów: polecenia Sternika AD i własne wersje `ForEach-Object`,
   `New-Object`, `Tee-Object` i `Start-Transcript` w oknie nie należą do żadnego modułu, więc nie rejestruje ich tak, jak rejestruje
   polecenia modułu (w `pwsh.exe` te cztery są poleceniami modułów PowerShell);
-- zdarzenie, które podaje swój host (np. 4103), podaje *AD Manager PowerShell* i `AdMng.exe`, a zdarzenia, które `pwsh.exe`
-  zapisuje o swojej konsoli (40961, 40962) i o swoim potoku dla `Enter-PSHostProcess` (53504), nigdy nie pochodzą z okna, które
-  nie ma konsoli i ten potok wyłącza.
+- zdarzenie, które podaje swój host (np. 4103), podaje jako *Host Name* nazwę *Sternik AD PowerShell*, a jako *Host
+  Application* `AdMng.exe`; zdarzenia, które `pwsh.exe` zapisuje o swojej konsoli (40961, 40962) i o swoim potoku dla
+  `Enter-PSHostProcess` (53504), nigdy nie pochodzą z okna, które nie ma konsoli i ten potok wyłącza.
 
 **Co okno robi w tej sprawie:**
 
@@ -440,26 +459,162 @@ nie rejestruje. Gdzie dostawcy nie zarejestrowano, nic nie jest zapisywane.
 - gdy zasad nie da się odczytać, mówi o tym i podaje klucz albo plik: *Nie wiadomo, czy polecenia i wyniki są rejestrowane.*
   Brak wiedzy to też uwaga.
 
-Sam PowerShell odczytuje każdą z tych zasad raz na jedno uruchomienie AD Managera, wtedy, gdy pierwszy raz jej potrzebuje: zasada
-zmieniona w czasie pracy programu obowiązuje silnik dopiero po ponownym uruchomieniu AD Managera, a uwaga okna otwartego w tym
+Sam PowerShell odczytuje każdą z tych zasad raz na jedno uruchomienie Sternika AD, wtedy, gdy pierwszy raz jej potrzebuje: zasada
+zmieniona w czasie pracy programu obowiązuje silnik dopiero po ponownym uruchomieniu Sternika AD, a uwaga okna otwartego w tym
 czasie mówi już o nowym stanie.
 
 **Co z tym zrobić:** jeśli włączono transkrypcję, rejestrowanie bloków skryptów albo rejestrowanie modułów, nie oglądaj w oknie
 wrażliwych atrybutów (haseł LAPS, haseł odzyskiwania BitLockera). Nie wpisuj hasła do polecenia w ogóle – nawet bez zasady
 PowerShell może zapisać polecenie w dzienniku (powyżej). Zapytaj zespół bezpieczeństwa, dokąd trafiają transkrypcje i kto może je
-czytać – zawierają te same dane, które pokazuje okno. Plik `powershell.config.json`, który AD Manager dostarcza obok `AdMng.exe`,
+czytać – zawierają te same dane, które pokazuje okno. Plik `powershell.config.json`, który Sternik AD dostarcza obok `AdMng.exe`,
 wyłącza transkrypcję i rejestrowanie modułów włączone w **Twoim** `powershell.config.json`; nie wyłączy zasad komputera, a uwaga
 mówi wtedy, że zasada jest włączona. Systemy bezpieczeństwa (EDR) mogą zgłaszać *silnik PowerShell w procesie innym niż
 `powershell.exe`* – tym procesem jest `AdMng.exe` – oraz dwa pliki `__PSScriptPolicyTest_`, które zapisuje on w `%TEMP%` i od razu
 usuwa (rozdział 6), jak każdy PowerShell; uprzedź zespół bezpieczeństwa (SOC).
 
-## 9. Czego okno jeszcze nie robi
+## 9. Zmiany: plan zmian okna (etapy R2a i R2b)
 
-- **Brak zapisów (etap R2).** Nie ma jeszcze poleceń `Set-`, `New-`, `Remove-`, `Move-`, `Rename-`, `Add-`, `Enable-`,
-  `Disable-`, `Unlock-` ani `Reset-` AD Managera i nie ma dysku `AD:`. Test sprawdza, że lista poleceń zawiera wyłącznie
-  odczyty. Aby zmienić obiekt, użyj okien programu (właściwości, edytor zbiorczy, kreatory): działają tam podgląd, walidacja,
-  audyt i cofnięcie. R2 doda polecenia, które wkładają operacje do **oczekującego planu zmian** z własnym panelem (puste miejsce
-  pod wynikami), pokazywanego w tym samym podglądzie i wykonywanego dopiero po Twoim potwierdzeniu.
+Polecenia zmieniające **nie zapisują w katalogu**. Każde dodaje operacje do **oczekującego planu zmian** okna: jednego na okno,
+tylko w pamięci. Plan wykonujesz z jego podglądu, tak jak zmiany z edytora zbiorczego.
+
+| Polecenie | Co dodaje do planu | Przykład |
+|---|---|---|
+| `Set-AdmObject` | Zmiany atrybutów: `-DisplayName`, `-Description`, tablice `-Add`, `-Remove`, `-Replace` i lista `-Clear` | `Set-AdmObject jan.kowalski -Description 'Kraków' -Replace @{ department = 'IT' }` |
+| `Enable-AdmAccount`, `Disable-AdmAccount` | Włączenie albo wyłączenie konta | `Get-AdmUser -Department 'Księgowość' \| Disable-AdmAccount` |
+| `Unlock-AdmAccount` | Odblokowanie konta | `Unlock-AdmAccount zaneta.szymanska` |
+| `Add-AdmGroupMember`, `Remove-AdmGroupMember` | Dodanie do grupy albo usunięcie z niej | `Add-AdmGroupMember GG_IT -Members anna.nowak,jan.kowalski` |
+| `Move-AdmObject` | Przeniesienie do kontenera | `Move-AdmObject jan.kowalski -TargetPath 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test'` |
+| `Rename-AdmObject` | Nowa nazwa jednego obiektu | `Rename-AdmObject jan.kowalski -NewName 'Jan Kowalski-Nowak'` |
+| `Remove-AdmObject` | Usunięcie obiektu (z `-Recursive` wraz z zawartością) | `Remove-AdmObject 'OU=Stare,OU=Firma,DC=contoso,DC=test' -Recursive` |
+| `New-AdmUser` | Nowego użytkownika (także z hasłem) | `New-AdmUser 'Anna Testowa' -SamAccountName anna.testowa -GeneratePassword -Enabled $true` |
+| `New-AdmGroup` | Nową grupę | `New-AdmGroup GG_Nowa -GroupScope Global` |
+| `New-AdmOrganizationalUnit` | Nową jednostkę organizacyjną | `New-AdmOrganizationalUnit Projekty -Path 'OU=Firma,DC=contoso,DC=test'` |
+| `New-AdmContact` | Nowy kontakt | `New-AdmContact 'Anna Kontrahent' -EmailAddress anna@example.com` |
+| `Set-AdmAccountPassword` | Reset hasła użytkowników | `Get-AdmUser -Department IT \| Set-AdmAccountPassword -GeneratePassword` |
+| `Show-AdmPlan` | Nic: wypisuje cały plan z odczytanymi teraz wartościami | `Show-AdmPlan` |
+| `Clear-AdmPlan` | Opróżnia plan | `Clear-AdmPlan` |
+| `Invoke-AdmPlan` | Nic nie wykonuje: otwiera podgląd planu | `Invoke-AdmPlan` |
+
+**Co robi polecenie zmieniające.** Znajduje obiekty według tożsamości (jak polecenia odczytu, ale **nigdy nie wybiera jednego z
+kilku dopasowań**), także z potoku po właściwości `DistinguishedName`. Planuje tylko te obiekty ze świeżymi wartościami z
+kontrolera domeny: obiekt z błędem (np. brak uprawnień, chroniony obiekt, nieistniejąca grupa) jest odrzucany z powodem,
+ostrzeżenia są wypisywane, a obiekt, w którym nie ma nic do zmiany, nie trafia do planu. Wynikiem są wiersze *obiekt, zmiana,
+przed, po*. `-WhatIf` niczego nie dodaje, `-Confirm` pyta o każdy obiekt. Jedno polecenie bierze najwyżej 5000 obiektów i tyle
+też mieści plan. Zatrzymane polecenie (**Zatrzymaj**, Ctrl+C) nie dodaje niczego. Późniejsze polecenie zastępuje wcześniejsze,
+które straciło sens (drugie przeniesienie, zmiana nazwy albo włączenie konta); usunięcia nie łączy się z innymi zmianami tego
+samego obiektu. Obiekt, który plan usuwa, przenosi albo zmienia mu nazwę, nie może być potrzebny innemu obiektowi planu (jako
+przełożony, grupa, kontener docelowy): wtedy przygotuj dwa plany. `Set-AdmObject` odmawia atrybutów tajnych; hasła ustawiają
+tylko `New-AdmUser` i `Set-AdmAccountPassword` (niżej).
+
+**Panel planu** pod wynikami pojawia się, gdy plan coś zawiera:
+
+- liczbę zmian i obiektów (*Plan zmian: 3 zmiany, 2 obiekty.*) oraz przypomnienie, że nic nie jest zapisywane przed *Wykonaj*
+  w podglądzie;
+- **uwagi**: ile obiektów plan usuwa i przenosi, ile haseł ustawia (i że wygenerowane pokaże podgląd) oraz ilu obiektów
+  zmiany nie zostaną wykonane. Hasło w opisie zmian obiektu to tylko *Hasło wygenerowane* albo *Hasło wpisane*;
+- **listę obiektów** z ich zmianami; znak ostrzeżenia albo błędu (z powodem w podpowiedzi) pokazuje, co powiedziało ostatnie
+  planowanie tych zmian. **Enter** albo dwukrotne kliknięcie otwiera właściwości obiektu, menu pod prawym przyciskiem ma też
+  *Kopiuj nazwę wyróżniającą*. **Nowego obiektu nie da się z listy otworzyć** (nie ma go jeszcze w katalogu);
+- **Podgląd…** i **Wyczyść plan** (bez pytania; niczego nie zapisuje).
+
+**Podgląd i wykonanie.** *Podgląd…* (albo `Invoke-AdmPlan`) planuje **cały plan od nowa** ze świeżymi wartościami; przy dużym
+planie panel pokazuje, jak daleko to jest, a przycisk jest wtedy *Anuluj*. Otwiera się ten sam podgląd zmian co gdzie indziej:
+wiersze *przed → po*, błędy i ostrzeżenia, zakładka z równoważnym skryptem PowerShell. Gdy plan usuwa albo przenosi obiekty lub
+zmienia ich więcej niż próg z *Ustawienia → Zmiany → Pytaj o potwierdzenie powyżej (obiektów)* (domyślnie 25), albo gdy
+ustawia hasło (także nowego użytkownika), *Wykonaj* każe wpisać liczbę obiektów. W tym podglądzie **Enter nie wykonuje
+planu** (przycisk *Wykonaj* nie jest domyślny): `Invoke-AdmPlan` może otworzyć okno, gdy akurat piszesz. Obiekty są wykonywane po jednym, błąd jednego nie zatrzymuje pozostałych. Potem są
+wyniki i *Cofnij*, dziennik sesji i historia PowerShell – jak przy każdej zmianie. Po zamknięciu podglądu **udane obiekty
+znikają z planu**, a nieudane, anulowane i odrzucone zostają (*Cofnij* nie przywraca ich do planu). Utworzony obiekt znika z
+planu także wtedy, gdy późniejszy krok się nie powiódł (np. nie dało się ustawić hasła): istnieje, więc hasło ustaw mu przez
+`Set-AdmAccountPassword`. *Cofnij* usuwa utworzone obiekty (z wpisaniem liczby obiektów), ale **resetu hasła nie da się
+cofnąć**.
+
+**Wygenerowane hasła.** Po wykonaniu podgląd ma kartę **Hasła** (karta *Wyniki* mówi, że tam są): dla każdego konta z
+wygenerowanym i ustawionym hasłem – nazwa, hasło ukryte, **pokaż** (oko), **kopiuj** (schowek chroniony, wyłączony z historii
+schowka i czyszczony po chwili) i komunikat, gdy późniejszy krok się nie powiódł; **Eksportuj wyniki…** zapisuje raport z
+hasłami dopiero po ostrzeżeniu (odpowiedź *Nie* zapisuje raport bez haseł). Zamknięcie okna, zanim któreś hasło pokażesz,
+skopiujesz albo wyeksportujesz, wymaga potwierdzenia; potem hasła nie da się odzyskać – zresetuj je ponownie. Haseł wpisanych
+program nie pokazuje ani nie eksportuje.
+
+Plan nie jest zapisywany i nie przechodzi między oknami. Zamknięcie okna z planem pyta, czy go odrzucić; zamknięcie okna
+połączenia odrzuca go bez pytania. Po zakończeniu sesji połączenia *Podgląd…* jest niedostępne.
+
+### Nowe obiekty
+
+`New-AdmUser`, `New-AdmGroup`, `New-AdmOrganizationalUnit` i `New-AdmContact` dodają do planu **jeden obiekt na wywołanie albo na
+rekord potoku**, a parametry biorą wartości z potoku po nazwie właściwości – lista osób z pliku CSV (kolumny nazwane jak
+parametry: `Name`, `SamAccountName`, `GivenName`, `Surname`, …) trafia do planu jednym wierszem:
+
+```powershell
+Import-Csv C:\Temp\nowi.csv | New-AdmUser -Path 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test' -GeneratePassword -Enabled $true
+```
+
+Nazwy parametrów są jak w module ActiveDirectory:
+
+- `New-AdmUser`: `-Name` (pierwszy), `-SamAccountName`, `-UserPrincipalName`, `-GivenName`, `-Surname`, `-Initials`,
+  `-DisplayName`, `-Description`, `-EmailAddress`, `-Title`, `-Department`, `-Company`, `-Office`, `-OfficePhone`,
+  `-MobilePhone`, `-EmployeeID`, `-EmployeeNumber`, `-Manager`, `-Path`, `-OtherAttributes`, hasło (niżej), `-Enabled`,
+  `-ChangePasswordAtLogon`;
+- `New-AdmContact`: te same dane osoby, bez konta i hasła;
+- `New-AdmGroup`: `-Name`, `-GroupScope` (drugi, wymagany: `DomainLocal`, `Global`, `Universal`), `-GroupCategory` (domyślnie
+  `Security`), `-SamAccountName`, `-DisplayName`, `-Description`, `-ManagedBy`, `-Path`, `-OtherAttributes`;
+- `New-AdmOrganizationalUnit`: `-Name`, `-Path`, `-DisplayName`, `-Description`, `-ManagedBy`,
+  `-ProtectedFromAccidentalDeletion`, `-OtherAttributes`.
+
+Zasady:
+
+- **Wartości są zapisywane dokładnie tak, jak je podano.** Nic nie jest skracane ani numerowane. Zajęta nazwa w kontenerze,
+  `sAMAccountName`, UPN czy adres e-mail (także przez inny obiekt tego planu) to błąd; gdy numer pracownika, telefon komórkowy
+  lub imię i nazwisko pasują do istniejącego konta albo dwa nowe obiekty planu wyglądają na tę samą osobę, dostajesz
+  ostrzeżenie, że to może być ta sama osoba. W lesie z wieloma
+  domenami UPN i adresy są sprawdzane tylko w domenie okna (ostrzeżenie to mówi). Pusta wartość lub `$null` parametru (pusta
+  komórka pliku CSV) znaczy „nie podano”. Parametry tak/nie (`Enabled`, `ChangePasswordAtLogon`, `GeneratePassword`,
+  `ProtectedFromAccidentalDeletion`) przyjmują z pliku `True`/`False` albo `1`/`0`, `PasswordLength` liczbę, `GroupCategory`
+  `Security` albo `Distribution`; inny tekst jest błędem tego wiersza, a pozostałe wiersze trafiają do planu.
+- **Domyślnie:** `-Path` to kontener *Users* domeny (dla jednostki organizacyjnej: sama domena), `-SamAccountName` to `-Name`
+  (użytkownik i grupa). `userPrincipalName` i `displayName` powstają tylko, gdy je podasz (jak w RSAT). Użytkownik bez hasła
+  jest tworzony **wyłączony**; `-Enabled` domyślnie `$false`, a `-Enabled $true` wymaga hasła.
+- `-Manager` (użytkownik lub kontakt) i `-ManagedBy` (użytkownik, kontakt lub grupa) wskazują obiekt, który już jest w AD.
+  `-OtherAttributes` odmawia atrybutów tajnych oraz tych, które ustawia parametr, katalog albo których ten rodzaj obiektu nie
+  ma (`userAccountControl`, `pwdLastSet`, `groupType`, `member`, `proxyAddresses` i inne).
+- **Nowa jednostka organizacyjna jest domyślnie chroniona przed przypadkowym usunięciem**, jak w RSAT;
+  `-ProtectedFromAccidentalDeletion $false` to wyłącza. Ochrona to wpisy w uprawnieniach jednostki i kontenera
+  nadrzędnego (widać je w planie). Gdy uprawnień kontenera nadrzędnego nie da się odczytać albo zmienić, polecenie jest
+  odrzucane i podpowiada `$false`. *Cofnij* najpierw zdejmuje ochronę, a potem usuwa jednostkę. Skrypt PowerShell w
+  podglądzie ma `Set-ADObject -ProtectedFromAccidentalDeletion`.
+- **Nowego obiektu nie można użyć w tym samym planie** (jako `-Path`, `-Identity`, `-Members`, `-Manager` czy `-ManagedBy`):
+  polecenia widzą tylko obiekty, które są w AD. Żeby utworzyć jednostkę i użytkowników w niej, wykonaj najpierw plan z
+  jednostką.
+- `-WhatIf` i `-Confirm` działają jak w pozostałych poleceniach. Skrypt PowerShell w podglądzie nie zawiera haseł (ma
+  `Read-Host -AsSecureString`).
+
+### Hasła
+
+- Hasło przyjmują tylko `New-AdmUser -AccountPassword` i `Set-AdmAccountPassword -NewPassword` (oba mają też alias
+  `-Password`) i **tylko jako `SecureString`**, np. `(Read-Host -AsSecureString 'Hasło')`. Zwykły tekst jest odrzucany
+  komunikatem, który go nie powtarza, i nic nie trafia do planu. Jedno ograniczenie silnika: błąd polecenia, któremu hasło
+  podano zwykłym tekstem, ma w `$Error[0].InvocationInfo.Line` cały wpisany wiersz, jak każdy błąd PowerShella (okno go nie
+  pokazuje i nie zapamiętuje w historii).
+- Zamiast tego `-GeneratePassword` każe planowi **wygenerować** hasło, osobne dla każdego konta (`-PasswordLength` od 12 do 256
+  znaków, domyślnie 16). Hasło razem z `-GeneratePassword` to błąd.
+- Gdy plan ustawia hasło, domyślnie użytkownik musi je zmienić przy następnym logowaniu (`-ChangePasswordAtLogon $true`), a
+  `Set-AdmAccountPassword` domyślnie także odblokowuje konto (`-Unlock`) – tak jak okna programu; RSAT tego nie robi.
+  `Set-AdmAccountPassword` zawsze resetuje hasło (bez starego; `-Reset` jest przyjmowany i niczego nie zmienia) i działa tylko
+  na użytkownikach i `inetOrgPerson`.
+- Jedno wpisane hasło może trafić na wiele kont jednym poleceniem, jak w edytorze zbiorczym.
+- **Wpisane hasło jest trzymane tylko w pamięci planu** i znika, gdy obiekt opuszcza plan (po udanym wykonaniu, *Wyczyść plan*
+  albo przez późniejsze polecenie, które je zastępuje), po zamknięciu okna i po zakończeniu sesji połączenia. Żadnego hasła nie ma
+  w konsoli, historii, wierszach wyników, wierszach podglądu, skrypcie PowerShell, audycie ani dzienniku; wygenerowane istnieje
+  dopiero po wykonaniu, na karcie *Hasła* podglądu. Rejestrowanie z zasad grupy (rozdział 8) widzi jednak to, co sam wpiszesz
+  jako zwykły tekst (np. w `ConvertTo-SecureString -AsPlainText`) – używaj `Read-Host -AsSecureString` albo `-GeneratePassword`.
+
+## 10. Czego okno jeszcze nie robi
+
+- **Nie wszystko przez plan (reszta R2).** Nie da się usunąć z planu jednego obiektu (jest *Wyczyść plan*), przenieść polecenia
+  z historii PowerShell do okna ani użyć w tym samym planie obiektu, który plan dopiero tworzy. Nie ma `New-AdmComputer`,
+  parametrów `-Instance`, `-Type`, `-PassThru`, `-PasswordNeverExpires`, `-CannotChangePassword`, `-AccountExpirationDate` i
+  `-Country` ani dodawania nowego obiektu do grup. Nie ma dysku `AD:`. Tego
+  dokonasz w oknach programu.
 - **Brak modułów RSAT (etap R3).** `Import-Module ActiveDirectory` i `GroupPolicy` są odrzucane, a `Get-ADUser` i inne polecenia
   `…-AD…` w oknie nie istnieją. Używaj `Get-AdmUser` i jego krewnych; R3 doda moduły skierowane na kontroler domeny okna i
   przetłumaczy ich polecenia zapisu na plan zmian.
@@ -474,7 +629,7 @@ usuwa (rozdział 6), jak każdy PowerShell; uprzedź zespół bezpieczeństwa (S
 - `LockedOut` to własna flaga kontrolera domeny, gdy ją zwraca, a w przeciwnym razie „ma czas blokady”; lista kont w programie
   stosuje dodatkowo czas blokady z zasad domeny.
 
-## 10. Klawiatura
+## 11. Klawiatura
 
 | Gdzie | Klawisz | Co robi |
 |---|---|---|
@@ -490,17 +645,19 @@ usuwa (rozdział 6), jak każdy PowerShell; uprzedź zespół bezpieczeństwa (S
 | Obszar wyników | **Ctrl+C** | Kopiuje zaznaczone wiersze (bez zaznaczenia: zatrzymuje polecenie) |
 | | **Enter** | Otwiera pierwszą nazwę wyróżniającą zaznaczonego wiersza |
 | | **Esc** | Powrót do wiersza poleceń |
+| Lista planu | **Enter**, dwukrotne kliknięcie | Otwiera właściwości zaznaczonego obiektu (nowego, którego jeszcze nie ma, nie otwiera) |
+| | **Esc** | Powrót do wiersza poleceń |
 | Okno siatki | **Enter**, dwukrotne kliknięcie | Otwiera obiekt |
 | | **Ctrl+C** | Kopiuje zaznaczone wiersze |
 
 Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, ciągi znaków, liczby, słowa kluczowe i komentarze
 (kolory podążają za motywem jasnym, ciemnym i wysokiego kontrastu; w wysokim kontraście zlewają się z kolorem tekstu).
 
-## 11. Gdy coś nie działa
+## 12. Gdy coś nie działa
 
 | Co widzisz | Co sprawdzić |
 |---|---|
-| *Ta instalacja nie zawiera silnika PowerShell.* | To wydanie AD Managera zbudowano bez silnika. Użyj standardowego pakietu. |
+| *Ta instalacja nie zawiera silnika PowerShell.* | To wydanie Sternika AD zbudowano bez silnika. Użyj standardowego pakietu. |
 | *Nie można uruchomić PowerShell* | Zamknij okno i otwórz je ponownie – także wtedy, gdy stało się to po wyłączeniu trybu zaufanego (nowa sesja nie wystartowała) albo po pozostawionym poleceniu. Powód jest w komunikacie. Jeśli się powtarza, zgłoś to ([PILOTAZ.md, rozdział 4](PILOTAZ.md#4-zgłaszanie-problemów)) z wersją programu. |
 | Polecenie się nie kończy | **Zatrzymaj** (albo Ctrl+C). Jedno dopasowanie wyrażenia regularnego (`-match`, `-replace`, `-split`, `switch -regex`, `Select-String`, `[regex]`) trwa najwyżej 2 sekundy, potem kończy się błędem *The Regex engine has timed out…*. Polecenie utknięte w kodzie .NET, którego zatrzymanie nie przerywa (tryb zaufany albo `[regex]` z własnym, dłuższym limitem czasu), okno zostawia po 5 sekundach i mówi o tym w wierszu stanu i w oknie wyników: następne polecenie działa od razu, w nowej sesji, ale zmiennych, funkcji i modułów z wcześniejszych poleceń już w niej nie ma. Pozostawione polecenie może zajmować rdzeń procesora, dopóki się nie skończy albo nie zamkniesz programu; zamknięciu programu nie przeszkadza. |
 | *Nie znaleziono użytkownika o tożsamości …* | Tożsamość nie istnieje, jest innego typu (`Get-AdmUser` nie znajdzie komputera) albo konto jej nie widzi. Nazwa wyróżniająca z przecinkiem w wartości wymaga cudzysłowu. |
@@ -508,19 +665,26 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 | *The LDAP filter is not valid* | Składnia `-LdapFilter` lub `-Filter`: zrównoważone nawiasy, `(atrybut=wartość)`. |
 | Nic nie wraca | Sprawdź filtr i `-SearchBase`; przy kilku parametrach filtra muszą pasować wszystkie. Nieistniejąca baza wyszukiwania to błąd, który ją nazywa. |
 | *Only core types are supported in this language mode* | Zob. rozdział 7: użyj `New-Object PSObject -Property` albo włącz tryb zaufany. |
-| *… is not available in the AD Manager PowerShell window* / *The term '…' is not recognized* | Okno ma zamkniętą listę poleceń (rozdział 7). Komunikat mówi, czego użyć zamiast – do pliku `Export-AdmList` albo `Start-Transcript -Path` (rozdział 5). |
+| *Method invocation is supported only on core types…* po `[adsi]`, `[wmiclass]` albo `[cimsession]` | W trybie domyślnym te obiekty nie zmieniają katalogu. Użyj poleceń `…-Adm…` (rozdział 9), które dodają zmiany do planu. |
+| *-AccountPassword przyjmuje tylko SecureString…* (albo *-NewPassword…*) | Hasło podano zwykłym tekstem. Użyj `(Read-Host -AsSecureString 'Hasło')` albo `-GeneratePassword`. |
+| Nie widać karty *Hasła* po wykonaniu | Karta jest tylko, gdy plan wygenerował hasło i udało się je ustawić; haseł wpisanych nie pokazuje. Sprawdź kartę *Wyniki*. |
+| Polecenie zmieniające nic nie dodało do planu | Błąd w wynikach mówi dlaczego (brak obiektu, kilka dopasowań, odmowa planowania, konflikt z innym obiektem planu) albo ostrzeżenie mówi, że nie ma czego zmieniać. |
+| *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | Okno ma zamkniętą listę poleceń (rozdział 7). Komunikat mówi, czego użyć zamiast – do pliku `Export-AdmList` albo `Start-Transcript -Path` (rozdział 5). |
 | Nazwy wyróżniające kończą się `…` | Użyj `Format-List`, szerszego okna albo `Select-Object -ExpandProperty DistinguishedName`. |
 | Przełącznik trybu zaufanego jest wyłączony | Podpowiedź mówi, dlaczego: trwa polecenie, PowerShell się uruchamia, właśnie wyłącza tryb zaufany albo nie dał się uruchomić, w tej instalacji nie ma silnika, sesja połączenia się skończyła albo system wymusza ConstrainedLanguage (WDAC, AppLocker). |
-| Uwaga mówi, że włączono transkrypcję lub rejestrowanie | Rozdział 8. To ustawienie zasad grupy tego komputera lub konta (rejestrowanie bloków skryptów: albo Twojego `powershell.config.json`), nie AD Managera. |
+| Uwaga mówi, że włączono transkrypcję lub rejestrowanie | Rozdział 8. To ustawienie zasad grupy tego komputera lub konta (rejestrowanie bloków skryptów: albo Twojego `powershell.config.json`), nie Sternika AD. |
 | *Nie ma obiektów do pokazania: nie otwarto siatki* | Potok `Out-AdmGrid` był pusty. |
 | *Otwartych jest już 10 okien siatki Out-AdmGrid …* | Naraz otwartych jest najwyżej 10 okien siatki (rozdział 4). Zamknij któreś z nich i uruchom polecenie ponownie. |
 | *Plik … istnieje. Nic nie zapisano; użyj -Force* / *Nie wybrano pliku: nic nie zapisano.* | `Export-AdmList` zastępuje plik tylko z `-Force` i nie zapisuje niczego bez ścieżki ani pliku wybranego w oknie *Zapisz jako*. |
 | `Get-Help` nie pokazuje przykładów | Usunięto plik `AdMng.PowerShell.dll-Help.xml` obok `AdMng.exe`. Przywróć go z pakietu. |
 
-## 12. Ograniczenia i pilotaż
+## 13. Ograniczenia i pilotaż
 
-**Nikt jeszcze nie widział okna na ekranie.** Silnik, polecenia i model okna są objęte testami automatycznymi na Linuksie i
-Windows, a prawdziwe okno z prawdziwym silnikiem nad sztucznym katalogiem działa w testach na Windows, ale pilotaż na Windows
+**Nikt jeszcze nie widział okna na ekranie**, także panelu planu. Silnik, polecenia i model okna są objęte testami automatycznymi na Linuksie i
+Windows, a prawdziwe okno z prawdziwym silnikiem nad sztucznym katalogiem działa w testach na Windows. Testy tego, co dodał etap R2a (polecenia zmieniające, panel planu, blokada ADSI i WMI), przechodzą na Windows; testy tego, co dodał
+etap R2b (nowe obiekty w panelu, karta *Hasła*), też przechodzą na Windows. Ustawiania haseł
+przez szyfrowane i podpisywane LDAP oraz LDAPS, odmowy słabego hasła przez DC, praw do tworzenia i duplikatów UPN w lesie
+nikt nie sprawdził na prawdziwej domenie Windows Server. Pilotaż na Windows
 musi potwierdzić:
 
 - wygląd kolorowanego tekstu (pole edytuje tekst przezroczysty, kolory rysuje warstwa pod nim), kursor i zaznaczenie w motywie
@@ -531,10 +695,13 @@ musi potwierdzić:
   i reguły, który z nich wygrywa, pochodzą z kodu samego silnika i z udokumentowanych szablonów), własne ostrzeżenie 4104 silnika dla
   podejrzanego polecenia bez takiej zasady (pokazane testem silnika, jeszcze niewidziane w dzienniku zdarzeń Windows) oraz silnik pod
   **WDAC / AppLocker**;
-- polecenia na **prawdziwym Windows Server AD** (testy przeszły nad sztucznym katalogiem i kontrolerem Samba).
+- polecenia na **prawdziwym Windows Server AD** (testy przeszły nad sztucznym katalogiem i kontrolerem Samba), w tym prawa,
+  które kontroler domeny zgłasza, wobec tych, które potem odrzuca (ochrona przed usunięciem, ograniczenia przenoszenia);
+- że w trybie domyślnym żaden obiekt ADSI ani WMI nie zapisuje w prawdziwej domenie (testy i test opublikowanego programu,
+  które sprawdzają to na Windows na maszynie bez domeny, przechodzą w CI).
 
-Scenariusze pilotażu są w [PILOTAZ.md, rozdział 3.7](PILOTAZ.md#37-okno-powershell-r1).
+Scenariusze pilotażu są w [PILOTAZ.md, rozdział 3.7](PILOTAZ.md#37-okno-powershell-r1-r2a-r2b).
 
 Inne ograniczenia: PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB, a każda poprawka bezpieczeństwa PowerShella oznacza nowe
-wydanie AD Managera. Skrypt w trybie zaufanym, który używa `System.Data.SqlClient`, nie znajdzie `sni.dll` (pakiet nie jest
+wydanie Sternika AD. Skrypt w trybie zaufanym, który używa `System.Data.SqlClient`, nie znajdzie `sni.dll` (pakiet nie jest
 otwartoźródłowy, więc go pominięto). Silnika nie ma w pakiecie Watchdoga.

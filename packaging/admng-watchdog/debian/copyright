@@ -1,5 +1,5 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: AdMng Watchdog
+Upstream-Name: Sternik Watchdog
 Source: https://github.com/DarienRahl/AD_MNG
 
 Files: *

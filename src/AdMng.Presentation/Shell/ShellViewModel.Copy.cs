@@ -98,7 +98,7 @@ public sealed partial class ShellViewModel
             values = [.. values.Distinct(StringComparer.OrdinalIgnoreCase)];
         }
 
-        ClipboardCopy.Values(_clipboard, _notifications, Localizer, values, skipped, ObjectCopyFormats.Separator(format), label, isMail, loading);
+        ClipboardCopy.Values(_clipboard, _notifications, Localizer, values, skipped, ObjectCopyFormats.Separator(format, Settings.Current.MailSeparator), label, isMail, loading);
     }
 
     private bool CanCopyAs(CopyFormat format)
@@ -221,15 +221,19 @@ public sealed partial class ShellViewModel
         return false;
     }
 
+    /// <summary>"Rows still loading were not copied: N." when <see cref="LoadingRowCount"/> is not zero, else null.</summary>
+    private string? LoadingRowsNote() =>
+        LoadingRowCount() is var loading and > 0 ? Localizer.Format(L.Copy.SkippedLoading, loading) : null;
+
     /// <summary>
-    /// "Rows still loading were not copied: N." when the view's selection holds "Loading…" rows of a virtual list (their
-    /// objects are not read yet, see <see cref="ObjectListViewModel.Selection"/>), else null. Counted once per copy.
+    /// The selected "Loading…" rows of a virtual list: their objects are not read yet, so they are not part of
+    /// <see cref="ObjectListViewModel.Selection"/> and a command on the selection has to say that it left them out.
     /// </summary>
-    private string? LoadingRowsNote()
+    private int LoadingRowCount()
     {
         if (SelectedDocument is not { IsVirtual: true, SelectedItems: { Count: > 0 } items })
         {
-            return null;
+            return 0;
         }
 
         var loading = 0;
@@ -241,7 +245,7 @@ public sealed partial class ShellViewModel
             }
         }
 
-        return loading == 0 ? null : Localizer.Format(L.Copy.SkippedLoading, loading);
+        return loading;
     }
 
     /// <summary>The selection in the list's order (the view's selection is in click order).</summary>

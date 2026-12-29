@@ -53,11 +53,27 @@ public sealed partial class ShellViewModel
         UnlockCommand, ResetPasswordCommand, AddToGroupCommand, BatchEditCommand, NewUserCommand, NewGroupCommand,
         NewOrganizationalUnitCommand, NewComputerCommand, NewContactCommand, FindCommand, ExportListCommand, CopyDnCommand, .. CopyStateCommands,
         OpenInNewTabCommand, PinContainerCommand, SaveAsViewCommand, ChooseColumnsCommand, GoBackCommand, GoForwardCommand,
-        GoUpCommand, NewTabCommand, DisconnectCommand, ImportCsvCommand, ShowRecycleBinCommand, ShowAccountReviewCommand, ShowPowerShellCommand, ShowWatchdogHistoryCommand,
+        GoUpCommand, NewTabCommand, DisconnectCommand, ImportCsvCommand, ShowRecycleBinCommand, ShowAccountReviewCommand, ShowPowerShellCommand, ShowCardOwnerCommand, ShowWatchdogHistoryCommand,
         SendMessageCommand, CompareWithConnectionCommand, .. ComputerStateCommands, .. CorrespondenceStateCommands, .. EventLogStateCommands,
         .. PkiStateCommands,
+        .. DnsStateCommands,
+        .. DhcpStateCommands,
         .. BulkCreateStateCommands,
         .. CardsStateCommands,
+        .. CopyUserStateCommands,
+        .. WizardStateCommands,
+        .. ExtractionStateCommands,
+        .. MailAddressesStateCommands,
+        .. HelpdeskStateCommands,
+        .. PermissionStateCommands,
+        .. DelegationStateCommands,
+        .. BasketStateCommands,
+        .. ReportStateCommands,
+        .. GroupSyncStateCommands,
+        .. SavedQueryStateCommands,
+        .. SheetStateCommands,
+        .. InactiveAccountsStateCommands,
+        .. ComparisonStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>
@@ -272,11 +288,13 @@ public sealed partial class ShellViewModel
             var expected = selection.Count == 1 ? selection[0].Name : selection.Count.ToString(CultureInfo.InvariantCulture);
             message = $"{message}{Environment.NewLine}{Environment.NewLine}{Localizer[L.Delete.SubtreeWarning]}{Environment.NewLine}"
                 + Localizer.Format(L.Delete.TypeToConfirm, expected);
-            confirmed = await _dialogs.ConfirmTypedAsync(title, message, expected).ConfigureAwait(true);
+            confirmed = await _dialogs.ConfirmTypedAsync(title, RecycleBinWarning.Before(Localizer, session.Info, message), expected)
+                .ConfigureAwait(true);
         }
         else
         {
-            confirmed = await _dialogs.ConfirmAsync(title, message, destructive: true).ConfigureAwait(true);
+            confirmed = await _dialogs.ConfirmAsync(title, RecycleBinWarning.Before(Localizer, session.Info, message), destructive: true)
+                .ConfigureAwait(true);
         }
 
         if (confirmed)
@@ -500,15 +518,16 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        // Excel of the operator's region (';' in Poland), whatever the UI language of the app.
-        var delimiter = CsvFiles.ListSeparator(_regional.Culture);
+        // The separator and the encoding of the settings (by default Excel of the operator's region: ';' in Poland, whatever the UI
+        // language of the app).
+        var format = CsvFiles.Format(_regional, Settings.Current);
         try
         {
-            await Task.Run(() =>
-            {
-                using var writer = new StreamWriter(path, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-                _csv.Write(writer, [.. snapshot.Columns.Select(c => c.Header)], snapshot.FormatRows(), delimiter, protectFormulas: true);
-            }).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(
+                    path,
+                    format.Encoding,
+                    writer => _csv.Write(writer, [.. snapshot.Columns.Select(c => c.Header)], snapshot.FormatRows(), format.Delimiter, protectFormulas: true))
+                .ConfigureAwait(true);
             _notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, snapshot.Rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -588,7 +607,7 @@ public sealed partial class ShellViewModel
         {
             // The built-in filter holds today's dates ("expiring in 30 days" from now) and some views a post-filter
             // ("locked out" without expired lockouts): save the definition as a static filter plus its chip instead.
-            var (staticFilter, chip) = builtIn.ToSavedDefinition(_lists.Time.GetUtcNow(), Settings.Current.InactiveDays);
+            var (staticFilter, chip) = builtIn.ToSavedDefinition(_lists.Time.GetUtcNow(), QuickFilterDays.From(Settings.Current));
             filter = staticFilter;
             if (chip is { } definitionChip && !chips.Contains(definitionChip))
             {
@@ -596,8 +615,10 @@ public sealed partial class ShellViewModel
             }
         }
 
+        // "Save as view" from the list of a saved query keeps the query's folder.
         var view = new SavedView
         {
+            QueryFolderId = location.ViewId is { } viewId ? _views.FindView(viewId)?.QueryFolderId : null,
             Name = location.Title,
             BaseDn = SavedView.ToPortableDn(document.LastSearch?.BaseDn ?? location.BaseDn, session.Info.DefaultNamingContext),
             Scope = location.Scope,
@@ -625,7 +646,10 @@ public sealed partial class ShellViewModel
             return;
         }
 
-        if (await _dialogs.ConfirmAsync(Localizer[L.Views.DeleteTitle], Localizer.Format(L.Views.DeleteConfirm, view.Name), destructive: true).ConfigureAwait(true))
+        var (title, question) = view.QueryFolderId is null
+            ? (L.Views.DeleteTitle, L.Views.DeleteConfirm)
+            : (L.SavedQueries.DeleteQueryTitle, L.SavedQueries.DeleteQueryConfirm);
+        if (await _dialogs.ConfirmAsync(Localizer[title], Localizer.Format(question, view.Name), destructive: true).ConfigureAwait(true))
         {
             await _views.DeleteViewAsync(view.Id).ConfigureAwait(true);
         }
@@ -679,8 +703,16 @@ public sealed partial class ShellViewModel
 
         try
         {
-            var parsed = ViewLibrary.ParseImport(await File.ReadAllTextAsync(path).ConfigureAwait(true));
-            var added = await _views.ImportAsync(parsed.Views).ConfigureAwait(true);
+            var content = await LimitedFile.ReadAsync(path, ViewLibrary.MaxFileBytes, CancellationToken.None).ConfigureAwait(true);
+            if (content is null)
+            {
+                await _dialogs.ShowErrorAsync(title, Localizer.Format(L.SavedQueries.FileTooLarge, ViewLibrary.MaxFileBytes / (1024 * 1024))).ConfigureAwait(true);
+                return;
+            }
+
+            using var reader = new StreamReader(new MemoryStream(content), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var parsed = ViewLibrary.ParseImport(await reader.ReadToEndAsync().ConfigureAwait(true));
+            var added = await _views.ImportAsync(parsed.Views, parsed.Folders).ConfigureAwait(true);
             _notifications.Show(
                 parsed.Rejected > 0 ? NotificationSeverity.Warning : NotificationSeverity.Success,
                 Localizer.Format(L.Views.Imported, added, parsed.Rejected));
@@ -725,10 +757,16 @@ public sealed partial class ShellViewModel
     [RelayCommand]
     private Task ToggleDetailsPaneAsync() => Settings.UpdateAsync(s => s.ShowDetailsPane = !s.ShowDetailsPane);
 
+    /// <summary>
+    /// Shows/hides the row of quick filters (N6): only stores the setting; every window follows <see cref="ShowFilterChips"/>.
+    /// </summary>
+    [RelayCommand]
+    private Task ToggleFilterChipsAsync() => Settings.UpdateAsync(s => s.ShowFilterChips = !s.ShowFilterChips);
+
     [RelayCommand]
     private Task ShowSessionLogAsync() => _dialogs.ShowSessionLogAsync();
 
-    /// <summary>The PowerShell window of this connection (track R): AD Manager's read commands in the window's own session.</summary>
+    /// <summary>The PowerShell window of this connection (track R): Sternik AD's read commands in the window's own session.</summary>
     [RelayCommand(CanExecute = nameof(IsConnected))]
     private Task ShowPowerShellAsync() => _dialogs.ShowPowerShellAsync();
 
@@ -744,9 +782,6 @@ public sealed partial class ShellViewModel
     [RelayCommand]
     private Task ShowSavedFiltersAsync() => _dialogs.ShowSavedFiltersAsync();
 
-    [RelayCommand]
-    private Task ShowSettingsAsync() => _dialogs.ShowSettingsAsync();
-
     [RelayCommand(CanExecute = nameof(IsConnected))]
     private async Task DisconnectAsync()
     {
@@ -761,6 +796,19 @@ public sealed partial class ShellViewModel
             // Cancel before the session closes: writes in flight complete and are reported, the rest is reported as
             // cancelled - instead of failing on a closed connection with an unknown outcome (and no undo).
             await _activities.CancelRunningAsync().ConfigureAwait(true);
+        }
+
+        // P2a + P4a (docs/dev/p-certificate-services.md 3.4, 3.12): generated passwords neither shown nor copied, and held keys
+        // (pending requests, files not written), are asked about first – with "Odrzuć te żądania", whose deny plan runs while the
+        // session is still open – and then dropped, so that nothing of this session reaches the next one.
+        if (_issuance is { } issuance)
+        {
+            if (!await issuance.ConfirmCloseAsync(Pki.Certificates.IssuanceCloseReason.Disconnect).ConfigureAwait(true))
+            {
+                return;
+            }
+
+            issuance.Clear();
         }
 
         await Sessions.DisconnectAsync().ConfigureAwait(true);
@@ -839,18 +887,33 @@ public sealed partial class ShellViewModel
         if (await _dialogs.ShowSavedViewEditorAsync(editor).ConfigureAwait(true) && editor.Result is { } saved)
         {
             await _views.SaveViewAsync(saved).ConfigureAwait(true);
-            _notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Views.Saved, saved.Name));
-
-            // Tabs showing the edited view run its new definition right away (F5 would repeat the old query, and a click
-            // on its tree node - re-selected silently - would change nothing).
-            if (Sessions.Current is { } session)
+            _notifications.Show(
+                NotificationSeverity.Success,
+                Localizer.Format(saved.QueryFolderId is null ? L.Views.Saved : L.SavedQueries.Saved, saved.Name));
+            if (saved.QueryFolderId is { } folder)
             {
-                var location = saved.ToLocation(session.Info.DefaultNamingContext);
-                foreach (var document in ListDocuments.Where(d => string.Equals(d.Location?.ViewId, saved.Id, StringComparison.Ordinal)).ToList())
-                {
-                    document.ReplaceLocationAsync(location).Forget();
-                }
+                Tree.ExpandQueryFolder(folder);
             }
+
+            ReloadViewTabs(saved);
+        }
+    }
+
+    /// <summary>
+    /// Tabs showing the changed view run its new definition right away (F5 would repeat the old query, and a click on its
+    /// tree node - re-selected silently - would change nothing).
+    /// </summary>
+    private void ReloadViewTabs(SavedView view)
+    {
+        if (Sessions.Current is not { } session)
+        {
+            return;
+        }
+
+        var location = view.ToLocation(session.Info.DefaultNamingContext);
+        foreach (var document in ListDocuments.Where(d => string.Equals(d.Location?.ViewId, view.Id, StringComparison.Ordinal)).ToList())
+        {
+            document.ReplaceLocationAsync(location).Forget();
         }
     }
 

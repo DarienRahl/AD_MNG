@@ -155,7 +155,7 @@ internal static class CimMapping
 
     public static int? ToInt(object? value) => ToLong(value) is { } number && number is >= int.MinValue and <= int.MaxValue ? (int)number : null;
 
-    private static long? ToLong(object? value) => value switch
+    internal static long? ToLong(object? value) => value switch
     {
         null => null,
         byte b => b,
@@ -170,10 +170,10 @@ internal static class CimMapping
         _ => null,
     };
 
-    private static object? Value(IReadOnlyDictionary<string, object?> bag, string name) =>
+    internal static object? Value(IReadOnlyDictionary<string, object?> bag, string name) =>
         bag.TryGetValue(name, out var value) ? value : bag.FirstOrDefault(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
-    private static string? Text(IReadOnlyDictionary<string, object?> bag, string name) => Value(bag, name) switch
+    internal static string? Text(IReadOnlyDictionary<string, object?> bag, string name) => Value(bag, name) switch
     {
         null => null,
         string text => text,

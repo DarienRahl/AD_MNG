@@ -47,6 +47,9 @@ public static partial class L
 
         public const string NoFindings = "EvtFail.NoFindings";
 
+        /// <summary>No findings, and the DC list could not be read; {0} = the DC read.</summary>
+        public const string NoFindingsListUnknown = "EvtFail.NoFindingsListUnknown";
+
         public const string NoMatches = "EvtFail.NoMatches";
 
         public const string FindingsHeading = "EvtFail.FindingsHeading";

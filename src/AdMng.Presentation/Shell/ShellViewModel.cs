@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
+using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Connections;
@@ -48,6 +49,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
     private readonly ConnectionContext? _connection;
     private readonly Comparison.IObjectComparisonLauncher? _comparison;
     private readonly Correspondence.ICorrespondenceLauncher? _correspondence;
+    private readonly PasteList.BasketService? _basket;
     private readonly EventLogs.EventLogServices? _eventLogs;
     private readonly Func<Readiness.ReadinessDocumentViewModel>? _readinessFactory;
     private ObjectListViewModel? _observedDocument;
@@ -79,7 +81,14 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         Comparison.IObjectComparisonLauncher? comparison = null,
         Correspondence.ICorrespondenceLauncher? correspondence = null,
         EventLogs.EventLogServices? eventLogs = null,
-        Func<Readiness.ReadinessDocumentViewModel>? readinessFactory = null)
+        Func<Readiness.ReadinessDocumentViewModel>? readinessFactory = null,
+        IObjectLocator? locator = null,
+        Pki.Certificates.IPkiNavigator? pkiNavigator = null,
+        Pki.Certificates.IIssuanceSession? issuance = null,
+        Pki.Certificates.CertificateFeatures? certificateFeatures = null,
+        DnsZones.DnsViewModelFactory? dns = null,
+        PasteList.BasketService? basket = null,
+        Dhcp.DhcpViewModelFactory? dhcp = null)
     {
         _lists = lists ?? throw new ArgumentNullException(nameof(lists));
         Tree = tree ?? throw new ArgumentNullException(nameof(tree));
@@ -99,8 +108,16 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         _connection = connection;
         _comparison = comparison;
         _correspondence = correspondence;
+        _basket = basket;
         _eventLogs = eventLogs;
         _readinessFactory = readinessFactory;
+        _dns = dns;
+        _dhcp = dhcp;
+
+        // P2a + P4a (docs/dev/p-certificate-services.md 3.4, 3.12): the connection's Certyfikaty window and issuance state.
+        _pkiNavigator = pkiNavigator;
+        _issuance = issuance;
+        _certificateFeatures = certificateFeatures ?? Pki.Certificates.CertificateFeatures.Default;
         _searchDebouncer = new Debouncer(lists.Time, SearchDelay);
         _detailsDebouncer = new Debouncer(lists.Time, DetailsDelay);
         CommandPalette = new CommandPaletteViewModel(lists.Localizer);
@@ -114,6 +131,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         AttachGroupPolicy();
         AttachEventLogs();
         AttachPki();
+        AttachDns();
+        AttachDhcp();
+        AttachObjectLocator(locator);
         Sessions.SessionChanged += OnSessionChanged;
         Settings.Changed += OnSettingsChanged;
         Localizer.CultureChanged += OnCultureChanged;
@@ -181,8 +201,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
     // ---- Header -------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// "contoso.test – CONTOSO\jan.kowalski – Active Directory Users and Computers": the domain first, so Alt+Tab and the
-    /// taskbar show it even when the title is truncated; the account carries the ordinal of a second identical window.
+    /// "contoso.test – CONTOSO\jan.kowalski – Sternik AD": the domain first, so Alt+Tab and the taskbar show it even when
+    /// the title is truncated; the account carries the ordinal of a second identical window. The title ends with the
+    /// product's name, not the name of Microsoft's snap-in (ADR-0011, RN-D5).
     /// </summary>
     public string WindowTitle => _connection?.Identity is { } identity
         ? Localizer.Format(L.Shell.WindowTitleConnection, identity.DomainDnsName, identity.Account, Localizer[L.App.Title])
@@ -232,6 +253,24 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
 
     public bool ShowAdvancedFeatures => Settings.Current.ShowAdvancedFeatures;
 
+    /// <summary>
+    /// The row of quick filters above object lists (settings renewal N6): the toolbar toggle, View → Show filters and the
+    /// settings window write it, and every connection window follows, as the details pane does. Settable because the toolbar
+    /// toggle binds it two ways: a screen reader's Toggle flips the button without a click, so a command would never run;
+    /// setting the value it already has saves nothing.
+    /// </summary>
+    public bool ShowFilterChips
+    {
+        get => Settings.Current.ShowFilterChips;
+        set
+        {
+            if (value != Settings.Current.ShowFilterChips)
+            {
+                Settings.UpdateAsync(s => s.ShowFilterChips = value).Forget();
+            }
+        }
+    }
+
     // ---- Status bar ---------------------------------------------------------------------------------------
 
     public string StatusText => SelectedTab?.StatusText ?? string.Empty;
@@ -267,7 +306,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
     private ErrorTranslator Errors => _lists.Errors;
 
     /// <summary>
-    /// Builds the UI for the current session: tree, first tab (domain root), privileged identity check.
+    /// Builds the UI for the current session: tree, first tab (the domain, or the place the settings choose - N7), privileged
+    /// identity check.
     /// Call once after the first successful connect; later reconnects (Disconnect → connect window) re-initialize
     /// automatically. Idempotent for the same session.
     /// </summary>
@@ -301,9 +341,86 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         }
 
         CheckPrivilegedIdentityAsync(session).Forget();
+
+        // The start read (N7) runs before the tab exists, like the tree's read above: a slow DC shows no empty tab without a
+        // working indicator, and a session that changed meanwhile adds no tab of the old one.
+        ListLocation? start;
+        string? notOpened;
+        try
+        {
+            (start, notOpened) = await StartLocationAsync(session).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException
+            || (ex is OperationCanceledException && _connection?.Lifetime.IsCancellationRequested == true))
+        {
+            // The session the read ran on was closed while the DC answered - Disconnect, or Change domain controller (the
+            // pool fails the read with ObjectDisposedException) - or the window started closing: this start has nothing left
+            // to show. A new session of the window starts its own (after a switch, the reload of the new DC opens the domain).
+            return;
+        }
+
+        if (!ReferenceEquals(session, _initializedFor) || ListDocuments.Any())
+        {
+            // A newer session started its own initialization meanwhile, or the operator opened a place in a list tab during
+            // the read (a container of the tree on a slow DC): that tab keeps the selection, the start adds no list tab.
+            // Only list tabs count: the other tabs (Watchdog, Group Policy, event logs ...) stay open over a reconnect, and a
+            // new session still needs its list tab next to them (WatchdogTab_WorksWithoutAnAdSession_AndSurvivesReconnecting).
+            return;
+        }
+
         var document = AddDocument();
-        await document.NavigateAsync(ListLocation.ForContainer(session.Info.DefaultNamingContext, session.Info.DomainDnsName, ObjectIcon.Domain))
+        await document.NavigateAsync(start ?? ListLocation.ForContainer(session.Info.DefaultNamingContext, session.Info.DomainDnsName, ObjectIcon.Domain))
             .ConfigureAwait(true);
+        if (notOpened is not null)
+        {
+            document.Status.Show(PageStatus.Attention(
+                Localizer.Format(L.Shell.StartLocationNotOpened, AddressResolver.ToDisplayPath(notOpened)),
+                new PageStatusLog(L.Shell.StartLocationNotOpened)));
+        }
+    }
+
+    /// <summary>
+    /// The container the first tab shows after connecting (N7 of the settings renewal), when it is not the domain: the newest
+    /// recent container under this session's naming context, or the chosen pinned container. A container outside the naming
+    /// context or one that no longer exists (one base read of its own, before the tab's read) gives null and its DN: the
+    /// domain is shown and the tab says why. A read error that says nothing about the container (a slow or busy DC, a lost
+    /// connection) opens it all the same: the tab's own read then reports the problem in its status line. No recent container
+    /// of this domain gives the domain without a word.
+    /// </summary>
+    private async Task<(ListLocation? Location, string? NotOpened)> StartLocationAsync(IDirectorySession session)
+    {
+        var settings = Settings.Current;
+        var namingContext = session.Info.DefaultNamingContext;
+        var dn = settings.StartLocation switch
+        {
+            StartLocationChoice.LastContainer => settings.RecentContainers.FirstOrDefault(d => NamingContextFilter.Contains(namingContext, d)),
+            StartLocationChoice.Pinned => settings.StartPinnedDn,
+            _ => null,
+        };
+        if (dn is null || DistinguishedName.AreEqual(dn, namingContext))
+        {
+            return (null, null);
+        }
+
+        if (!NamingContextFilter.Contains(namingContext, dn))
+        {
+            return (null, dn);
+        }
+
+        try
+        {
+            var entry = await session.GetAsync(dn, [Attr.ObjectClass], _connection?.Lifetime ?? CancellationToken.None).ConfigureAwait(true);
+            return entry is null ? (null, dn) : (ListLocation.ForContainer(dn), null);
+        }
+        catch (DirectoryException ex) when (ex.Kind == DirectoryErrorKind.NoSuchObject)
+        {
+            return (null, dn);
+        }
+        catch (DirectoryException)
+        {
+            // No answer about the container: never "not in this domain or no longer exists".
+            return (ListLocation.ForContainer(dn), null);
+        }
     }
 
     /// <summary>Opens a location in the current tab (creates a tab when none is open).</summary>
@@ -558,6 +675,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         DetachGroupPolicy();
         DetachEventLogs();
         DetachPki();
+        DetachDns();
+        DetachDhcp();
+        DetachObjectLocator();
         _activities.PropertyChanged -= OnActivitiesChanged;
         _views.Changed -= OnViewsChanged;
         Sessions.SessionChanged -= OnSessionChanged;
@@ -572,6 +692,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         _searchDebouncer.Cancel();
         _detailsDebouncer.Cancel();
         CopyAsCommand.Cancel();
+        AddToBasketCommand.Cancel();
         ObserveDocument(null);
         ObserveTab(null);
         foreach (var document in Documents)
@@ -706,7 +827,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         }
     }
 
-    /// <summary>"Pokaż w AD Manager" in the Watchdog tab: the object's current DN, located in a list tab.</summary>
+    /// <summary>"Pokaż obiekt" in the Watchdog tab: the object's current DN, located in a list tab.</summary>
     private void OnWatchdogLocateRequested(object? sender, string distinguishedName) => LocateAsync(distinguishedName).Forget();
 
     /// <summary>"Historia zmian (Watchdog)" from an object (list, details pane, property sheet).</summary>
@@ -821,11 +942,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
             }
             else if (location.ViewId is { } id)
             {
-                var node = Tree.ViewsNode.Children
-                    .SelectMany(n => n is FolderNodeViewModel f ? f.Children : [n])
-                    .OfType<ViewNodeViewModel>()
-                    .FirstOrDefault(v => string.Equals(v.ViewId, id, StringComparison.Ordinal));
-                if (node is not null)
+                if (Tree.FindViewNode(id) is { } node)
                 {
                     Tree.SelectSilently(node);
                 }
@@ -879,7 +996,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         {
             ContainerNodeViewModel { Kind: ObjectKind.Domain } c => ListLocation.ForContainer(c.Dn, c.Name, ObjectIcon.Domain),
             ContainerNodeViewModel c => ListLocation.ForContainer(c.Dn, c.Name, c.IsPinnedEntry ? ObjectIcons.For(c.Kind, false, false) : c.Icon),
-            ViewNodeViewModel { BuiltIn: { } builtIn } => builtIn.ToLocation(Localizer, session.Info.DefaultNamingContext, _lists.Time.GetUtcNow(), Settings.Current.InactiveDays),
+            ViewNodeViewModel { BuiltIn: { } builtIn } => builtIn.ToLocation(Localizer, session.Info.DefaultNamingContext, _lists.Time.GetUtcNow(), QuickFilterDays.From(Settings.Current)),
             ViewNodeViewModel { SavedView: { } view } => view.ToLocation(session.Info.DefaultNamingContext),
             _ => null,
         };
@@ -899,8 +1016,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
 
     private void OnSessionChanged(object? sender, EventArgs e) => _ = _lists.Dispatcher.RunAsync(() =>
     {
-        // A "Copy as" read of the previous session's objects is abandoned (its list goes away).
+        // A "Copy as" or "Add to basket" read of the previous session's objects is abandoned (its list goes away).
         CopyAsCommand.Cancel();
+        AddToBasketCommand.Cancel();
         RaiseHeaderChanged();
         if (Sessions.Current is { } session && !ReferenceEquals(session, _initializedFor))
         {
@@ -930,6 +1048,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         OnPropertyChanged(nameof(IsDetailsPaneVisible));
         OnPropertyChanged(nameof(IsDetailsPaneShown));
         OnPropertyChanged(nameof(ShowAdvancedFeatures));
+        OnPropertyChanged(nameof(ShowFilterChips));
         OnPropertyChanged(nameof(RecentContainers));
         if (_detailsPaneVisible != IsDetailsPaneVisible)
         {

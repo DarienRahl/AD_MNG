@@ -674,11 +674,50 @@ public class ChangePipelineTests
 
         public Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn) => inner.ShowNewObjectAsync(kind, parentDn);
 
+        public Task<string?> ShowCopyUserAsync(string templateDn) => inner.ShowCopyUserAsync(templateDn);
+
+        public Task ShowSurnameChangeAsync(string distinguishedName) => inner.ShowSurnameChangeAsync(distinguishedName);
+
+        public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
+            inner.ShowCopyMembershipsAsync(sourceDn, targetDns);
+
+        public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => inner.ShowUpnSuffixChangeAsync(start);
+
+        public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start) => inner.ShowInactiveAccountsAsync(start);
+
+        public Task ShowQuarantineDeleteAsync() => inner.ShowQuarantineDeleteAsync();
+
+        public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => inner.ShowExtractValuesAsync(start);
+
+        public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => inner.ShowMailAddressesAsync(start);
+
+        public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start) => inner.ShowSheetEditorAsync(start);
+
         public Task ShowFindAsync(string? startDn) => inner.ShowFindAsync(startDn);
 
         public Task ShowSessionLogAsync() => inner.ShowSessionLogAsync();
 
         public Task ShowPowerShellAsync() => inner.ShowPowerShellAsync();
+
+        public Task ShowCardOwnerAsync() => inner.ShowCardOwnerAsync();
+
+        public Task ShowBitLockerSearchAsync() => inner.ShowBitLockerSearchAsync();
+
+        public Task ShowPasswordPoliciesAsync() => inner.ShowPasswordPoliciesAsync();
+
+        public Task ShowGroupSyncAsync(string? groupDn) => inner.ShowGroupSyncAsync(groupDn);
+
+        public Task ShowPasteListAsync() => inner.ShowPasteListAsync();
+
+        public Task ShowLargeGroupsAsync() => inner.ShowLargeGroupsAsync();
+
+        public Task ShowContainerCountsAsync(string? containerDn) => inner.ShowContainerCountsAsync(containerDn);
+
+        public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start) => inner.ShowMembershipReportAsync(start);
+
+        public Task ShowBasketAsync() => inner.ShowBasketAsync();
+
+        public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => inner.ShowPermissionOptionsAsync(distinguishedNames);
 
         public Task ShowPowerShellGridAsync(Core.PowerShell.PowerShellGridTable table, Action? closed = null) => inner.ShowPowerShellGridAsync(table, closed);
 
@@ -688,13 +727,15 @@ public class ChangePipelineTests
 
         public Task ShowAccountReviewAsync() => inner.ShowAccountReviewAsync();
 
-        public Task ShowSettingsAsync() => inner.ShowSettingsAsync();
+        public Task<string?> ShowSettingsAsync(string? categoryId = null) => inner.ShowSettingsAsync(categoryId);
 
         public Task ShowConnectAsync() => inner.ShowConnectAsync();
 
         public Task<bool> ShowChangeDomainControllerAsync() => inner.ShowChangeDomainControllerAsync();
 
         public Task<bool> ShowSavedViewEditorAsync(Presentation.Views.SavedViewEditorViewModel editor) => inner.ShowSavedViewEditorAsync(editor);
+
+        public Task<string?> AskNameAsync(NamePrompt prompt) => inner.AskNameAsync(prompt);
 
         public Task<bool> ShowFilterEditorAsync(Presentation.Filters.FilterEditorViewModel editor) => inner.ShowFilterEditorAsync(editor);
 

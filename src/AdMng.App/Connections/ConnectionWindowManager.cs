@@ -85,8 +85,15 @@ public sealed class ConnectionWindowManager : IConnectionWindows, IAppErrorPrese
         application.SessionEnding += (_, _) => _shuttingDown = true;
     }
 
-    /// <summary>"Nowe połączenie w nowym oknie…": an unowned connect window in a new connection scope.</summary>
-    public void OpenNewConnection()
+    /// <summary>"Nowe połączenie w nowym oknie…": an unowned connect window in a new connection scope; it never connects at once.</summary>
+    public void OpenNewConnection() => OpenNewConnection(connectAtOnce: false);
+
+    /// <summary>
+    /// An unowned connect window in a new connection scope. <paramref name="connectAtOnce"/>: the first window at program start
+    /// without Shift (settings renewal N1, D16) - it connects at once when the settings ask for it and the last connection uses
+    /// the Windows account; every other caller passes false.
+    /// </summary>
+    public void OpenNewConnection(bool connectAtOnce)
     {
         if (_shuttingDown)
         {
@@ -96,7 +103,7 @@ public sealed class ConnectionWindowManager : IConnectionWindows, IAppErrorPrese
         var entry = CreateEntry();
         try
         {
-            entry.Navigator.ShowConnect();
+            entry.Navigator.ShowConnect(connectAtOnce);
         }
         catch (Exception ex)
         {
@@ -233,7 +240,7 @@ public sealed class ConnectionWindowManager : IConnectionWindows, IAppErrorPrese
     internal IServiceProvider? ServicesOf(Guid connectionId) =>
         _entries.FirstOrDefault(e => e.Id == connectionId && !e.IsClosing)?.Scope.ServiceProvider;
 
-    /// <summary>A new connection scope with its context and navigator (used by <see cref="OpenNewConnection"/> and tests).</summary>
+    /// <summary>A new connection scope with its context and navigator (used by <see cref="OpenNewConnection(bool)"/> and tests).</summary>
     internal ConnectionWindowEntry CreateEntry()
     {
         var scope = _scopes.CreateAsyncScope();

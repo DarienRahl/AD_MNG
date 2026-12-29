@@ -23,7 +23,8 @@ namespace AdMng.App.UiTests.Pki;
 
 /// <summary>
 /// The status line of the four PKI documents (track V, stage V2b-4, unit 3; docs/dev/v-interface-renewal.md "V2b-4 as built",
-/// <i>Areas</i> 5), through the real views over the fake directory with the Polish PKI sample: one line under the header of each -
+/// <i>Areas</i> 5), through the real views - pages of the <i>Certyfikaty</i> window (P2a) - over the fake directory with the Polish
+/// PKI sample: one line under the header of each -
 /// the summary, the read with its stage and Stop, a read that was stopped with "Refresh", the end of the session -, the buttons that
 /// read, check and probe as action buttons that are the Cancel of their operation, no separate "Cancel" and no progress bar, and
 /// the sentences that are true of the content as notes. A slow domain controller is a read the test holds, a slow HTTP check or
@@ -52,23 +53,24 @@ public sealed class PkiStatusUiTests
         };
     }
 
-    /// <summary>The main window of a connected window over the PKI sample, the layout done.</summary>
-    private static async Task<MainWindow> OpenMainAsync(UiTestContext context)
+    /// <summary>The main window of a connected window over the PKI sample, the layout done (the pages open in the Certificates window).</summary>
+    private static async Task OpenMainAsync(UiTestContext context)
     {
         context.Directory.AddPublicKeySample(context.Company);
         await context.ConnectAsync();
         var main = context.Services.GetRequiredService<MainWindow>();
         UiTestSupport.ShowOffScreen(main);
         await main.Shell.InitializeAsync();
-        return main;
     }
 
-    private static async Task<TView> ViewOfAsync<TView>(MainWindow main)
+    /// <summary>The one visible view of the page of the Certificates window that is shown.</summary>
+    private static async Task<TView> ViewOfAsync<TView>(UiTestContext context)
         where TView : FrameworkElement
     {
-        main.UpdateLayout();
+        var window = PkiSecurityUiSupport.Window(context);
+        window.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
-        return Assert.Single(UiWait.Descendants<TView>(main), v => v.IsVisible);
+        return Assert.Single(UiWait.Descendants<TView>(window), v => v.IsVisible);
     }
 
     /// <summary>The one status line of a PKI view: named PageStatus, over the status of the document, of the fixed height at rest.</summary>
@@ -113,10 +115,10 @@ public sealed class PkiStatusUiTests
     public Task TheOverview_HasOneStatusLine_UnderTheHeader_WithTheSummary_TheSentencesAreNotes_AndTheButtonsAreActionButtons() => WpfTestHost.RunAsync(async () =>
     {
         await using var context = await UiTestContext.CreateAsync("en", Configure(new FakeDomainControllerTlsProbe()));
-        var main = await OpenMainAsync(context);
-        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(main.Shell, PkiDocumentKind.Overview));
+        await OpenMainAsync(context);
+        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(context, PkiDocumentKind.Overview));
         await UiWait.UntilAsync(() => !document.IsLoading && document.Snapshot is not null, "the PKI overview");
-        var view = await ViewOfAsync<PkiOverviewView>(main);
+        var view = await ViewOfAsync<PkiOverviewView>(context);
         var line = view.PageStatus;
 
         // One line, under the header and above the tabs; the summary - what was read, when and from where, the selected CA - is
@@ -149,14 +151,14 @@ public sealed class PkiStatusUiTests
         Assert.Same(attention, view.NtAuthWarning.Style);
         var outsideNtAuth = document.Authorities.Single(a => a.HasNtAuthWarning);
         document.SelectedAuthority = outsideNtAuth;
-        main.UpdateLayout();
+        view.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.True(view.NtAuthWarning.IsVisible);
         Assert.Equal(outsideNtAuth.NtAuthWarning, view.NtAuthWarningText.Text);
 
         // The health tab says its own counts in front of the document's, and why the HTTP rows are unknown - a note.
         document.SelectedTab = PkiOverviewTab.Health;
-        main.UpdateLayout();
+        view.UpdateLayout();
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.Equal(document.HealthSummaryText, line.Message);
         Assert.Same(Application.Current.FindResource("Ad.Note.Info"), view.HttpNoteBar.Style);
@@ -170,10 +172,10 @@ public sealed class PkiStatusUiTests
     public Task AReadOfTheOverview_SaysItsStage_ItsButtonIsItsCancel_AndAStoppedReadLastsWithRefresh() => WpfTestHost.RunAsync(async () =>
     {
         await using var context = await UiTestContext.CreateAsync("en", Configure(new FakeDomainControllerTlsProbe()));
-        var main = await OpenMainAsync(context);
-        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(main.Shell, PkiDocumentKind.Overview));
+        await OpenMainAsync(context);
+        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(context, PkiDocumentKind.Overview));
         await UiWait.UntilAsync(() => !document.IsLoading && document.Snapshot is not null, "the PKI overview");
-        var view = await ViewOfAsync<PkiOverviewView>(main);
+        var view = await ViewOfAsync<PkiOverviewView>(context);
         var line = view.PageStatus;
         var action = ControlHost.Part<Button>(line, "PART_ActionButton");
         var close = ControlHost.Part<Button>(line, "PART_CloseButton");
@@ -232,11 +234,11 @@ public sealed class PkiStatusUiTests
     {
         var health = new GatedHealthProbe(new FakePkiHealthProbe());
         await using var context = await UiTestContext.CreateAsync("en", Configure(new FakeDomainControllerTlsProbe(), health: health));
-        var main = await OpenMainAsync(context);
-        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(main.Shell, PkiDocumentKind.Overview));
+        await OpenMainAsync(context);
+        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(context, PkiDocumentKind.Overview));
         await UiWait.UntilAsync(() => !document.IsLoading && document.Snapshot is not null, "the PKI overview");
         document.SelectedTab = PkiOverviewTab.Health;
-        var view = await ViewOfAsync<PkiOverviewView>(main);
+        var view = await ViewOfAsync<PkiOverviewView>(context);
         var line = view.PageStatus;
         var action = ControlHost.Part<Button>(line, "PART_ActionButton");
         var total = PkiHealth.HttpUrls(document.Snapshot!).Count;
@@ -285,10 +287,10 @@ public sealed class PkiStatusUiTests
     public Task TheTemplates_HaveOneStatusLine_WithTheSummary_RefreshIsAnActionButton_AndWhatIsTrueOfATemplateIsANote() => WpfTestHost.RunAsync(async () =>
     {
         await using var context = await UiTestContext.CreateAsync("en", Configure(new FakeDomainControllerTlsProbe()));
-        var main = await OpenMainAsync(context);
-        var document = Assert.IsType<PkiTemplatesDocumentViewModel>(PkiSecurityUiSupport.Open(main.Shell, PkiDocumentKind.Templates));
+        await OpenMainAsync(context);
+        var document = Assert.IsType<PkiTemplatesDocumentViewModel>(PkiSecurityUiSupport.Open(context, PkiDocumentKind.Templates));
         await UiWait.UntilAsync(() => !document.IsLoading && document.IsExpanded, "the templates and their account counts");
-        var view = await ViewOfAsync<PkiTemplatesView>(main);
+        var view = await ViewOfAsync<PkiTemplatesView>(context);
         var line = view.PageStatus;
 
         AssertTheLine(line, view, document);
@@ -314,9 +316,9 @@ public sealed class PkiStatusUiTests
         PkiSecurityUiSupport.PresentTheSampleCertificate(probe);
         var gate = new GatedTlsProbe(probe);
         await using var context = await UiTestContext.CreateAsync("en", Configure(probe, tls: gate));
-        var main = await OpenMainAsync(context);
-        var document = await PkiSecurityUiSupport.OpenReadinessAsync(main.Shell);
-        var view = await ViewOfAsync<PkiReadinessView>(main);
+        await OpenMainAsync(context);
+        var document = await PkiSecurityUiSupport.OpenReadinessAsync(context);
+        var view = await ViewOfAsync<PkiReadinessView>(context);
         var line = view.PageStatus;
         var action = ControlHost.Part<Button>(line, "PART_ActionButton");
 
@@ -369,9 +371,9 @@ public sealed class PkiStatusUiTests
     public Task TheSecurityReview_HasOneButtonThatChecksAndCancels_NoSeparateCancel_AndTheNotesAreNotes() => WpfTestHost.RunAsync(async () =>
     {
         await using var context = await UiTestContext.CreateAsync("en", Configure(new FakeDomainControllerTlsProbe()));
-        var main = await OpenMainAsync(context);
-        var review = await PkiSecurityUiSupport.OpenReviewAsync(main.Shell);
-        var view = await ViewOfAsync<PkiSecurityReviewView>(main);
+        await OpenMainAsync(context);
+        var review = await PkiSecurityUiSupport.OpenReviewAsync(context);
+        var view = await ViewOfAsync<PkiSecurityReviewView>(context);
         var line = view.PageStatus;
         var action = ControlHost.Part<Button>(line, "PART_ActionButton");
         var close = ControlHost.Part<Button>(line, "PART_CloseButton");
@@ -440,10 +442,10 @@ public sealed class PkiStatusUiTests
     public Task TheEndOfTheConnection_IsAnErrorThatLasts_InTheOverview_AndTheDocumentCannotBeReadAgain() => WpfTestHost.RunAsync(async () =>
     {
         await using var context = await UiTestContext.CreateAsync("en", Configure(new FakeDomainControllerTlsProbe()));
-        var main = await OpenMainAsync(context);
-        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(main.Shell, PkiDocumentKind.Overview));
+        await OpenMainAsync(context);
+        var document = Assert.IsType<PkiOverviewDocumentViewModel>(PkiSecurityUiSupport.Open(context, PkiDocumentKind.Overview));
         await UiWait.UntilAsync(() => !document.IsLoading && document.Snapshot is not null, "the PKI overview");
-        var view = await ViewOfAsync<PkiOverviewView>(main);
+        var view = await ViewOfAsync<PkiOverviewView>(context);
         var line = view.PageStatus;
         var close = ControlHost.Part<Button>(line, "PART_CloseButton");
 

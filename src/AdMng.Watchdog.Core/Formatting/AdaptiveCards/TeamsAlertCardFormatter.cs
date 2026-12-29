@@ -7,10 +7,10 @@ namespace AdMng.Watchdog.Core.Formatting.AdaptiveCards;
 
 /// <summary>
 /// Teams alert cards (section 14.4): the single alert (header container in the severity style, the sentence, Kto/Skąd/
-/// Kiedy/Gdzie rows, at most 6 change rows inline and the rest behind "Pokaż wszystkie zmiany", "Otwórz w AD Watchdog"
+/// Kiedy/Gdzie rows, at most 6 change rows inline and the rest behind "Pokaż wszystkie zmiany", "Otwórz w przeglądarce"
 /// with <c>PublicBaseUrl</c>), the burst card for an aggregated bucket ("N zdarzeń: rule", digest layout), the
 /// follow-up card ("Uzupełnienie: wykonawca ustalony") and the test card. Every AD-sourced string is a TextRun; the
-/// message is cut to the 24 KiB budget.
+/// message is cut to the 24 KiB budget. The fallback text – the preview a phone shows – starts with the instance name.
 /// </summary>
 public static class TeamsAlertCardFormatter
 {
@@ -47,7 +47,7 @@ public static class TeamsAlertCardFormatter
         var title = text.Plural("Card.BurstTitle", total, name);
         var layout = new CardLayout
         {
-            FallbackText = "AD Watchdog: " + title,
+            FallbackText = context.InstanceName + ": " + title,
             TotalItems = total,
             ShownLine = (shown, all) => TeamsCardParts.Subtle(text.Format("Card.Shown", shown, all)),
         };
@@ -75,7 +75,7 @@ public static class TeamsAlertCardFormatter
         var text = context.Text;
         var safe = events.Select(e => DetailLevelFilter.ForNotification(e, context.DetailLevel, context.MaxValueLength)).ToList();
         var title = FollowUpChange.Title(events, changes, context, "Card.FollowUpTitle");
-        var layout = new CardLayout { FallbackText = "AD Watchdog: " + title, TotalItems = safe.Count };
+        var layout = new CardLayout { FallbackText = context.InstanceName + ": " + title, TotalItems = safe.Count };
         layout.Header.Add(Header(safe.Count == 0 ? Severity.Info : safe.Max(e => e.Severity), title, null,
             Subtitle(safe.FirstOrDefault()?.Domain, rule, context, null)));
         var section = new CardSection();
@@ -113,14 +113,15 @@ public static class TeamsAlertCardFormatter
         return Render(layout, cardVersion, title);
     }
 
-    /// <summary>The test card ("Wiadomość testowa AD Watchdog").</summary>
+    /// <summary>The test card ("Sternik Watchdog – wiadomość testowa": its title names the installation by its instance name,
+    /// so the header shows no second object line and the fallback text is the title).</summary>
     public static RenderedHttpMessage Test(NotificationContext context, DateTimeOffset sentAt, string? cardVersion = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         var text = context.Text;
-        var title = text.Get("Card.TestTitle");
-        var layout = new CardLayout { FallbackText = "AD Watchdog: " + title };
-        layout.Header.Add(Header(Severity.Info, title, context.InstanceName, context.Time.Local(sentAt)));
+        var title = text.Format("Card.TestTitle", context.InstanceName);
+        var layout = new CardLayout { FallbackText = title };
+        layout.Header.Add(Header(Severity.Info, title, null, context.Time.Local(sentAt)));
         layout.Header.Add(new TextBlock(text.Get("Card.TestBody")) { Spacing = "medium" });
         AddServiceLink(layout, context);
         return Render(layout, cardVersion, title);
@@ -135,7 +136,7 @@ public static class TeamsAlertCardFormatter
         var e = content.Event;
         var layout = new CardLayout
         {
-            FallbackText = Fallback(content),
+            FallbackText = Fallback(content, context),
             TotalItems = content.Changes.Count,
             ToggleTitle = toggleTitle,
         };
@@ -180,11 +181,12 @@ public static class TeamsAlertCardFormatter
         return layout;
     }
 
-    /// <summary>"AD Watchdog: &lt;title&gt; &lt;object&gt; – &lt;actor&gt;".</summary>
-    public static string Fallback(AlertContent content)
+    /// <summary>"&lt;instance&gt;: &lt;title&gt; &lt;object&gt; – &lt;actor&gt;".</summary>
+    public static string Fallback(AlertContent content, NotificationContext context)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var builder = new StringBuilder("AD Watchdog: ").Append(content.Title).Append(' ').Append(content.ObjectName);
+        ArgumentNullException.ThrowIfNull(context);
+        var builder = new StringBuilder(context.InstanceName).Append(": ").Append(content.Title).Append(' ').Append(content.ObjectName);
         if (content.ActorShort is { } actor)
         {
             builder.Append(" – ").Append(actor);

@@ -1,0 +1,182 @@
+<!--
+  Step "Osoby" of "Wystaw dla wielu osób…" (docs/dev/p-certificate-services.md 3.3): people from the directory (users, the members
+  of groups, the users of containers) or e-mail addresses and UPNs (Enter adds them, Shift+Enter starts a line, pasted lines
+  work), the addresses that gave no single account, and the list of the people with their notes and ticks.
+-->
+<UserControl x:Class="AdMng.App.Views.Pki.IssuePeopleStepView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:certs="clr-namespace:AdMng.Presentation.Pki.Certificates;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/Views/Pki/CertificatesResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+      <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      </Style>
+      <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Padding" Value="8,2" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Margin="0,0,0,4" Text="{l:Tr CertIssue.Label.Addresses}" TextWrapping="Wrap" />
+        <TextBox x:Name="AddressBox"
+                 Height="64"
+                 AcceptsReturn="True"
+                 AutomationProperties.Name="{l:Tr CertIssue.Label.Addresses}"
+                 HorizontalScrollBarVisibility="Auto"
+                 Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
+                 TextWrapping="NoWrap"
+                 VerticalContentAlignment="Top"
+                 VerticalScrollBarVisibility="Auto">
+          <TextBox.InputBindings>
+            <KeyBinding Key="Return" Command="{Binding AddAddressesCommand}" />
+          </TextBox.InputBindings>
+        </TextBox>
+        <WrapPanel Margin="0,6,0,0">
+          <Button x:Name="AddAddressesButton"
+                  Command="{Binding AddAddressesCommand}"
+                  Content="{l:Tr CertIssue.Command.AddAddresses}"
+                  Style="{StaticResource SmallButton}" />
+          <TextBlock x:Name="ScopeText" Style="{StaticResource Cert.Secondary}" Text="{Binding ScopeText, Mode=OneWay}" />
+        </WrapPanel>
+      </StackPanel>
+      <Button x:Name="AddObjectsButton"
+              Grid.Column="1"
+              Margin="12,22,0,0"
+              VerticalAlignment="Top"
+              Command="{Binding AddObjectsCommand}"
+              Content="{l:Tr CertIssue.Command.AddObjects}" />
+    </Grid>
+
+    <ScrollViewer x:Name="ProblemsViewer"
+                  Grid.Row="1"
+                  MaxHeight="140"
+                  Margin="0,6,0,0"
+                  Focusable="False"
+                  VerticalScrollBarVisibility="Auto">
+      <ItemsControl x:Name="ProblemsList" Focusable="False" ItemsSource="{Binding AddressProblems, Mode=OneWay}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type certs:IssueAddressProblemViewModel}">
+            <StackPanel Margin="0,0,0,4">
+              <WrapPanel>
+                <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Address, Mode=OneWay}" />
+                <TextBlock Margin="0,0,8,0"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                           Text="{Binding Message, Mode=OneWay}" />
+                <Button Command="{Binding DataContext.DismissProblemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding Mode=OneWay}"
+                        Content="{l:Tr CertIssue.Command.DismissProblem}"
+                        Style="{StaticResource Ad.LinkButton}" />
+              </WrapPanel>
+              <ItemsControl Margin="16,0,0,0" Focusable="False" ItemsSource="{Binding Matches, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type certs:IssueAddressMatchViewModel}">
+                    <WrapPanel Margin="0,2,0,0">
+                      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{Binding Text, Mode=OneWay}" />
+                      <Button Command="{Binding DataContext.ChooseMatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              CommandParameter="{Binding Mode=OneWay}"
+                              Content="{l:Tr CertIssue.Command.ChooseMatch}"
+                              Style="{StaticResource SmallButton}" />
+                    </WrapPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <ListView x:Name="PeopleList"
+              Grid.Row="2"
+              Margin="0,6,0,0"
+              AutomationProperties.Name="{l:Tr CertIssue.Step.People}"
+              ItemContainerStyle="{StaticResource RowStyle}"
+              ItemsSource="{Binding People, Mode=OneWay}"
+              SelectionMode="Single"
+              VirtualizingPanel.IsVirtualizing="True">
+      <ListView.View>
+        <GridView AllowsColumnReorder="False">
+          <GridViewColumn Width="230" Header="{l:Tr CertIssue.Column.Name}">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssuePersonViewModel}">
+                <CheckBox AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+                          IsChecked="{Binding IsIncluded}"
+                          ToolTip="{Binding DistinguishedName, Mode=OneWay}">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" />
+                </CheckBox>
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+          <GridViewColumn Width="190" DisplayMemberBinding="{Binding Account, Mode=OneWay}" Header="{l:Tr CertIssue.Column.Account}" />
+          <GridViewColumn Width="230" DisplayMemberBinding="{Binding Email, Mode=OneWay}" Header="{l:Tr CertInventory.Column.Email}" />
+          <GridViewColumn Width="260" Header="{l:Tr CertIssue.Column.Notes}">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssuePersonViewModel}">
+                <TextBlock Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                           Text="{Binding Notes, Mode=OneWay}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Notes, Mode=OneWay}" />
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+          <GridViewColumn Width="260">
+            <GridViewColumn.CellTemplate>
+              <DataTemplate DataType="{x:Type certs:IssuePersonViewModel}">
+                <StackPanel Orientation="Horizontal">
+                  <Button Command="{Binding DataContext.ShowHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding Mode=OneWay}"
+                          Content="{l:Tr CertInventory.ShowHistory}"
+                          Style="{StaticResource Ad.LinkButton}" />
+                  <Button Command="{Binding DataContext.RemovePersonCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding Mode=OneWay}"
+                          Content="{l:Tr CertIssue.Command.RemovePerson}"
+                          Style="{StaticResource Ad.LinkButton}" />
+                </StackPanel>
+              </DataTemplate>
+            </GridViewColumn.CellTemplate>
+          </GridViewColumn>
+        </GridView>
+      </ListView.View>
+    </ListView>
+
+    <DockPanel Grid.Row="3" Margin="0,6,0,0">
+      <Button x:Name="ClearPeopleButton"
+              Command="{Binding ClearPeopleCommand}"
+              Content="{l:Tr CertIssue.Command.ClearPeople}"
+              DockPanel.Dock="Right" />
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="PeopleText" Text="{Binding PeopleText, Mode=OneWay}" />
+        <TextBlock x:Name="PeopleNote"
+                   Style="{StaticResource Cert.Secondary}"
+                   Text="{Binding PeopleNote, Mode=OneWay}"
+                   Visibility="{Binding PeopleNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</UserControl>

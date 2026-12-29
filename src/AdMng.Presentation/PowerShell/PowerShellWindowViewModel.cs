@@ -1,5 +1,6 @@
 using AdMng.Core.Directory;
 using AdMng.Core.PowerShell;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
@@ -16,8 +17,9 @@ namespace AdMng.Presentation.PowerShell;
 /// </summary>
 /// <remarks>
 /// <para><b>Nothing on disk</b> (CLAUDE.md rule 1): the scrollback, the history and the results are in this object and nowhere else;
-/// they are gone when the window closes. <b>Nothing writes</b> (rule 5, decision D9): the window knows no command that changes the
-/// directory; the place for the pending plan of stage R2 is <see cref="PendingPlan"/>, empty.</para>
+/// they are gone when the window closes. <b>Nothing writes from here</b> (rule 5, decision D9): the commands of stage R2 only fill
+/// <see cref="PendingPlan"/>, and they exist only when the host can show its preview; what the plan changes, the operator executes
+/// in that preview, through the change pipeline. Closing the window with a plan asks first.</para>
 /// <para><b>The status line</b> (docs/dev/v2-status-controls.md): a command is an operation that can be stopped
 /// (<see cref="PageStatusHolder.Begin"/>, <see cref="OperationWrites.Other"/> - the window asks before it is closed while it runs:
 /// a command the operator typed can be anything); what it did is the result - done, attention for errors and a stop, error for
@@ -64,6 +66,7 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
     {
         _powerShell = powerShell ?? throw new ArgumentNullException(nameof(powerShell));
         _info = Session?.Info;
+        PendingPlan = new PendingPlanViewModel(services, powerShell.Plan, () => Session);
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         History = new PowerShellInputHistory(line => _session?.ShouldRemember(line) ?? false);
         Input = new PowerShellInputModel(() => _session, History, canComplete: () => !IsSwitchingMode);
@@ -101,8 +104,8 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
     /// <summary>The commands that were run, in the memory of the window; never written anywhere.</summary>
     public PowerShellInputHistory History { get; }
 
-    /// <summary>The place of the pending plan of stage R2: collapsed and empty in R1.</summary>
-    public PowerShellPendingPlanState PendingPlan { get; } = new();
+    /// <summary>The pending change plan of stage R2: collapsed and empty until a command fills it.</summary>
+    public PendingPlanViewModel PendingPlan { get; }
 
     /// <summary>"domain – DC – account – PowerShell", with "trusted mode" while it is on.</summary>
     public override string WindowTitle => _info is { } info
@@ -224,7 +227,11 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
         IPowerShellSession? session = null;
         try
         {
-            var request = new PowerShellSessionRequest(directory, AppVersion.Version, Localizer.Culture, _outputWidth, _powerShell.Actions);
+            var request = new PowerShellSessionRequest(directory, AppVersion.Version, Localizer.Culture, _outputWidth, _powerShell.Actions)
+            {
+                // Without a preview window there is no plan host, and then the engine offers no write command.
+                PlanHost = PendingPlan.CanHost ? PendingPlan : null,
+            };
             session = await factory.CreateAsync(request, _lifetime.Token).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -284,6 +291,11 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
     {
         Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomeMode]);
         Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomeHelp]);
+        if (PendingPlan.CanHost)
+        {
+            Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomePlan]);
+        }
+
         if (IsLockdownEnforced(session))
         {
             Output.AddLine(PowerShellLineKind.Information, Localizer[L.PowerShell.WelcomeLockdown]);
@@ -396,10 +408,14 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
     {
         _scope?.Cancel();
         PendingPrompt?.Item.Cancel();
+        PendingPlan.OnSessionEnded();
         UpdateLasting();
         NotifyAvailability();
         OnPropertyChanged(nameof(WindowTitle));
     }
+
+    /// <summary>Closing the window throws the pending plan away: with something in it, that is asked first.</summary>
+    protected override Task<bool> CanCloseCoreAsync() => PendingPlan.ConfirmDiscardAsync();
 
     protected override void OnCultureChanged()
     {
@@ -411,6 +427,7 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
 
         UpdateSummary();
         UpdateLasting();
+        PendingPlan.Refresh();
         OnPropertyChanged(nameof(DroppedNote));
         OnPropertyChanged(nameof(PolicyNoteText));
         OnPropertyChanged(nameof(TrustedModeDisabledReason));
@@ -425,6 +442,7 @@ public sealed partial class PowerShellWindowViewModel : WindowViewModelBase, IHa
         }
 
         _lifetime.Cancel();
+        PendingPlan.Dispose();
         PendingPrompt?.Item.Cancel();
         _scope?.Cancel();
         Input.CloseCompletion();

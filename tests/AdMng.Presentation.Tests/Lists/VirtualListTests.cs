@@ -5,6 +5,7 @@ using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Tests.TestDoubles;
+using AdMng.Testing;
 using static AdMng.Presentation.Tests.TestDoubles.TestDirectory;
 
 namespace AdMng.Presentation.Tests.Lists;
@@ -141,6 +142,156 @@ public class VirtualListTests
         Assert.Null(rows.GetLoaded(110));
         Assert.True(rows.PlaceholderCount <= 11, $"{rows.PlaceholderCount} placeholders");
         Assert.DoesNotContain(harness.Directory.VirtualListRequests, r => r.Window.Offset is 20 or 30 or 70);
+    }
+
+    /// <summary>
+    /// A page the view asks for while a seek, a locate or type-to-find reads it (or the other way round: the view shows
+    /// the rows they read) is read once - the second reader joins the read on its way, whichever asks first - and the
+    /// view's placeholder gets its row.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APageAskedForTwiceAtOnce_IsReadOnce(bool viewFirst)
+    {
+        var (harness, list) = await OpenAsync();
+        var rows = list.VirtualRows!;
+        var gate = new TaskCompletionSource();
+        harness.Directory.HoldVirtualList = w => w.Offset == 50 ? gate.Task : null;
+        int Reads() => harness.Directory.VirtualListRequests.Count(r => r.Window.Offset == 50);
+        var events = new List<NotifyCollectionChangedEventArgs>();
+        rows.CollectionChanged += (_, e) => events.Add(e);
+
+        ObjectRowViewModel placeholder;
+        Task ensured;
+        if (viewFirst)
+        {
+            placeholder = rows[55];
+            await TestWait.UntilAsync(() => Reads() == 1 && rows.PendingPages.Count == 0);
+            ensured = rows.EnsureLoadedAsync(57);
+        }
+        else
+        {
+            ensured = rows.EnsureLoadedAsync(57);
+            await TestWait.UntilAsync(() => Reads() == 1);
+            placeholder = rows[55];
+            await TestWait.UntilAsync(() => rows.PendingPages.Count == 0);
+        }
+
+        Assert.True(placeholder.IsPlaceholder);
+        Assert.False(ensured.IsCompleted);
+        gate.SetResult();
+        await ensured;
+        await TestWait.UntilAsync(() => rows.Idle.IsCompleted && rows.PendingPages.Count == 0);
+        await rows.Idle;
+
+        Assert.Equal(1, Reads());
+        Assert.Equal(UserName(57), rows.GetLoaded(57)?.Name);
+        var replace = Assert.Single(events);
+        Assert.Equal(NotifyCollectionChangedAction.Replace, replace.Action);
+        Assert.Same(placeholder, replace.OldItems![0]);
+        Assert.Equal(UserName(55), Assert.IsType<ObjectRowViewModel>(replace.NewItems![0]).Name);
+    }
+
+    /// <summary>
+    /// Two reads past the end of a list whose count estimate is twice too high - the view at the end and type-to-find of
+    /// the last objects - search for the end once: the read that comes while the other one's search is on its way waits
+    /// for it, then finds the end known (four windows of two entries halve the pages between the last full page and the
+    /// one asked, whichever read's answer comes first).
+    /// </summary>
+    [Fact]
+    public async Task TwoReadsPastTheEnd_SearchForTheEndOnce()
+    {
+        var harness = await TestHarness.ConnectedAsync(bulkUsers: Users);
+        var dc = new VirtualListDcModel
+        {
+            ContentCount = (_, _, total) => total * 2,
+            ReportedPosition = (w, start, _) => w.SeekValue is null ? w.Offset : start,
+        };
+        harness.Directory.VirtualListDc = dc;
+        var list = CreateList(harness);
+        await list.NavigateAsync(ListLocation.ForContainer(Masowe));
+        var rows = list.VirtualRows!;
+        Assert.Equal(2 * Users, rows.Count);
+        var gate = new TaskCompletionSource();
+        harness.Directory.HoldVirtualList = w => w.Count == 2 ? gate.Task : null;
+        int Halving() => harness.Directory.VirtualListRequests.Count(r => r.Window.Count == 2);
+
+        _ = rows[235];
+        await TestWait.UntilAsync(() => Halving() == 1);
+        var ensured = rows.EnsureLoadedAsync(225);
+        await TestWait.UntilAsync(() => harness.Directory.VirtualListRequests.Any(r => r.Window is { Offset: 220, Count: 10 }));
+        await TestWait.UntilAsync(() => dc.Answers == harness.Directory.VirtualListRequests.Count - 1);
+        Assert.Equal(1, Halving());
+
+        gate.SetResult();
+        await ensured;
+        await TestWait.UntilAsync(() => rows.Idle.IsCompleted && rows.PendingPages.Count == 0);
+        await rows.Idle;
+
+        Assert.Equal(4, Halving());
+        Assert.Equal(Users, rows.Count);
+        Assert.Equal(UserName(Users - 1), rows.GetLoaded(Users - 1)?.Name);
+    }
+
+    /// <summary>
+    /// Two reads past the end at once on a DC whose windows start earlier the further down the list, with a count
+    /// estimate too high: the view at the end (it searches for the end) and a locate of the last object on the tail page,
+    /// whose offset is past the real end too. The search reads the tail page by value; the locate's own answer - AD's one
+    /// entry for an offset past the end - knows less and must not cut the page to it, whether it comes while the search
+    /// is on its way (the read waits for it) or after the search ended.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATailReadDuringTheEndSearch_KeepsTheRowsTheSearchRead(bool answeredAfterTheSearch)
+    {
+        const int users = 128;
+        var harness = await TestHarness.ConnectedAsync(bulkUsers: users);
+        harness.Directory.VirtualListDc = new VirtualListDcModel
+        {
+            Positioning = (_, start, _) => start - (start / 15),
+            ReportedPosition = (w, start, _) => w.SeekValue is null ? w.Offset : start + (start / 15),
+            ContentCount = (_, _, total) => total + 25,
+        };
+        var list = CreateList(harness);
+        list.VirtualMaxCachedPages = VirtualRowList.DefaultMaxCachedPages;
+        await list.NavigateAsync(ListLocation.ForContainer(Masowe));
+        var rows = list.VirtualRows!;
+        Assert.Equal(users + 25, rows.Count);
+        var resets = 0;
+        rows.CollectionChanged += (_, e) => resets += e.Action == NotifyCollectionChangedAction.Reset ? 1 : 0;
+        var search = new TaskCompletionSource();
+        var tailRead = new TaskCompletionSource();
+        harness.Directory.HoldVirtualList = w => w.Count == 2 ? search.Task : w.Offset == 130 ? tailRead.Task : null;
+
+        _ = rows[rows.Count - 1];
+        await TestWait.UntilAsync(() => harness.Directory.VirtualListRequests.Any(r => r.Window.Count == 2));
+        var ensured = rows.EnsureLoadedAsync(135);
+        await TestWait.UntilAsync(() => harness.Directory.VirtualListRequests.Any(r => r.Window is { Offset: 130, Count: 10 }));
+        if (answeredAfterTheSearch)
+        {
+            search.SetResult();
+            await TestWait.UntilAsync(() => resets == 1);
+            tailRead.SetResult();
+        }
+        else
+        {
+            tailRead.SetResult();
+            await TestWait.UntilAsync(() => rows.RequestsInFlight == 1); // only the search's held window is left
+            search.SetResult();
+        }
+
+        await ensured;
+        await TestWait.UntilIdleAsync(rows);
+
+        // 128 objects: rows 0-129 as the windows hold them, the last six - on no window asked by offset - after them.
+        Assert.Equal(136, rows.Count);
+        Assert.Equal(UserName(users - 1), rows.GetLoaded(rows.Count - 1)?.Name);
+        Assert.Equal(
+            Enumerable.Range(users - 6, 6).Select(UserName),
+            Enumerable.Range(130, 6).Select(i => rows.GetLoaded(i)?.Name));
+        Assert.Equal(1, resets);
     }
 
     [Fact]
@@ -372,7 +523,7 @@ public class VirtualListTests
         harness.Directory.Remove(UserDn(5));
         harness.Changes.Publish([new DirectoryChange(DirectoryChangeKind.Deleted, UserDn(5), ObjectKind: ObjectKind.User)]);
         await TestWait.UntilAsync(() => rows.Count == Users - 1 && Seeks() > 0);
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await TestWait.UntilIdleAsync(rows);
 
         // WPF drops the selection of a row that is gone after the Reset.
         list.SelectedItems = new List<object>();
@@ -388,7 +539,8 @@ public class VirtualListTests
             await TestWait.UntilAsync(() => rows.GetLoaded(index)?[Attr.Description] == "Zmieniony opis");
         }
 
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        // A refresh that looked for the deleted object again would have its seek on the way by now.
+        await TestWait.UntilIdleAsync(rows);
         Assert.Equal(seeks, Seeks());
         Assert.Null(list.SelectedItem);
     }
@@ -811,7 +963,7 @@ public class VirtualListTests
 /// <summary>Polling wait for asynchronous view model work in tests.</summary>
 internal static class TestWait
 {
-    public static async Task UntilAsync(Func<bool> condition, int timeoutMs = 5000)
+    public static async Task UntilAsync(Func<bool> condition, int timeoutMs = 30_000)
     {
         var deadline = Environment.TickCount64 + timeoutMs;
         while (!condition())
@@ -819,5 +971,20 @@ internal static class TestWait
             Assert.True(Environment.TickCount64 < deadline, "Condition not met in time.");
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Waits until <paramref name="rows"/> has nothing on the way - no request, no page waiting - for a few checks in a row
+    /// (a handler of one answer may start the next request). Never a pause of a fixed length: the fake's answers run on the
+    /// pool and come late on a loaded machine.
+    /// </summary>
+    public static async Task UntilIdleAsync(VirtualRowList rows)
+    {
+        var idle = 0;
+        await UntilAsync(() =>
+        {
+            idle = rows.RequestsInFlight == 0 && rows.Idle.IsCompleted && rows.PendingPages.Count == 0 ? idle + 1 : 0;
+            return idle >= 5;
+        });
     }
 }

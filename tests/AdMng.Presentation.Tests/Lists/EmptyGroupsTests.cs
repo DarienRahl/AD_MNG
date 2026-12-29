@@ -28,7 +28,7 @@ public class EmptyGroupsTests
         }
 
         Assert.Contains($"(!(|(objectSid={DomainSid}-513)", filter, StringComparison.Ordinal);
-        Assert.Equal(filter, QuickFilters.Build(QuickFilterKind.EmptyGroups, TestHarness.Now, 90, DomainSid));
+        Assert.Equal(filter, QuickFilters.Build(QuickFilterKind.EmptyGroups, TestHarness.Now, QuickFilterDays.Default, DomainSid));
     }
 
     [Theory]
@@ -52,7 +52,7 @@ public class EmptyGroupsTests
         var list = harness.Lists.CreateList();
         var view = BuiltInViews.All.Single(v => v.Kind == BuiltInViewKind.EmptyGroups);
 
-        await list.NavigateAsync(view.ToLocation(harness.Localizer, Domain, TestHarness.Now, 90));
+        await list.NavigateAsync(view.ToLocation(harness.Localizer, Domain, TestHarness.Now, QuickFilterDays.Default));
 
         Assert.Equal(["GG-Pusta"], list.Items.Select(r => r.Name));
         Assert.Contains($"(objectSid={DomainSid}-513)", list.LastSearch!.Filter, StringComparison.Ordinal);
@@ -76,7 +76,7 @@ public class EmptyGroupsTests
     {
         var view = BuiltInViews.All.Single(v => v.Kind == BuiltInViewKind.EmptyGroups);
 
-        var (filter, chip) = view.ToSavedDefinition(TestHarness.Now, 90);
+        var (filter, chip) = view.ToSavedDefinition(TestHarness.Now, QuickFilterDays.Default);
 
         Assert.Equal(QuickFilters.Groups, filter);
         Assert.Equal(QuickFilterKind.EmptyGroups, chip);

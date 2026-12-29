@@ -2,6 +2,7 @@ using System.Windows;
 using AdMng.App.Infrastructure;
 using AdMng.App.Services;
 using AdMng.Presentation.Connection;
+using AdMng.Presentation.Infrastructure;
 
 namespace AdMng.App.Views;
 
@@ -29,6 +30,14 @@ public partial class ConnectWindow : Window
 
     public ConnectViewModel ViewModel { get; }
 
+    /// <summary>
+    /// The first Connect window at program start, Shift not held (settings renewal N1, docs/dev/v5-settings.md D16): when it
+    /// is shown it connects at once if the settings ask for it and the last connection uses the Windows account
+    /// (<see cref="ConnectViewModel.ConnectAtStartAsync"/>); a failure leaves it open with its status line. Set before the
+    /// window is shown; every other Connect window - a new window, after Disconnect, the smoke test - leaves it false.
+    /// </summary>
+    public bool ConnectsAtOnce { get; set; }
+
     protected override void OnClosed(EventArgs e)
     {
         ViewModel.Connected -= OnConnected;
@@ -46,6 +55,8 @@ public partial class ConnectWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        var connectAtOnce = ConnectsAtOnce;
+        ConnectsAtOnce = false;
         ViewModel.Initialize();
 
         // Start where typing is needed: the domain if empty, else the password / user name for explicit credentials.
@@ -64,6 +75,13 @@ public partial class ConnectWindow : Window
         else
         {
             ConnectButton.Focus();
+        }
+
+        // Last, after the focus: the window's own Connect, so its status line, Stop and a failure are those of a Connect pressed
+        // by the operator; a success closes the window (the navigator opens the main window), possibly before this returns.
+        if (connectAtOnce)
+        {
+            ViewModel.ConnectAtStartAsync().Forget();
         }
     }
 

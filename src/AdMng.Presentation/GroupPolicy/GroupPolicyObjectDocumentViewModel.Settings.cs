@@ -54,7 +54,7 @@ public sealed class GpoSettingRowViewModel
 
     public bool HasExplanation => !string.IsNullOrEmpty(Text.Explanation);
 
-    /// <summary>An editor of AD Manager edits this setting ("Edytuj to ustawienie").</summary>
+    /// <summary>An editor of Sternik AD edits this setting ("Edytuj to ustawienie").</summary>
     public bool CanEdit { get; }
 
     /// <summary>"Name: value", the parts one per line and where GPMC lists it – what "Kopiuj" puts on the clipboard.</summary>

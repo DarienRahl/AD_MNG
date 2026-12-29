@@ -16,7 +16,7 @@ namespace AdMng.PowerShell.Guards;
 internal static class ScriptFileGuard
 {
     internal const string Message =
-        "Script files (.ps1, .psm1) do not run in the AD Manager PowerShell window: type the commands in the window.";
+        "Script files (.ps1, .psm1) do not run in the Sternik AD PowerShell window: type the commands in the window.";
 
     /// <summary>The engine's <c>PostCommandLookupAction</c> of the window: a script file found by a lookup is not recognized.</summary>
     internal static void DropScriptFiles(object? sender, CommandLookupEventArgs e)

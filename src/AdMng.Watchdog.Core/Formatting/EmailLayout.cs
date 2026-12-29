@@ -139,7 +139,7 @@ public static class EmailLayout
         html.Close().Close().Close();
     }
 
-    /// <summary>The link row ("Otwórz w przeglądarce: …") and the AD_MNG hint.</summary>
+    /// <summary>The link row ("Otwórz w przeglądarce: …") and the hint that points to Sternik AD.</summary>
     public static void Links(HtmlWriter html, string? linkLabel, string? link, string hint)
     {
         ArgumentNullException.ThrowIfNull(html);

@@ -81,6 +81,51 @@ public static class EventLogText
 
     public static string OutcomeKey(EventAuditOutcome? outcome) => outcome is { } o ? $"EvtLog.Outcome.{o}" : "EvtLog.Outcome.Any";
 
+    /// <summary>
+    /// A change of the account history: a membership change reads differently in a group's history (the member is named,
+    /// not the group), a password change or reset that did not work has its own text.
+    /// </summary>
+    public static string ChangeKindKey(DirectoryChangeKind kind, bool ofGroup, bool succeeded) => kind switch
+    {
+        DirectoryChangeKind.MemberAdded or DirectoryChangeKind.MemberRemoved when ofGroup => $"EvtHist.Change.{kind}.OfGroup",
+        DirectoryChangeKind.PasswordChanged or DirectoryChangeKind.PasswordReset when !succeeded => $"EvtHist.Change.{kind}.Failed",
+        _ => $"EvtHist.Change.{kind}",
+    };
+
+    public static string LogonMethodKey(LogonMethod method) => $"EvtHist.Method.{method}";
+
+    public static string HistoryFilterKey(HistoryResultFilter filter) => $"EvtHist.Filter.{filter}";
+
+    public static string HardeningUsageKey(KerberosUsage usage) => $"EvtHard.Usage.{usage}";
+
+    public static string HardeningTicketKindKey(KerberosTicketKind kind) => $"EvtHard.TicketKind.{kind}";
+
+    /// <summary>Null: the event has no version (4776).</summary>
+    public static string HardeningNtlmVersionKey(NtlmVersion? version) => version is { } v ? $"EvtHard.NtlmVersion.{v}" : "EvtHard.NtlmVersion.NotLogged";
+
+    public static string HardeningBindKey(LdapBindType type) => $"EvtHard.Bind.{type}";
+
+    public static string HardeningAccountKindKey(AccountKeyKind kind) => $"EvtHard.AccountKind.{kind}";
+
+    /// <summary>One reason (not a combination).</summary>
+    public static string HardeningRiskKey(AccountKeyRisk risk) => $"EvtHard.Risk.{risk}";
+
+    public static string HardeningTableKey(HardeningTable table) => $"EvtHard.Table.{table}";
+
+    /// <summary>How somebody was logged on to a computer ("Remote Desktop").</summary>
+    public static string LogonSessionKindKey(LogonSessionKind kind) => $"EvtLogons.Kind.{kind}";
+
+    /// <summary>What the logs show about the end of a session ("no logoff logged").</summary>
+    public static string SessionEndKey(SessionEndKind kind) => $"EvtLogons.End.{kind}";
+
+    /// <summary>The logs a session was read from (both as one text).</summary>
+    public static string SessionSourceKey(SessionSources sources) => sources switch
+    {
+        SessionSources.SecurityLog => "EvtLogons.Source.SecurityLog",
+        SessionSources.RemoteDesktopLog => "EvtLogons.Source.RemoteDesktopLog",
+        _ => "EvtLogons.Source.Both",
+    };
+
     private static string ChannelKey(string suffix) => $"EvtLog.Channel.{suffix}";
 
     /// <summary>The note keys of the lockout analysis (every constant of <see cref="LockoutNoteKeys"/>).</summary>
@@ -142,6 +187,22 @@ public static class EventLogText
             .Concat(Enum.GetValues<FailedLogonSeverity>().Select(SeverityKey))
             .Concat(Enum.GetValues<LockoutTimelineKind>().Select(TimelineKindKey))
             .Concat(Enum.GetValues<EventLogTimePreset>().Select(TimePresetKey))
+            .Concat(Enum.GetValues<DirectoryChangeKind>()
+                .SelectMany(k => new[] { ChangeKindKey(k, false, true), ChangeKindKey(k, true, true), ChangeKindKey(k, false, false) })
+                .Distinct(StringComparer.Ordinal))
+            .Concat(Enum.GetValues<LogonMethod>().Select(LogonMethodKey))
+            .Concat(Enum.GetValues<HistoryResultFilter>().Select(HistoryFilterKey))
+            .Concat(Enum.GetValues<KerberosUsage>().Select(HardeningUsageKey))
+            .Concat(Enum.GetValues<KerberosTicketKind>().Select(HardeningTicketKindKey))
+            .Concat(Enum.GetValues<NtlmVersion>().Select(v => HardeningNtlmVersionKey(v)).Append(HardeningNtlmVersionKey(null)))
+            .Concat(Enum.GetValues<LdapBindType>().Select(HardeningBindKey))
+            .Concat(Enum.GetValues<AccountKeyKind>().Select(HardeningAccountKindKey))
+            .Concat(Enum.GetValues<AccountKeyRisk>().Where(r => r != AccountKeyRisk.None).Select(HardeningRiskKey))
+            .Concat(Enum.GetValues<HardeningTable>().Select(HardeningTableKey))
+            .Concat(Enum.GetValues<LogonSessionKind>().Select(LogonSessionKindKey))
+            .Concat(Enum.GetValues<SessionEndKind>().Select(SessionEndKey))
+            .Concat([SessionSourceKey(SessionSources.SecurityLog), SessionSourceKey(SessionSources.RemoteDesktopLog),
+                SessionSourceKey(SessionSources.SecurityLog | SessionSources.RemoteDesktopLog)])
             .Concat([OutcomeKey(null), OutcomeKey(EventAuditOutcome.Success), OutcomeKey(EventAuditOutcome.Failure)]))
         {
             yield return key;

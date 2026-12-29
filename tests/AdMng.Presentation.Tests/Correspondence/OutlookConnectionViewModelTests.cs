@@ -181,7 +181,7 @@ public sealed class OutlookConnectionViewModelTests
 
     [Theory]
     [InlineData(OutlookFailureKind.Elevated, OutlookState.Failed,
-        "Outlook: brak połączenia – AD Manager działa jako administrator, a Outlook nie – Windows nie pozwala im się połączyć. Uruchom AD Manager bez „Uruchom jako administrator” albo najpierw zamknij Outlooka.")]
+        "Outlook: brak połączenia – Sternik AD działa jako administrator, a Outlook nie – Windows nie pozwala im się połączyć. Uruchom Sternika AD bez „Uruchom jako administrator” albo najpierw zamknij Outlooka.")]
     [InlineData(OutlookFailureKind.NotResponding, OutlookState.Failed,
         "Outlook: brak połączenia – Outlook nie odpowiada – sprawdź, czy nie czeka na hasło albo wybór profilu.")]
     [InlineData(OutlookFailureKind.NotInstalled, OutlookState.NotInstalled, "Outlook: brak klasycznego Outlooka")]

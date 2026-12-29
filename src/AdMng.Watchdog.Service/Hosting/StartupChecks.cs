@@ -79,7 +79,7 @@ public sealed partial class StartupChecks : IHostedLifecycleService
 
     public Task StartedAsync(CancellationToken cancellationToken)
     {
-        var instance = _services.GetService<IWatchdogConfigProvider>()?.Current.Configuration.General.InstanceName ?? "AD Watchdog";
+        var instance = _services.GetService<IWatchdogConfigProvider>()?.Current.Configuration.General.InstanceName ?? "Sternik Watchdog";
         Log.Started(_logger, ServiceVersion.Current, instance);
         return Task.CompletedTask;
     }
@@ -499,7 +499,7 @@ public sealed partial class StartupChecks : IHostedLifecycleService
         [LoggerMessage(EventId = EventLogIds.FatalStartupCheck, Level = LogLevel.Critical, Message = "Start-up check failed (exit code {ExitCode}): {Reason}")]
         public static partial void StartupFailed(ILogger logger, int exitCode, string reason);
 
-        [LoggerMessage(EventId = EventLogIds.ServiceStarted, Level = LogLevel.Information, Message = "AdMng Watchdog {Version} started (instance {Instance}).")]
+        [LoggerMessage(EventId = EventLogIds.ServiceStarted, Level = LogLevel.Information, Message = "Sternik Watchdog {Version} started (instance {Instance}).")]
         public static partial void Started(ILogger logger, string version, string instance);
 
         [LoggerMessage(EventId = EventLogIds.StorageProblem, Level = LogLevel.Error, Message = "The data folder ACL has {Count} entries outside the allow-list.")]

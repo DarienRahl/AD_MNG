@@ -124,7 +124,7 @@
     </Border>
 
     <!--
-      U1c (design note u1c-u1d section 9.6): the messages do not fit the chosen transport (images to an older AdMng Watchdog,
+      U1c (design note u1c-u1d section 9.6): the messages do not fit the chosen transport (images to an older Sternik Watchdog,
       over its limits or its storage, HTML longer than it takes) – nothing is sent until the operator chooses. A note
       next to the Send button it explains, not a status: it is true of these messages and this transport for as long as
       they are shown, and it carries the choices that help (a status has one action).

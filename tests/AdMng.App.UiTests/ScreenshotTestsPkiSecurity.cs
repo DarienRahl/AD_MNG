@@ -1,7 +1,6 @@
 using AdMng.App.Infrastructure;
 using AdMng.App.UiTests.Infrastructure;
 using AdMng.App.UiTests.Pki;
-using AdMng.App.Views;
 using AdMng.Presentation.Pki;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings;
@@ -14,7 +13,7 @@ namespace AdMng.App.UiTests;
 /// <summary>
 /// Release screenshots 38 and 39 of AD CS (P1 W6, design note docs/dev/p-certificate-services.md 2.10, decision 10): the
 /// security review over the Polish PKI sample with the ESC1 template selected, and the strong mapping and NTAuth readiness
-/// report after <i>Sprawdź certyfikaty LDAPS</i>. UI in the language of <see cref="ScreenshotWriter.LanguageVariable"/> (English
+/// report after <i>Sprawdź certyfikaty LDAPS</i> - pages of the <i>Certyfikaty</i> window (P2a, 3.4). UI in the language of <see cref="ScreenshotWriter.LanguageVariable"/> (English
 /// by default, as the release pictures) over the Polish PKI sample, light theme, the in-memory directory on the sample's clock
 /// (2026-10-13) and the fake TLS probe. Like <see cref="ScreenshotTests"/> they run only when
 /// <see cref="ScreenshotWriter.DirectoryVariable"/> is set; the class name starts with "ScreenshotTests" so the CI step
@@ -23,8 +22,8 @@ namespace AdMng.App.UiTests;
 [Collection(UiTestCollection.Name)]
 public sealed class ScreenshotTestsPkiSecurity
 {
-    private const double MainWindowWidth = 1440;
-    private const double MainWindowHeight = 900;
+    private const double WindowWidth = 1440;
+    private const double WindowHeight = 900;
 
     private static readonly ScreenshotInfo Security = new(
         "38-pki-security.png",
@@ -41,11 +40,9 @@ public sealed class ScreenshotTestsPkiSecurity
     {
         context.Directory.AddPublicKeySample(context.Company);
         await context.ConnectAsync();
-        var window = context.Services.GetRequiredService<MainWindow>();
-        await ScreenshotWriter.ShowWithClientSizeAsync(window, MainWindowWidth, MainWindowHeight);
-        var shell = window.Shell;
-        await shell.InitializeAsync();
-        var review = await PkiSecurityUiSupport.OpenReviewAsync(shell);
+        var window = await PkiSecurityUiSupport.ShowForScreenshotAsync(context, new PkiDocumentRequest(PkiDocumentKind.SecurityReview), WindowWidth, WindowHeight);
+        var review = Assert.IsType<PkiSecurityReviewDocumentViewModel>(window.ViewModel.CurrentPage);
+        await UiWait.UntilAsync(() => !review.IsLoading && review.HasResult, "the AD CS security review");
         review.SelectedRow = review.Rows.Single(r => r.TemplateCn == PublicKeyTemplates.Esc1);
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
 
@@ -60,11 +57,9 @@ public sealed class ScreenshotTestsPkiSecurity
         context.Directory.AddPublicKeySample(context.Company);
         PkiSecurityUiSupport.PresentTheSampleCertificate(probe);
         await context.ConnectAsync();
-        var window = context.Services.GetRequiredService<MainWindow>();
-        await ScreenshotWriter.ShowWithClientSizeAsync(window, MainWindowWidth, MainWindowHeight);
-        var shell = window.Shell;
-        await shell.InitializeAsync();
-        var readiness = await PkiSecurityUiSupport.OpenReadinessAsync(shell);
+        var window = await PkiSecurityUiSupport.ShowForScreenshotAsync(context, new PkiDocumentRequest(PkiDocumentKind.Readiness), WindowWidth, WindowHeight);
+        var readiness = Assert.IsType<PkiReadinessDocumentViewModel>(window.ViewModel.CurrentPage);
+        await UiWait.UntilAsync(() => !readiness.IsLoading && readiness.HasResult, "the strong mapping and NTAuth readiness report");
         await PkiSecurityUiSupport.CheckLdapsAsync(readiness);
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
 

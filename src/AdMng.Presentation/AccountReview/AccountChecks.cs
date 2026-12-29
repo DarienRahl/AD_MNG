@@ -125,8 +125,21 @@ public sealed record AccountReviewFacts
 
     public string? ExactLastLogonServer { get; init; }
 
+    /// <summary>The one DC asked because the domain's list could not be read (other DCs may have a later logon), else null.</summary>
+    public string? ExactLastLogonOnlyServer { get; init; }
+
     /// <summary>The exact last logon was read (also when no DC had a logon).</summary>
     public bool HasExactLastLogon { get; init; }
+
+    /// <summary>
+    /// The wrong passwords of every DC asked, once <em>Bad password attempts (all DCs)</em> was read, else null. The counts
+    /// are not replicated and a change resets them, so a re-read of the account never carries them over
+    /// (docs/dev/p3-daily-small.md 3).
+    /// </summary>
+    public BadPasswordReport? BadPasswords { get; init; }
+
+    /// <summary>The one DC asked for <see cref="BadPasswords"/> because the DC list could not be read, else null.</summary>
+    public string? BadPasswordsOnlyServer { get; init; }
 
     /// <summary>Evaluates a read account.</summary>
     /// <param name="obj">The account.</param>
@@ -186,16 +199,11 @@ public sealed record AccountReviewFacts
 /// </summary>
 public static class AccountReviewQuery
 {
-    /// <summary>
-    /// Well-known SIDs of the protected built-in groups (AdminSDHolder): Administrators and the operators - from the
-    /// catalogue shared with the "Uprawnienia" tab (U4) and AdMng Watchdog.
-    /// </summary>
-    public static IReadOnlyList<string> BuiltinProtectedGroupSids { get; } =
-        [.. PrivilegedGroupCatalog.ProtectedOrHigh.Where(g => g.BuiltinSid is not null).Select(g => g.BuiltinSid!)];
+    /// <summary>The protected built-in groups by well-known SID (<see cref="PrivilegedMemberFilters"/>).</summary>
+    public static IReadOnlyList<string> BuiltinProtectedGroupSids => PrivilegedMemberFilters.BuiltinProtectedGroupSids;
 
-    /// <summary>RIDs of the protected and Tier 0 / high groups of the domain (Domain Admins … Enterprise Key Admins).</summary>
-    public static IReadOnlyList<uint> ProtectedGroupRids { get; } =
-        [.. PrivilegedGroupCatalog.ProtectedOrHigh.Where(g => g.Rid is not null).Select(g => g.Rid!.Value)];
+    /// <summary>RIDs of the protected and Tier 0 / high groups of the domain (<see cref="PrivilegedMemberFilters"/>).</summary>
+    public static IReadOnlyList<uint> ProtectedGroupRids => PrivilegedMemberFilters.ProtectedGroupRids;
 
     /// <summary>The checks a privileged account is reported for ("Konta uprzywilejowane z problemem").</summary>
     public static IReadOnlyList<AccountCheck> PrivilegedProblems { get; } =
@@ -244,10 +252,10 @@ public static class AccountReviewQuery
         HasAttribute(schema, Attr.HideFromAddressLists) ? [.. BaseAttributes, Attr.HideFromAddressLists] : BaseAttributes;
 
     /// <summary>Enabled accounts (UAC bit 2 not set).</summary>
-    public static string Enabled => QuickFilters.Build(QuickFilterKind.Enabled, DateTimeOffset.UnixEpoch, 1);
+    public static string Enabled => QuickFilters.Build(QuickFilterKind.Enabled, DateTimeOffset.UnixEpoch, QuickFilterDays.Default);
 
     /// <summary>Disabled accounts (chip "Wyłączone").</summary>
-    public static string Disabled => QuickFilters.Build(QuickFilterKind.Disabled, DateTimeOffset.UnixEpoch, 1);
+    public static string Disabled => QuickFilters.Build(QuickFilterKind.Disabled, DateTimeOffset.UnixEpoch, QuickFilterDays.Default);
 
     /// <summary>The server pre-filter of one check (see the design note, section 3).</summary>
     /// <param name="check">The check.</param>
@@ -318,33 +326,15 @@ public static class AccountReviewQuery
     }
 
     /// <summary>The protected groups by objectSid (needs the domain SID for the domain groups).</summary>
-    public static string ProtectedGroupsFilter(string? domainSid)
-    {
-        var sids = BuiltinProtectedGroupSids.ToList();
-        if (!string.IsNullOrWhiteSpace(domainSid) && domainSid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase))
-        {
-            sids.AddRange(ProtectedGroupRids.Select(rid => $"{domainSid}-{rid}"));
-        }
-
-        return LdapFilter.And(QuickFilters.Groups, LdapFilter.Or(sids.Select(s => LdapFilter.Equal(Attr.ObjectSid, s))));
-    }
+    public static string ProtectedGroupsFilter(string? domainSid) => PrivilegedMemberFilters.ProtectedGroupsFilter(domainSid);
 
     /// <summary>adminCount = 1 or a nested member (LDAP_MATCHING_RULE_IN_CHAIN on memberOf) of one of the groups.</summary>
-    public static string PrivilegedFilter(IEnumerable<string> protectedGroupDns)
-    {
-        ArgumentNullException.ThrowIfNull(protectedGroupDns);
-        return LdapFilter.Or([LdapFilter.Equal(Attr.AdminCount, 1), .. protectedGroupDns.Select(dn => LdapFilter.InChain(Attr.MemberOf, dn))]);
-    }
+    public static string PrivilegedFilter(IEnumerable<string> protectedGroupDns) => PrivilegedMemberFilters.PrivilegedFilter(protectedGroupDns);
 
     /// <summary>Members of a group, nested, and the accounts whose primary group it is.</summary>
     /// <param name="groupDn">The group.</param>
     /// <param name="groupRid">RID of the group (from its objectSid), null when unknown.</param>
-    public static string GroupMembersFilter(string groupDn, uint? groupRid)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(groupDn);
-        var inChain = LdapFilter.InChain(Attr.MemberOf, groupDn);
-        return groupRid is { } rid ? LdapFilter.Or(inChain, LdapFilter.Equal(Attr.PrimaryGroupId, rid)) : inChain;
-    }
+    public static string GroupMembersFilter(string groupDn, uint? groupRid) => GroupMemberFilter.Build(groupDn, groupRid);
 
     /// <summary>Whether an account is a finding of <paramref name="check"/> (exact, client side).</summary>
     public static bool Matches(AccountCheck check, AccountReviewFacts facts, AccountReviewParameters parameters)
@@ -399,7 +389,8 @@ public static class AccountReviewQuery
     public static IReadOnlyList<AccountCheck> PrivilegedProblemsOf(AccountReviewFacts facts, AccountReviewParameters parameters) =>
         [.. PrivilegedProblems.Where(c => Matches(c, facts, parameters))];
 
-    private static string Chip(QuickFilterKind kind, DateTimeOffset now) => QuickFilters.Build(kind, now, 1);
+    // Only chips without a day count: the review's own numbers (AccountReviewParameters) set its date checks.
+    private static string Chip(QuickFilterKind kind, DateTimeOffset now) => QuickFilters.Build(kind, now, QuickFilterDays.Default);
 
     private static bool HasAttribute(ISchemaCatalog? schema, string attribute) =>
         schema is not null && schema.Attributes.Count > 0 && schema.FindAttribute(attribute) is not null;

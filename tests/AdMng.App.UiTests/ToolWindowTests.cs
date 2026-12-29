@@ -202,7 +202,10 @@ public sealed class ToolWindowTests
         Assert.Equal(MotionPreference.On, settings.Motion.Value);
         Assert.Equal(MotionPreference.FollowWindows, context.Services.GetRequiredService<ISettingsStore>().Current.Motion);
 
-        // Typing in the box updates the setting; out of range values disable Save.
+        // Typing in the box updates the setting; out of range values disable Save (the box is on Lists and export).
+        settings.SelectedCategoryId = AdMng.Presentation.Settings.Catalog.SettingsCatalog.ListsCategory;
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.True(window.PageSizeBox.IsVisible);
         window.PageSizeBox.Text = "10";
         await UiTestSupport.WaitForIdleAsync();
         Assert.Equal(10, settings.PageSize);
@@ -253,8 +256,10 @@ public sealed class ToolWindowTests
         var window = (SettingsWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(settings);
         UiTestSupport.ShowOffScreen(window);
         await window.Initialization;
+        settings.SelectedCategoryId = AdMng.Presentation.Settings.Catalog.SettingsCatalog.WatchdogCategory;
         await UiTestSupport.WaitForIdleAsync();
 
+        Assert.True(window.PinnedCertificateText.IsVisible);
         Assert.Equal("3F2A 9C1E 0B7D 4A55 9E8C 1F20 6A3B 5D7E\n9F0C 2B4D 6E8A 1C3F 5B7D 9E0A 2C4F 6B8D", window.PinnedCertificateText.Text);
         Assert.True(window.RemovePinButton.IsEnabled);
         Assert.Equal("Usuń przypięcie", window.RemovePinButton.Content);
@@ -274,7 +279,9 @@ public sealed class ToolWindowTests
     [Fact]
     public Task Settings_CancelLeavesTheSettingsUnchanged() => WpfTestHost.RunAsync(async () =>
     {
-        await using var context = await UiTestContext.CreateAsync();
+        // Cancel with an unsaved change asks first (docs/dev/v5-settings.md D10): the question is answered, never shown.
+        var dialogs = new ScriptedDialogService { ConfirmAnswer = false };
+        await using var context = await UiTestContext.CreateAsync(configure: services => services.Replace(ServiceDescriptor.Singleton<IDialogService>(dialogs)));
         var settings = context.Services.GetRequiredService<IDialogViewModelFactory>().CreateSettings();
         var window = (SettingsWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(settings);
         UiTestSupport.ShowOffScreen(window);
@@ -282,9 +289,20 @@ public sealed class ToolWindowTests
         await UiTestSupport.WaitForIdleAsync();
 
         settings.InactiveDays = 30;
+
+        // Declined (Enter and Esc decline): the window stays with its change, nothing is saved.
         settings.CancelCommand.Execute(null);
         await UiTestSupport.WaitForIdleAsync();
+        Assert.Equal(["Discard unsaved changes (1)?"], dialogs.ConfirmationMessages);
+        Assert.True(window.IsVisible);
+        Assert.Equal(30, settings.InactiveDays);
+        Assert.Equal(90, context.Services.GetRequiredService<ISettingsStore>().Current.InactiveDays);
 
+        // Yes discards: the window closes without saving.
+        dialogs.ConfirmAnswer = true;
+        settings.CancelCommand.Execute(null);
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.Equal(["Discard unsaved changes (1)?", "Discard unsaved changes (1)?"], dialogs.ConfirmationMessages);
         Assert.False(window.Result);
         Assert.False(window.IsVisible);
         Assert.Equal(90, context.Services.GetRequiredService<ISettingsStore>().Current.InactiveDays);

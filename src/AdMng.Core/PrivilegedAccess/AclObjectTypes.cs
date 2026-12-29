@@ -45,6 +45,7 @@ public sealed class AclObjectTypes
 
     private const string RightsGuidAttribute = "rightsGuid";
     private const string ValidAccessesAttribute = "validAccesses";
+    private const string DisplayNameAttribute = "displayName";
 
     /// <summary>Fixed GUIDs of the base schema and of the extended rights every forest has.</summary>
     private static readonly (Guid Guid, string Name, AclGuidKind Kind)[] Fallbacks =
@@ -100,6 +101,7 @@ public sealed class AclObjectTypes
     private readonly Dictionary<Guid, string> _classes = [];
     private readonly Dictionary<Guid, string> _rights = [];
     private readonly Dictionary<Guid, string> _propertySetNames = [];
+    private readonly Dictionary<Guid, string> _displayNames = [];
     private readonly Dictionary<Guid, HashSet<string>> _propertySets = [];
     private readonly Dictionary<string, HashSet<Guid>> _attributeGuids = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HashSet<Guid>> _classGuids = new(StringComparer.OrdinalIgnoreCase);
@@ -107,8 +109,20 @@ public sealed class AclObjectTypes
 
     /// <param name="schema">The session's schema (attributes with schemaIDGUID and attributeSecurityGUID, classes).</param>
     /// <param name="controlAccessRights">CN=Extended-Rights: rightsGuid, cn and validAccesses (0x30 = property set).</param>
-    public AclObjectTypes(ISchemaCatalog? schema, IEnumerable<(Guid Guid, string Name, int ValidAccesses)>? controlAccessRights)
+    /// <param name="displayNames">The <c>displayName</c> of those objects by rightsGuid (optional, see <see cref="DisplayName"/>).</param>
+    public AclObjectTypes(
+        ISchemaCatalog? schema,
+        IEnumerable<(Guid Guid, string Name, int ValidAccesses)>? controlAccessRights,
+        IEnumerable<KeyValuePair<Guid, string>>? displayNames = null)
     {
+        foreach (var (guid, displayName) in displayNames ?? [])
+        {
+            if (guid != Guid.Empty && !string.IsNullOrWhiteSpace(displayName))
+            {
+                _displayNames[guid] = displayName;
+            }
+        }
+
         foreach (var (guid, name, kind) in Fallbacks)
         {
             Add(guid, name, kind);
@@ -165,6 +179,7 @@ public sealed class AclObjectTypes
     {
         ArgumentNullException.ThrowIfNull(reader);
         var rights = new List<(Guid, string, int)>();
+        var displayNames = new List<KeyValuePair<Guid, string>>();
         if (DistinguishedName.TryParse(reader.Info.ConfigurationNamingContext, out var configuration) && !configuration.IsRoot)
         {
             var search = new DirectorySearch
@@ -172,7 +187,7 @@ public sealed class AclObjectTypes
                 BaseDn = configuration.Child("CN", "Extended-Rights").ToString(),
                 Scope = SearchScope.OneLevel,
                 Filter = LdapFilter.Equal(Attr.ObjectClass, "controlAccessRight"),
-                Attributes = [Attr.Cn, RightsGuidAttribute, ValidAccessesAttribute],
+                Attributes = [Attr.Cn, RightsGuidAttribute, ValidAccessesAttribute, DisplayNameAttribute],
                 PageSize = pageSize,
             };
             try
@@ -182,6 +197,10 @@ public sealed class AclObjectTypes
                     if (Guid.TryParse(right.GetString(RightsGuidAttribute), out var guid) && (right.GetString(Attr.Cn) ?? right.Name) is { Length: > 0 } name)
                     {
                         rights.Add((guid, name, right.GetInt32(ValidAccessesAttribute) ?? 0));
+                        if (right.GetString(DisplayNameAttribute) is { Length: > 0 } displayName)
+                        {
+                            displayNames.Add(new(guid, displayName));
+                        }
                     }
                 }
             }
@@ -191,9 +210,8 @@ public sealed class AclObjectTypes
             }
         }
 
-        return new AclObjectTypes(reader.Schema, rights);
+        return new AclObjectTypes(reader.Schema, rights, displayNames);
     }
-
 
     /// <summary>The LDAP name of an attribute GUID, or null.</summary>
     public string? AttributeName(Guid guid) => _attributes.GetValueOrDefault(guid);
@@ -203,6 +221,15 @@ public sealed class AclObjectTypes
 
     /// <summary>The name (cn) of an extended right or validated write, or null.</summary>
     public string? RightName(Guid guid) => _rights.GetValueOrDefault(guid);
+
+    /// <summary>The name (cn) of a property set, or null.</summary>
+    public string? PropertySetName(Guid guid) => _propertySetNames.GetValueOrDefault(guid);
+
+    /// <summary>
+    /// The <c>displayName</c> of the control access right (extended right, validated write or property set) with this
+    /// rightsGuid, as the directory stores it (English), or null.
+    /// </summary>
+    public string? DisplayName(Guid guid) => _displayNames.GetValueOrDefault(guid);
 
     /// <summary>A readable name of any object-type GUID (attribute, property set, class, right), else the GUID.</summary>
     public string Describe(Guid guid) =>

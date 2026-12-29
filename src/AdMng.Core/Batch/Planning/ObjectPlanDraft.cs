@@ -21,6 +21,15 @@ internal sealed class StepDraft
 
     public bool DeleteSubtree { get; init; }
 
+    /// <summary>The delta of a <see cref="ChangeAction.ModifySecurity"/> step (plan time).</summary>
+    public Security.AclChange? Acl { get; init; }
+
+    /// <summary>What that step must reach (<see cref="PlannedChange.AceRequirements"/>).</summary>
+    public IReadOnlyList<Security.AceRequirement> AceRequirements { get; init; } = [];
+
+    /// <summary><see cref="PlannedChange.IsParentEntry"/>.</summary>
+    public bool IsParentEntry { get; init; }
+
     public List<ValidationIssue> Issues { get; } = [];
 
     public PlannedChange Build() => new()
@@ -29,6 +38,9 @@ internal sealed class StepDraft
         TargetDn = TargetDn,
         Password = Password,
         DeleteSubtree = DeleteSubtree,
+        Acl = Acl,
+        AceRequirements = AceRequirements,
+        IsParentEntry = IsParentEntry,
         Issues = [.. Issues],
     };
 
@@ -81,6 +93,24 @@ internal sealed class ObjectPlanDraft
 
     public StepDraft? Delete { get; set; }
 
+    /// <summary>The DACL step of the object's own permission options.</summary>
+    public StepDraft? SecurityStep { get; set; }
+
+    /// <summary>The object is protected, so its parent container needs the matching entry (checked after all objects).</summary>
+    public bool NeedsParentProtection { get; set; }
+
+    /// <summary>The object's parent is changed for it, so "nothing to change" would be wrong.</summary>
+    public bool ChangesParent { get; set; }
+
+    /// <summary>Not a target of the request: in the plan only for the entry it gets for the objects below it.</summary>
+    public bool ForChildrenOnly { get; init; }
+
+    /// <summary>The DNs of the objects whose protection the entry of this container serves.</summary>
+    public IReadOnlyList<string> ProtectedChildren { get; set; } = [];
+
+    /// <summary>The step that writes the entry for those objects, apart from <see cref="SecurityStep"/>.</summary>
+    public StepDraft? EntryStep { get; set; }
+
     /// <summary>Attribute changes computed by <see cref="FinalizeAttributes"/>.</summary>
     public IReadOnlyList<AttributeChange> AttributeChanges { get; private set; } = [];
 
@@ -90,8 +120,12 @@ internal sealed class ObjectPlanDraft
     /// <summary>The step that determines <see cref="FinalDn"/> (the move when present, otherwise the rename).</summary>
     public StepDraft? NamingStep => Move ?? Rename;
 
-    public bool HasErrors => Issues.Any(IsError) || AttributeIssues.Any(IsError)
-        || new[] { PasswordReset, Rename, Move, Delete }.Concat(Memberships).Any(s => s is not null && s.Issues.Any(IsError));
+    public bool HasErrors => HasErrorsExcept(null);
+
+    /// <summary>Whether there is an error besides the findings <paramref name="ignored"/> picks among the object's own.</summary>
+    public bool HasErrorsExcept(Func<ValidationIssue, bool>? ignored) =>
+        Issues.Any(i => IsError(i) && ignored?.Invoke(i) != true) || AttributeIssues.Any(IsError)
+        || new[] { PasswordReset, Rename, Move, Delete, SecurityStep }.Concat(Memberships).Any(s => s is not null && s.Issues.Any(IsError));
 
     /// <summary>Display name for the preview: displayName, otherwise the RDN value.</summary>
     public static string DisplayNameOf(DirectoryObject obj) =>
@@ -121,12 +155,20 @@ internal sealed class ObjectPlanDraft
         FindEdit(attribute)?.Current ?? (Current is null ? [] : PipelineValues.Read(Current, attribute));
 
     public void FinalizeAttributes() =>
-        AttributeChanges = _editOrder.Select(e => e.ToChange()).OfType<AttributeChange>().ToArray();
+        AttributeChanges = _editOrder.SelectMany(e => e.ToChanges()).ToArray();
 
     public ObjectPlan Build()
     {
         var changes = new List<PlannedChange>();
         var objectIssues = new List<ValidationIssue>(Issues);
+
+        // Before the container's other steps: one of them that fails does not keep the objects below it half protected.
+        var entry = EntryStep?.Build();
+        if (entry is not null)
+        {
+            changes.Add(entry);
+        }
+
         if (Delete is not null)
         {
             changes.Add(Delete.Build());
@@ -148,6 +190,11 @@ internal sealed class ObjectPlanDraft
             }
 
             changes.AddRange(Memberships.Select(m => m.Build()));
+            if (SecurityStep is not null)
+            {
+                changes.Add(SecurityStep.Build());
+            }
+
             if (Rename is not null)
             {
                 changes.Add(Rename.Build());
@@ -159,7 +206,9 @@ internal sealed class ObjectPlanDraft
             }
         }
 
-        if (changes.Count == 0 && Current is not null && !objectIssues.Any(IsError))
+        // "Nothing to change" is not true when the parent gets an entry for the object, or an entry may remain.
+        if (changes.Count == 0 && Current is not null && !ChangesParent
+            && !objectIssues.Any(i => IsError(i) || i.Code == IssueCodes.GroupManagerEntryMayRemain))
         {
             objectIssues.Add(new ValidationIssue(IssueSeverity.Info, IssueCodes.NoChange, "Nothing to change: all values are already as requested."));
         }
@@ -173,6 +222,8 @@ internal sealed class ObjectPlanDraft
             SourceRow = SourceRow,
             Changes = changes,
             Issues = objectIssues,
+            ForChildrenOnly = ForChildrenOnly,
+            ParentProtection = entry is null ? null : new ParentProtection { Children = ProtectedChildren, EntryStep = entry },
         };
     }
 

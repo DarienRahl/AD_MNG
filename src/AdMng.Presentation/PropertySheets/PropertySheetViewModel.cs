@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.Text;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
+using AdMng.Core.Csv;
 using AdMng.Core.Directory;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
@@ -10,8 +12,10 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Icons;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.MailAddresses;
 using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Services;
+using AdMng.Presentation.Session;
 using AdMng.Presentation.Watchdog;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -55,6 +59,9 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
 
     private readonly IChangePlanner _planner;
     private readonly SerialCancellation _loads = new();
+
+    // The address checks of Apply, made at the first one (the connector is set after the constructor).
+    private AddressChecks? _addressChecks;
     private FieldContext? _context;
     private bool _applying;
 
@@ -110,6 +117,18 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
             }
         }
     }
+
+    /// <summary>Writes the CSV export of the Security tab (set by the factory to the application's codec).</summary>
+    public ICsvCodec Csv { get; init; } = new CsvCodec();
+
+    /// <summary>
+    /// Opens the global catalog of the sheet's DC, for the trustees of other domains on the Security tab and for the
+    /// forest-wide check of mail addresses, aliases and target addresses (set by the factory).
+    /// </summary>
+    public IDirectoryConnector? Connector { get; init; }
+
+    /// <summary>The address checks of the sheet's Apply.</summary>
+    internal AddressChecks AddressChecks => _addressChecks ??= new AddressChecks(Connector, Services.Time);
 
     /// <summary>Reads of all domain controllers for the account state on the Account tab (set by the factory).</summary>
     public AccountReview.DomainControllerReader? DomainControllers { get; init; }
@@ -294,6 +313,24 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
             page.ClearIssues();
         }
 
+        // What the planner cannot see of the whole request (a box of one tab against a box of another).
+        var refused = Pages.OfType<FieldsPageViewModel>()
+            .SelectMany(p => p.Fields)
+            .Select(f => f.CheckRequest(operations))
+            .OfType<ValidationIssue>()
+            .ToList();
+        if (refused.Count > 0)
+        {
+            foreach (var issue in refused)
+            {
+                Issues.Add(new SheetIssueViewModel(issue.Severity, Errors.TranslateIssue(issue, session.Schema)));
+            }
+
+            ApplyError = Localizer[L.PropertySheet.ApplyBlocked];
+            Status.Show(NotSaved(L.PropertySheet.ApplyBlocked, ApplyError));
+            return false;
+        }
+
         // Saving is the operation of the window: the status line says so from here on and says how it ended. It
         // cannot be stopped from the line - the execution is an activity of the connection, as before.
         IsApplying = true;
@@ -305,18 +342,30 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
         {
             var title = Localizer.Format(L.PropertySheet.ApplyTitle, Name);
             var request = new BatchRequest([DistinguishedName], operations) { Title = title };
-            var plan = await Task.Run(() => _planner.PlanAsync(session, request, new PlanningOptions { MaxDegreeOfParallelism = 1 }, null, CancellationToken.None))
+            var options = await AddressChecks.ApplyAsync(
+                new PlanningOptions { MaxDegreeOfParallelism = 1 }, session, MailAddressRules.NeedsChecks(operations), CancellationToken.None)
                 .ConfigureAwait(true);
-            var objectPlan = plan.Objects[0];
-            ShowIssues(objectPlan, session);
-            if (objectPlan.HasErrors)
+
+            // The wait for the global catalog is long enough for the session to end: never plan in another one (rule 4).
+            if (!ReferenceEquals(Session, session))
+            {
+                throw new SessionEndedException();
+            }
+
+            var plan = await Task.Run(() => _planner.PlanAsync(session, request, options, null, CancellationToken.None))
+                .ConfigureAwait(true);
+            // The object of the sheet is one object of the plan; protecting it adds one for its parent container.
+            var objectPlan = plan.Objects.FirstOrDefault(o => Core.Ldap.DistinguishedName.AreEqual(o.DistinguishedName, DistinguishedName))
+                ?? plan.Objects[^1];
+            ShowIssues(plan, objectPlan, session);
+            if (plan.Objects.Any(o => o.HasErrors))
             {
                 ApplyError = Localizer[L.PropertySheet.ApplyBlocked];
                 saving.Complete(NotSaved(L.PropertySheet.ApplyBlocked, ApplyError));
                 return false;
             }
 
-            if (objectPlan.IsNoOp)
+            if (plan.Objects.All(o => o.IsNoOp))
             {
                 await LoadCoreAsync(keepMessages: true).ConfigureAwait(true);
                 saving.CompleteDone(Localizer.Format(L.PropertySheetStatus.NothingToSave, Name), new PageStatusLog(L.PropertySheetStatus.NothingToSave));
@@ -351,8 +400,13 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
                 _applying = false;
             }
 
-            var objectResult = result.Objects[0];
-            if (objectResult.Status == ObjectResultStatus.Succeeded)
+            var objectResult = result.Objects.FirstOrDefault(r => ReferenceEquals(r.Plan, objectPlan)) ?? result.Objects[^1];
+
+            // What did not do what it should: every object ran, or had nothing to do.
+            var unfinished = result.Objects
+                .Where(r => r.Status != ObjectResultStatus.Succeeded && !(r.Status == ObjectResultStatus.Skipped && r.Plan.IsNoOp))
+                .ToList();
+            if (unfinished.Count == 0)
             {
                 DistinguishedName = objectResult.FinalDn;
                 await LoadCoreAsync(keepMessages: true).ConfigureAwait(true);
@@ -366,7 +420,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
 
             // Keep the operator's values so the failed part can be corrected and applied again (succeeded steps
             // become no-ops then, because the next plan compares with fresh values).
-            if (objectResult.Status == ObjectResultStatus.Cancelled)
+            if (unfinished.All(r => r.Status == ObjectResultStatus.Cancelled))
             {
                 ApplyError = Localizer[L.Errors.Cancelled];
                 saving.CompleteAttention(
@@ -374,11 +428,13 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
             }
             else
             {
-                ApplyError = DescribeFailure(objectResult);
-                saving.Complete(SaveFailed(objectResult));
+                ApplyError = DescribeFailure(unfinished, objectPlan);
+                saving.Complete(SaveFailed(unfinished, objectPlan));
             }
 
-            if (objectResult.Status == ObjectResultStatus.PartiallySucceeded)
+            // Something was written all the same: part of the object, or (with several) a whole one.
+            if (result.Objects.Any(r => r.Status == ObjectResultStatus.PartiallySucceeded
+                || (result.Objects.Count > 1 && r.Status == ObjectResultStatus.Succeeded)))
             {
                 ObjectChanged?.Invoke(this, objectResult.FinalDn);
             }
@@ -451,16 +507,30 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
 
     partial void OnIsOutdatedChanged(bool value) => UpdateLasting();
 
-    partial void OnIsDeletedChanged(bool value) => UpdateLasting();
+    partial void OnIsDeletedChanged(bool value)
+    {
+        if (value)
+        {
+            DropSecrets();
+        }
+
+        UpdateLasting();
+    }
 
     /// <remarks>The pending changes stay visible, but they can no longer be applied (reopen the sheet).</remarks>
     protected override void OnSessionEnded()
     {
         // A running read ends without a message; the line says for good that the session of this window ended.
         _loads.Cancel();
+        AddressChecks.Dispose();
         if (_saving is null)
         {
             Status.Operation?.Dispose();
+        }
+
+        foreach (var page in Pages)
+        {
+            page.EndSession();
         }
 
         IsLoading = false;
@@ -484,6 +554,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
         if (disposing)
         {
             _loads.Cancel();
+            _addressChecks?.Dispose();
             Status.Operation?.Dispose();
             Status.Front = null;
             Services.Changes.Changed -= OnDirectoryChanged;
@@ -504,6 +575,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
     {
         // "The latest read wins" (a newer one cancels this token) - and the operator can stop the read in the status line.
         var latest = _loads.Next();
+        DropSecrets();
         var session = Session;
         if (session is null)
         {
@@ -523,6 +595,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
         _loadStopped = false;
         _loadErrorCode = ResultCode.None;
         LoadError = null;
+        var shown = false;   // The pages show what this read returned.
         if (!keepMessages)
         {
             ApplyError = null;
@@ -539,6 +612,8 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
                     Messages = MessageLauncher,
                     EventLogs = EventLogLauncher,
                     Reload = RefreshCommand,
+                    Csv = Csv,
+                    Connector = Connector,
                 };
                 ReplacePages([]);
             }
@@ -591,6 +666,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
                 page.Load(obj);
             }
 
+            shown = true;
             SelectedPage ??= Pages.FirstOrDefault();
             foreach (var page in Pages)
             {
@@ -624,6 +700,12 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
             if (_loads.IsCurrent(latest))
             {
                 IsLoading = false;
+
+                // A secret asked for while the object was read does not survive a read that failed or was stopped.
+                if (!shown)
+                {
+                    DropSecrets();
+                }
             }
 
             // The name may be another one now, and a stopped read is a state of the window.
@@ -698,14 +780,20 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
         new PageStatusLog(L.PropertySheetStatus.SaveFailed).WithCode(code));
 
     /// <summary>The steps that failed, each reason once; the code is their error kind when they share one.</summary>
-    private PageStatus SaveFailed(ObjectResult result)
+    private PageStatus SaveFailed(IReadOnlyList<ObjectResult> results, ObjectPlan own)
     {
-        var failed = result.Changes.Where(c => !c.Succeeded).ToList();
-        var reasons = failed.Select(c => Errors.TranslateFailure(c.ErrorKind, c.ErrorMessage)).Distinct(StringComparer.Ordinal);
-        var kinds = failed.Select(c => c.ErrorKind).Distinct().ToList();
+        var failed = results.SelectMany(r => r.Changes.Where(c => !c.Succeeded).Select(c => (r.Plan, Change: c))).ToList();
+        var reasons = failed
+            .Select(f => Finding(f.Plan, own, Errors.TranslateFailure(f.Change.ErrorKind, f.Change.ErrorMessage)))
+            .Distinct(StringComparer.Ordinal);
+        var kinds = failed.Select(f => f.Change.ErrorKind).Distinct().ToList();
         var code = kinds is [{ } kind] && kind != DirectoryErrorKind.Unknown ? ResultCode.Kind(kind) : ResultCode.None;
         return SaveFailed(string.Join(" ", reasons), code);
     }
+
+    /// <summary>A finding of another object of the plan (the parent container) names it.</summary>
+    private string Finding(ObjectPlan plan, ObjectPlan own, string text) =>
+        ReferenceEquals(plan, own) ? text : Localizer.Format(L.PermissionOptions.ObjectFinding, plan.DisplayName, text);
 
     private static string[] AttributesToRead(IEnumerable<PropertyPageViewModel> pages) =>
         [.. PropertyPageFactory.BaseAttributes.Concat(pages.SelectMany(p => p.ReadAttributes)).Distinct(StringComparer.OrdinalIgnoreCase)];
@@ -728,6 +816,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
         var selectedKey = SelectedPage?.Key;
         foreach (var page in Pages)
         {
+            page.DropSecrets();
             page.StateChanged -= OnPageStateChanged;
         }
 
@@ -743,25 +832,34 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
 
     private void OnPageStateChanged(object? sender, EventArgs e) => UpdateState();
 
+    private void DropSecrets()
+    {
+        foreach (var page in Pages)
+        {
+            page.DropSecrets();
+        }
+    }
+
     private void UpdateState()
     {
         HasChanges = Pages.Any(p => p.HasChanges);
         HasErrors = Pages.Any(p => p.HasErrors);
     }
 
-    private void ShowIssues(ObjectPlan objectPlan, IDirectorySession session)
+    private void ShowIssues(ChangePlan plan, ObjectPlan objectPlan, IDirectorySession session)
     {
-        var issues = objectPlan.Issues
-            .Concat(objectPlan.Changes.SelectMany(c => c.Issues))
-            .Where(i => i.Severity != IssueSeverity.Info)
+        // Information is left out, except that a check of addresses or aliases reached this domain only.
+        var issues = plan.Objects
+            .SelectMany(o => o.Issues.Concat(o.Changes.SelectMany(c => c.Issues)).Select(i => (Plan: o, Issue: i)))
+            .Where(i => i.Issue.Severity != IssueSeverity.Info || i.Issue.Code == MailIssueCodes.CheckedInDomainOnly)
             .Distinct();
-        foreach (var issue in issues)
+        foreach (var (of, issue) in issues)
         {
             // Errors are shown on the fields (they block Apply); warnings do not block and must survive the reload
-            // after a successful Apply, so they are listed on the sheet.
+            // after a successful Apply, so they are listed on the sheet - as are those of another object of the plan.
             var text = Errors.TranslateIssue(issue, session.Schema);
             var shown = false;
-            if (issue.Severity == IssueSeverity.Error)
+            if (issue.Severity == IssueSeverity.Error && ReferenceEquals(of, objectPlan))
             {
                 foreach (var page in Pages)
                 {
@@ -771,7 +869,7 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
 
             if (!shown)
             {
-                Issues.Add(new SheetIssueViewModel(issue.Severity, text));
+                Issues.Add(new SheetIssueViewModel(issue.Severity, Finding(of, objectPlan, text)));
             }
         }
 
@@ -830,13 +928,16 @@ public sealed partial class PropertySheetViewModel : WindowViewModelBase, IHasPa
     private static bool SameValues(IReadOnlyList<string> a, IReadOnlyList<string> b) =>
         a.Count == b.Count && a.Order(StringComparer.Ordinal).SequenceEqual(b.Order(StringComparer.Ordinal), StringComparer.Ordinal);
 
-    private string DescribeFailure(ObjectResult result)
+    private string DescribeFailure(IReadOnlyList<ObjectResult> results, ObjectPlan own)
     {
         var sb = new StringBuilder(Localizer[L.PropertySheet.ApplyFailed]);
-        foreach (var failed in result.Changes.Where(c => !c.Succeeded))
+        foreach (var result in results)
         {
-            sb.AppendLine();
-            sb.Append("• ").Append(Errors.TranslateFailure(failed.ErrorKind, failed.ErrorMessage));
+            foreach (var failed in result.Changes.Where(c => !c.Succeeded))
+            {
+                sb.AppendLine();
+                sb.Append("• ").Append(Finding(result.Plan, own, Errors.TranslateFailure(failed.ErrorKind, failed.ErrorMessage)));
+            }
         }
 
         return sb.ToString();

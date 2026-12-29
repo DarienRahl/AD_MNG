@@ -33,11 +33,11 @@ namespace AdMng.App;
 /// <summary>
 /// <c>AdMng.exe --smoke-test</c> (CI on Windows): builds the real host with every service, renders the connect window,
 /// the main window (disconnected) with the Watchdog tab (not configured), the Watchdog certificate confirmation, the
-/// computer windows (K1), Korespondencja with every tab (U5) and the dialogs of this release off-screen in English and
-/// Polish, and fails on any exception or WPF binding error. Exit codes: 0 = passed, 1 = failures (printed to stderr), 2 =
-/// did not finish within <see cref="FailSafe"/> (a hang, not a slow run: each language pass prints its time). Settings go
-/// to a temporary folder that is deleted afterwards; nothing touches a
-/// directory, a watchdog service or Outlook (<see cref="OfflineOutlook"/>).
+/// computer windows (K1), Korespondencja with every tab (U5), the DNS documents (N1), the Certificates window (P2a) and the
+/// "Paste a list" and basket windows and the dialogs of this release off-screen in English and Polish, and fails on any exception or WPF binding error. Exit codes: 0 =
+/// passed, 1 = failures (printed to stderr), 2 = did not finish within <see cref="FailSafe"/> (a hang, not a slow run: each
+/// language pass prints its time). Settings go to a temporary folder that is deleted afterwards; nothing touches a directory, a
+/// watchdog service, a certificate authority or Outlook (<see cref="OfflineOutlook"/>).
 /// </summary>
 /// <remarks>
 /// Every language pass works in two fresh connection scopes (design note docs/dev/multi-window.md 10.4): two main windows,
@@ -73,6 +73,12 @@ internal static partial class SmokeTest
             _ = AttachConsole(AttachParentProcess);
         }
 
+        if (!OpenReport(options))
+        {
+            app.Shutdown(Failed);
+            return;
+        }
+
         var failSafe = _failSafe = new Timer(
             static _ =>
             {
@@ -82,6 +88,14 @@ internal static partial class SmokeTest
             null,
             FailSafe,
             Timeout.InfiniteTimeSpan);
+
+        // The seed of the Store package's AppData matrix (docs/dev/microsoft-store.md D14, P3) writes its folder and ends: no window.
+        if (options.SmokeAppData is { Mode: SmokeAppDataMode.Seed } seed)
+        {
+            RunSeed(app, seed.Folder, failSafe);
+            return;
+        }
+
         Run(app, options, failSafe);
     }
 
@@ -94,12 +108,18 @@ internal static partial class SmokeTest
         GlobalExceptionHandler? exceptions = null;
         try
         {
+            // Whether the run has package identity, before anything else: --expect-packaged fails a run without it (D8).
+            CheckPackage(options, failures);
+
             // Never Outlook (CI agents have none, and the smoke test must not start one): Korespondencja runs over an Outlook
             // that is not installed.
             host = AppHost.Build(options with { SettingsDirectory = settingsDirectory }, OfflineOutlook.Use);
             exceptions = host.Services.GetRequiredService<GlobalExceptionHandler>();
             exceptions.Recorder = ex => failures.Add($"Unhandled exception: {ex}");
             exceptions.Attach(app);
+
+            // The edition the About box and the problem report name (D12): the zip edition here, the package's in the package.
+            CheckEdition(options, host.Services.GetRequiredService<IAppDistribution>(), failures);
 
             // No motion in the smoke test, whatever the command line or the settings say: every window is rendered
             // with its final values (the host also forces it off for --smoke-test; this is the explicit switch).
@@ -108,6 +128,17 @@ internal static partial class SmokeTest
 
             // Track R: the embedded engine runs in the published program (once; it is language independent).
             await CheckPowerShellEngineAsync().ConfigureAwait(true);
+
+            // The probes of the Store package (M3: P1-P6, P8); nothing in a run without package identity. A probe that throws is one
+            // failure, and the windows are still rendered.
+            try
+            {
+                await ProbePackageAsync(options, failures).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"Packaged probe: {ex}");
+            }
 
             var localizer = host.Services.GetRequiredService<ILocalizer>();
             foreach (var language in (string[])["en", "pl"])
@@ -181,10 +212,13 @@ internal static partial class SmokeTest
         await RenderGroupPolicyAsync(main, services).ConfigureAwait(true);
         await RenderEventLogsAsync(main).ConfigureAwait(true);
         await RenderReadinessAsync(main).ConfigureAwait(true);
+        await RenderDnsAsync(main, services).ConfigureAwait(true);
+        await RenderDhcpAsync(main, services).ConfigureAwait(true);
         await RenderPkiAsync(main, services).ConfigureAwait(true);
-        await RenderPkiSecurityAsync(main, services).ConfigureAwait(true);
+        await RenderPkiSecurityAsync(services).ConfigureAwait(true);
+        await RenderCertificatesAsync(services).ConfigureAwait(true);
         await RenderBulkCreateAsync(main, services).ConfigureAwait(true);
-        RenderPowerShellWindows(services, windows);
+        await RenderPowerShellWindowsAsync(services, windows).ConfigureAwait(true);
         main.Shell.CommandPalette.OpenCommand.Execute(null);
 
         // A second connection window (its own scope, disconnected: grey strip, "Nie połączono") and the connect window of
@@ -199,6 +233,7 @@ internal static partial class SmokeTest
 
         var editor = windows.CreateWindow(services.GetRequiredService<SavedViewEditorViewModel>());
         UiTestSupport.ShowOffScreen(editor);
+        await RenderNamePromptAsync(windows, localizer).ConfigureAwait(true);
 
         var chooser = windows.CreateWindow(new ColumnChooserViewModel(localizer, null, ColumnSets.Search, ColumnSets.Container));
         UiTestSupport.ShowOffScreen(chooser);
@@ -218,6 +253,16 @@ internal static partial class SmokeTest
         RenderObjectDialogs(windows, services.GetRequiredService<IDialogViewModelFactory>());
         await RenderToolWindowsAsync(services, windows).ConfigureAwait(true); // C2b
         await RenderCorrespondenceAsync(services, windows, localizer).ConfigureAwait(true);
+        await RenderHelpdeskAsync(main, services).ConfigureAwait(true);
+        await RenderPermissionOptionsAsync(main, services).ConfigureAwait(true);
+        await RenderSecurityViewAsync().ConfigureAwait(true);
+        await RenderPasteListAsync(main, services).ConfigureAwait(true);
+        await RenderGroupSyncAsync(main, services).ConfigureAwait(true);
+        await RenderReportsAsync(main, services).ConfigureAwait(true);
+        await RenderComparisonsAsync(services, windows).ConfigureAwait(true);
+        await RenderDelegationAsync(main, services).ConfigureAwait(true);
+        RenderRareTabs(services, windows);
+        RenderExchangeAttributes(services, windows);
 
         await UiTestSupport.WaitForIdleAsync().ConfigureAwait(true);
         main.Shell.CommandPalette.CloseCommand.Execute(null);
@@ -250,6 +295,25 @@ internal static partial class SmokeTest
             {
                 throw new InvalidOperationException($"The close question with {(canContinue ? 3 : 2)} answers has the wrong buttons.");
             }
+        }
+    }
+
+    /// <summary>
+    /// The name prompt of the folders of saved queries (docs/dev/p4-saved-queries.md) with a name it refuses: the reason shows
+    /// and OK is not offered.
+    /// </summary>
+    private static async Task RenderNamePromptAsync(IWindowService windows, ILocalizer localizer)
+    {
+        var prompt = (MessageDialogWindow)windows.CreateWindow(MessageDialogViewModel.TextPrompt(
+            new NamePrompt(localizer[L.SavedQueries.NewFolderTitle], localizer[L.Views.Name], "Konta", _ => localizer[L.SavedQueries.NameTaken]),
+            localizer));
+        UiTestSupport.ShowOffScreen(prompt);
+        await UiTestSupport.WaitForIdleAsync(rounds: 1).ConfigureAwait(true);
+        if (prompt.ViewModel.ConfirmCommand.CanExecute(null)
+            || prompt.InputErrorNote.Visibility != System.Windows.Visibility.Visible
+            || prompt.InputErrorText.Text != localizer[L.SavedQueries.NameTaken])
+        {
+            throw new InvalidOperationException("The name prompt accepts a refused name or does not say why it is refused.");
         }
     }
 
@@ -370,8 +434,9 @@ internal static partial class SmokeTest
     /// preview with SYSVOL rows (a sample plan; nothing is executed). No DC and no SYSVOL share is contacted.
     /// </summary>
     /// <summary>
-    /// Track E: the reader, the lockout source of an account and the failed logons as tabs of the (disconnected) main window –
-    /// every view with its "not connected" or "not supported" state.
+    /// Track E: the reader, the lockout source of an account, the failed logons, the account history, the logons on a computer
+    /// and the hardening readiness as tabs of the (disconnected) main window – every view with its "not connected" or "not
+    /// supported" state.
     /// </summary>
     private static async Task RenderEventLogsAsync(MainWindow main)
     {
@@ -386,6 +451,9 @@ internal static partial class SmokeTest
             new(Presentation.EventLogs.EventLogDocumentKind.Reader),
             new(Presentation.EventLogs.EventLogDocumentKind.Lockout) { UserDn = "CN=Jan Kowalski,OU=IT,OU=Pracownicy,OU=Firma," + GroupPolicySamples.DomainDn, Name = "Jan Kowalski" },
             new(Presentation.EventLogs.EventLogDocumentKind.FailedLogons),
+            new(Presentation.EventLogs.EventLogDocumentKind.History) { ObjectDn = "CN=Jan Kowalski,OU=IT,OU=Pracownicy,OU=Firma," + GroupPolicySamples.DomainDn, Name = "Jan Kowalski" },
+            new(Presentation.EventLogs.EventLogDocumentKind.ComputerLogons) { ComputerDn = "CN=WAW-PC001,OU=Komputery,OU=Firma," + GroupPolicySamples.DomainDn, Name = "WAW-PC001" },
+            new(Presentation.EventLogs.EventLogDocumentKind.Hardening),
         })
         {
             _ = shell.OpenEventLogDocument(request) ?? throw new InvalidOperationException("An event log document did not open.");
@@ -481,7 +549,13 @@ internal static partial class SmokeTest
         await UiTestSupport.WaitForIdleAsync(rounds: 2).ConfigureAwait(true);
     }
 
-    /// <summary>C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Find and Change Domain Controller.</summary>
+    /// <summary>
+    /// C2a: property sheet, New Object (every kind), Reset Password (one and many accounts), Copy user, Extract values (of a
+    /// container and of a selection), Mail addresses (of an OU and of the members of a group), the sheet editor, Surname change,
+    /// Copy memberships, UPN suffix change (of an OU and of the members of a group), Inactive accounts (of the domain, of an
+    /// OU and of accounts handed over from the account review), Delete quarantined accounts, Find and Change Domain
+    /// Controller.
+    /// </summary>
     private static void RenderObjectDialogs(IWindowService windows, IDialogViewModelFactory factory)
     {
         const string Parent = "OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test";
@@ -496,6 +570,20 @@ internal static partial class SmokeTest
             factory.CreateNewObject(ObjectKind.Contact, Parent),
             factory.CreateResetPassword([User]),
             factory.CreateResetPassword([User, "CN=Łukasz Wiśniewski," + Parent]),
+            factory.CreateCopyUser(User),
+            factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForContainer(Parent)),
+            factory.CreateExtractValues(Presentation.Extraction.ExtractValuesStart.ForSelection([User])),
+            factory.CreateMailAddresses(Presentation.MailAddresses.MailAddressesStart.ForContainer(Parent)),
+            factory.CreateMailAddresses(Presentation.MailAddresses.MailAddressesStart.ForGroup("CN=GG_IT," + Parent)),
+            factory.CreateSheetEditor(new Presentation.Sheets.SheetStart([User])),
+            factory.CreateSurnameChange(User),
+            factory.CreateCopyMemberships(User, ["CN=Łukasz Wiśniewski," + Parent]),
+            factory.CreateUpnSuffixChange(Presentation.Wizards.UpnSuffixStart.ForContainer(Parent)),
+            factory.CreateUpnSuffixChange(Presentation.Wizards.UpnSuffixStart.ForGroup("CN=GG_IT," + Parent)),
+            factory.CreateInactiveAccounts(new Presentation.Wizards.InactiveAccountsStart()),
+            factory.CreateInactiveAccounts(new Presentation.Wizards.InactiveAccountsStart(Parent)),
+            factory.CreateInactiveAccounts(new Presentation.Wizards.InactiveAccountsStart { AccountDns = [User] }),
+            factory.CreateQuarantineDelete(),
             factory.CreateFind(null),
             factory.CreateChangeDomainController(),
         ];
@@ -520,12 +608,18 @@ internal static partial class SmokeTest
         var settingsViewModel = factory.CreateSettings();
         var settings = (SettingsWindow)windows.CreateWindow(settingsViewModel);
         UiTestSupport.ShowOffScreen(settings);
-        settings.SettingsTabs.SelectedItem = settings.MessagesTab;
+        RenderSettingsPages(settings, settingsViewModel);
 
         // U5: the transport "Przez Outlooka" shows its account box and "w imieniu" (not saved: the window is never applied).
+        // Put back once drawn: a window with unsaved settings asks before it closes (docs/dev/v5-settings.md D10).
+        settingsViewModel.SelectedCategoryId = SettingsViewModel.MessagesCategory;
+        settings.UpdateLayout();
         if (settingsViewModel.Messages is { } messageSettings)
         {
+            var transport = messageSettings.Transport;
             messageSettings.Transport = messageSettings.TransportChoices.First(c => c.Value == UserMessageTransportChoice.Outlook);
+            settings.UpdateLayout();
+            messageSettings.Transport = transport;
         }
 
         settings.UpdateLayout();
@@ -690,7 +784,34 @@ internal static partial class SmokeTest
 
         var settings = (SettingsWindow)windows.CreateWindow(services.GetRequiredService<IDialogViewModelFactory>().CreateSettings());
         UiTestSupport.ShowOffScreen(settings);
-        settings.SettingsTabs.SelectedItem = settings.ComputersTab;
+        settings.ViewModel.SelectedCategoryId = Presentation.Settings.Catalog.SettingsCatalog.ComputersCategory;
         settings.UpdateLayout();
+    }
+
+    /// <summary>
+    /// Every category of the settings window (docs/dev/v5-settings.md, unit 2), selected by id with every expander open, then the
+    /// search results and the empty search; the window is left on General with an empty search.
+    /// </summary>
+    private static void RenderSettingsPages(SettingsWindow window, SettingsViewModel settings)
+    {
+        foreach (var category in settings.Categories)
+        {
+            settings.SelectedCategoryId = category.Id;
+            window.UpdateLayout();
+            foreach (var expander in window.Cards.OfType<System.Windows.Controls.Expander>())
+            {
+                expander.IsExpanded = true;
+            }
+
+            window.UpdateLayout();
+        }
+
+        settings.SearchText = "smtp";
+        window.UpdateLayout();
+        settings.SearchText = "qqqzzz";
+        window.UpdateLayout();
+        settings.SearchText = string.Empty;
+        settings.SelectedCategoryId = SettingsViewModel.GeneralCategory;
+        window.UpdateLayout();
     }
 }

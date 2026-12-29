@@ -27,13 +27,16 @@
         xmlns:evtv="clr-namespace:AdMng.App.EventLogs"
         xmlns:rd="clr-namespace:AdMng.Presentation.Readiness;assembly=AdMng.Presentation"
         xmlns:rdv="clr-namespace:AdMng.App.Readiness"
-        xmlns:pki="clr-namespace:AdMng.Presentation.Pki;assembly=AdMng.Presentation"
-        xmlns:pkiv="clr-namespace:AdMng.App.Pki"
+        xmlns:dnsz="clr-namespace:AdMng.Presentation.DnsZones;assembly=AdMng.Presentation"
+        xmlns:dnsv="clr-namespace:AdMng.App.DnsZones"
+        xmlns:dhcp="clr-namespace:AdMng.Presentation.Dhcp;assembly=AdMng.Presentation"
+        xmlns:dhcpv="clr-namespace:AdMng.App.Dhcp"
         Title="{Binding WindowTitle, Mode=OneWay}"
         Width="1360"
         Height="840"
         MinWidth="820"
         MinHeight="520"
+        b:ViewState.ShowFilterChips="{Binding ShowFilterChips, Mode=OneWay}"
         Icon="pack://application:,,,/AdMng;component/Assets/AdMng.ico"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
@@ -90,8 +93,25 @@
       </StackPanel>
     </HierarchicalDataTemplate>
 
-    <HierarchicalDataTemplate DataType="{x:Type nav:ViewNodeViewModel}" ItemsSource="{Binding Children}">
+    <!-- Saved queries (docs/dev/p4-saved-queries.md): the root is a section header like Views, a folder is a plain node. -->
+    <HierarchicalDataTemplate DataType="{x:Type nav:QueryFolderNodeViewModel}" ItemsSource="{Binding Children}">
       <StackPanel Orientation="Horizontal">
+        <c:ObjectIconView Margin="0,0,6,0"
+                          VerticalAlignment="Center"
+                          Icon="{Binding Icon, Mode=OneWay}"
+                          Size="16" />
+        <TextBlock x:Name="QueryFolderName" VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}" />
+      </StackPanel>
+      <HierarchicalDataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsRoot, Mode=OneWay}" Value="True">
+          <Setter TargetName="QueryFolderName" Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </HierarchicalDataTemplate.Triggers>
+    </HierarchicalDataTemplate>
+
+    <HierarchicalDataTemplate DataType="{x:Type nav:ViewNodeViewModel}" ItemsSource="{Binding Children}">
+      <!-- The description of a saved view or query (an imported query keeps the one of its file). -->
+      <StackPanel Orientation="Horizontal" ToolTip="{Binding HelpText, Mode=OneWay}">
         <c:ObjectIconView Margin="0,0,6,0"
                           VerticalAlignment="Center"
                           Icon="{Binding Icon, Mode=OneWay}"
@@ -382,6 +402,8 @@
         <MenuItem b:CommandMenu.Id="view.export" />
         <MenuItem b:CommandMenu.Id="view.importViews" />
         <MenuItem b:CommandMenu.Id="view.exportViews" />
+        <MenuItem b:CommandMenu.Id="queries.importXml" />
+        <MenuItem b:CommandMenu.Id="queries.exportXml" />
         <Separator />
         <MenuItem x:Name="CloseWindowMenuItem"
                   Click="OnExitClick"
@@ -405,11 +427,16 @@
           <MenuItem b:CommandMenu.Id="new.bulkCreate" />
         </MenuItem>
         <Separator />
+        <MenuItem b:CommandMenu.Id="object.copyUser" />
+        <MenuItem b:CommandMenu.Id="object.changeSurname" />
         <MenuItem b:CommandMenu.Id="object.addToGroup" />
+        <MenuItem b:CommandMenu.Id="object.copyMemberships" />
+        <MenuItem b:CommandMenu.Id="object.syncMembers" />
         <MenuItem b:CommandMenu.Id="object.disable" />
         <MenuItem b:CommandMenu.Id="object.enable" />
         <MenuItem b:CommandMenu.Id="object.unlock" />
         <MenuItem b:CommandMenu.Id="events.lockout" />
+        <MenuItem b:CommandMenu.Id="events.history" />
         <MenuItem b:CommandMenu.Id="object.resetPassword" />
         <!-- Computers (K1): remote actions and tools for the selected computer, Reset Account. -->
         <MenuItem x:Name="ComputerMenuItem" Header="{l:Tr Computers.ComputerMenu}">
@@ -418,6 +445,7 @@
           <MenuItem b:CommandMenu.Id="computer.manage" />
           <MenuItem b:CommandMenu.Id="computer.eventViewer" />
           <MenuItem b:CommandMenu.Id="events.computer" />
+          <MenuItem b:CommandMenu.Id="events.computerLogons" />
           <MenuItem b:CommandMenu.Id="computer.ping" />
           <MenuItem b:CommandMenu.Id="gpo.model" />
           <Separator />
@@ -427,8 +455,18 @@
         <MenuItem b:CommandMenu.Id="object.correspondence" />
         <MenuItem b:CommandMenu.Id="object.mailboxOwners" />
         <MenuItem b:CommandMenu.Id="object.move" />
+        <MenuItem b:CommandMenu.Id="object.sheetEditor" />
         <MenuItem b:CommandMenu.Id="object.batchEdit" />
         <MenuItem b:CommandMenu.Id="object.assignCards" />
+        <MenuItem b:CommandMenu.Id="object.issueCertificates" />
+        <MenuItem b:CommandMenu.Id="object.permissionOptions" />
+        <MenuItem b:CommandMenu.Id="object.delegateControl" />
+        <MenuItem b:CommandMenu.Id="object.delegationReview" />
+        <MenuItem b:CommandMenu.Id="object.mailAddresses" />
+        <MenuItem b:CommandMenu.Id="object.memberMailAddresses" />
+        <MenuItem b:CommandMenu.Id="object.changeUpnSuffix" />
+        <MenuItem b:CommandMenu.Id="object.changeMemberUpnSuffix" />
+        <MenuItem b:CommandMenu.Id="object.addToBasket" />
         <Separator />
         <MenuItem b:CommandMenu.Id="object.copyRows" />
         <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />
@@ -444,7 +482,12 @@
           <MenuItem b:CommandMenu.Id="copyAs.guid" />
           <MenuItem b:CommandMenu.Id="copyAs.sid" />
         </MenuItem>
+        <MenuItem b:CommandMenu.Id="object.extractValues" />
+        <MenuItem b:CommandMenu.Id="object.extractMemberValues" />
+        <MenuItem b:CommandMenu.Id="object.containerCounts" />
+        <MenuItem b:CommandMenu.Id="object.membershipReport" />
         <MenuItem b:CommandMenu.Id="object.watchdogHistory" />
+        <MenuItem b:CommandMenu.Id="object.compareTwo" />
         <MenuItem b:CommandMenu.Id="object.compareWithConnection" />
         <!-- Group Policy (K2): the container's Group Policy, links, block inheritance and the GPO documents. -->
         <MenuItem x:Name="GroupPolicyMenuItem" Header="{l:Tr GroupPolicy.ContainerPoliciesCommand}">
@@ -474,8 +517,9 @@
         <!-- P1 PKI view toggle (W5) -->
         <MenuItem x:Name="PkiNodesMenuItem" b:CommandMenu.Id="view.pkiNodes" IsChecked="{Binding Tree.IsPkiShown, Mode=OneWay}" />
         <MenuItem x:Name="FiltersMenuItem"
-                  Click="OnFiltersMenuClick"
-                  Header="{l:Tr Ui.ShowFilters}" />
+                  Command="{Binding ToggleFilterChipsCommand}"
+                  Header="{l:Tr Ui.ShowFilters}"
+                  IsChecked="{Binding ShowFilterChips, Mode=OneWay}" />
         <MenuItem b:CommandMenu.Id="view.columns" />
         <Separator />
         <MenuItem b:CommandMenu.Id="view.saveAsView" />
@@ -518,16 +562,30 @@
         <MenuItem b:CommandMenu.Id="nav.address" />
         <MenuItem b:CommandMenu.Id="object.batchEdit" />
         <MenuItem b:CommandMenu.Id="tools.importCsv" />
+        <MenuItem b:CommandMenu.Id="tools.pasteList" />
+        <MenuItem b:CommandMenu.Id="tools.basket" />
+        <MenuItem b:CommandMenu.Id="tools.groupSync" />
         <Separator />
         <MenuItem b:CommandMenu.Id="tools.recycleBin" />
         <MenuItem b:CommandMenu.Id="tools.accountReview" />
         <MenuItem b:CommandMenu.Id="tools.correspondence" />
+        <MenuItem b:CommandMenu.Id="tools.largeGroups" />
+        <MenuItem b:CommandMenu.Id="tools.containerCounts" />
+        <MenuItem b:CommandMenu.Id="tools.membershipReport" />
         <MenuItem b:CommandMenu.Id="tools.computerReview" />
+        <MenuItem b:CommandMenu.Id="tools.inactiveAccounts" />
+        <MenuItem b:CommandMenu.Id="tools.quarantineDelete" />
+        <MenuItem b:CommandMenu.Id="tools.bitlockerSearch" />
+        <MenuItem b:CommandMenu.Id="tools.passwordPolicies" />
         <MenuItem b:CommandMenu.Id="tools.savedFilters" />
         <MenuItem b:CommandMenu.Id="tools.watchdog" />
         <MenuItem b:CommandMenu.Id="events.open" />
         <MenuItem b:CommandMenu.Id="events.failedLogons" />
+        <MenuItem b:CommandMenu.Id="events.hardening" />
         <MenuItem b:CommandMenu.Id="tools.readiness" />
+        <MenuItem b:CommandMenu.Id="tools.dns" />
+        <MenuItem b:CommandMenu.Id="tools.dnsReview" />
+        <MenuItem b:CommandMenu.Id="tools.dhcp" />
         <!-- P1 PKI menu (W5): the pki.* items -->
         <MenuItem x:Name="PkiMenu" Header="{l:Tr Pki.MenuHeader}">
           <MenuItem b:CommandMenu.Id="pki.overview" />
@@ -537,6 +595,7 @@
         </MenuItem>
         <Separator />
         <MenuItem b:CommandMenu.Id="tools.powershell" />
+        <MenuItem b:CommandMenu.Id="tools.cardOwner" />
         <MenuItem b:CommandMenu.Id="tools.sessionLog" />
         <MenuItem x:Name="PowerShellHistoryMenuItem"
                   Click="OnPowerShellHistoryClick"
@@ -616,14 +675,15 @@
           </StackPanel>
         </Button>
         <Rectangle Style="{StaticResource Ad.VerticalDivider}" />
+        <!-- The quick filter row (settings renewal N6): a setting of every window, like the details pane. Two-way, no Command:
+             a screen reader's Toggle flips IsChecked without a click (ToggleButtonAutomationPeer calls OnToggle only), so a
+             command would never run; the menu item below keeps the command (Invoke goes through OnClick). -->
         <ToggleButton x:Name="FilterToggle"
                       AutomationProperties.Name="{l:Tr Ui.ShowFilters}"
-                      Checked="OnFilterToggleChanged"
                       Content="{x:Static c:Glyphs.Filter}"
-                      IsChecked="True"
+                      IsChecked="{Binding ShowFilterChips, Mode=TwoWay}"
                       Style="{StaticResource Ad.IconToggleButton}"
-                      ToolTip="{l:Tr Ui.ShowFilters}"
-                      Unchecked="OnFilterToggleChanged" />
+                      ToolTip="{l:Tr Ui.ShowFilters}" />
       </StackPanel>
 
       <!-- Address bar: canonical path or DN, recent containers in the drop-down. -->
@@ -770,6 +830,9 @@
                 DragOver="OnTreeDragOver"
                 Drop="OnTreeDrop"
                 ItemsSource="{Binding Tree.Roots}"
+                IsKeyboardFocusWithinChanged="OnTreeFocusWithinChanged"
+                PreviewKeyDown="OnTreeKeyDown"
+                PreviewKeyUp="OnTreeKeyUp"
                 PreviewMouseLeftButtonDown="OnTreeLeftButtonDown"
                 PreviewMouseRightButtonDown="OnTreeRightButtonDown"
                 VirtualizingPanel.IsVirtualizing="True"
@@ -927,8 +990,8 @@
                         ToolTip="{l:Tr Commands.CloseTab}" />
               </StackPanel>
             </DataTemplate>
-            <!-- Gotowość środowiska (stage S). -->
-            <DataTemplate DataType="{x:Type rd:ReadinessDocumentViewModel}">
+            <!-- DNS zones and records (track N). -->
+            <DataTemplate DataType="{x:Type dnsz:DnsDocumentBase}">
               <StackPanel Orientation="Horizontal" ToolTip="{Binding Title, Mode=OneWay}">
                 <c:ObjectIconView Margin="0,0,6,0"
                                   VerticalAlignment="Center"
@@ -953,8 +1016,34 @@
                         ToolTip="{l:Tr Commands.CloseTab}" />
               </StackPanel>
             </DataTemplate>
-            <!-- PKI documents (P1, docs/dev/p-certificate-services.md 2.5): one header for every PkiDocumentBase. -->
-            <DataTemplate DataType="{x:Type pki:PkiDocumentBase}">
+            <!-- DHCP servers, a server and its leases (track N). -->
+            <DataTemplate DataType="{x:Type dhcp:DhcpDocumentBase}">
+              <StackPanel Orientation="Horizontal" ToolTip="{Binding Title, Mode=OneWay}">
+                <c:ObjectIconView Margin="0,0,6,0"
+                                  VerticalAlignment="Center"
+                                  Icon="{Binding Icon, Mode=OneWay}"
+                                  Size="16" />
+                <TextBlock MaxWidth="220"
+                           VerticalAlignment="Center"
+                           Text="{Binding Title, Mode=OneWay}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Margin="4,0,0,0"
+                           FontSize="10"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Style="{StaticResource Ad.GlyphText}"
+                           Text="{x:Static c:Glyphs.Refresh}"
+                           Visibility="{Binding IsLoading, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                <Button Margin="6,0,0,0"
+                        AutomationProperties.Name="{l:Tr Commands.CloseTab}"
+                        Click="OnCloseTabClick"
+                        Content="{x:Static c:Glyphs.Close}"
+                        Focusable="False"
+                        Style="{StaticResource Ad.SmallIconButton}"
+                        ToolTip="{l:Tr Commands.CloseTab}" />
+              </StackPanel>
+            </DataTemplate>
+            <!-- Gotowość środowiska (stage S). -->
+            <DataTemplate DataType="{x:Type rd:ReadinessDocumentViewModel}">
               <StackPanel Orientation="Horizontal" ToolTip="{Binding Title, Mode=OneWay}">
                 <c:ObjectIconView Margin="0,0,6,0"
                                   VerticalAlignment="Center"
@@ -1093,7 +1182,7 @@
             <DataTemplate DataType="{x:Type gpclean:GpoCleanupDocumentViewModel}">
               <gpv:GpoCleanupView />
             </DataTemplate>
-            <!-- Event logs (track E): the reader, the lockout source, the failed logons. -->
+            <!-- Event logs (track E): the reader, the lockout source, the failed logons, the account history, the logons on a computer, the hardening readiness. -->
             <DataTemplate DataType="{x:Type evt:EventLogReaderDocumentViewModel}">
               <evtv:EventLogReaderView />
             </DataTemplate>
@@ -1103,24 +1192,38 @@
             <DataTemplate DataType="{x:Type evt:FailedLogonsDocumentViewModel}">
               <evtv:FailedLogonsView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type evt:DcHistoryDocumentViewModel}">
+              <evtv:DcHistoryView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type evt:ComputerLogonsDocumentViewModel}">
+              <evtv:ComputerLogonsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type evt:HardeningDocumentViewModel}">
+              <evtv:HardeningView />
+            </DataTemplate>
             <!-- Gotowość środowiska (stage S). -->
             <DataTemplate DataType="{x:Type rd:ReadinessDocumentViewModel}">
               <rdv:ReadinessView />
             </DataTemplate>
-            <!-- P1 PKI (W5) -->
-            <DataTemplate DataType="{x:Type pki:PkiOverviewDocumentViewModel}">
-              <pkiv:PkiOverviewView />
+            <!-- DNS zones and records (track N): the zone list, the records of a zone or of a search, the security review. -->
+            <DataTemplate DataType="{x:Type dnsz:DnsZonesDocumentViewModel}">
+              <dnsv:DnsZonesView />
             </DataTemplate>
-            <DataTemplate DataType="{x:Type pki:PkiTemplatesDocumentViewModel}">
-              <pkiv:PkiTemplatesView />
+            <DataTemplate DataType="{x:Type dnsz:DnsRecordsDocumentViewModel}">
+              <dnsv:DnsRecordsView />
             </DataTemplate>
-
-            <!-- P1 PKI security (W6) -->
-            <DataTemplate DataType="{x:Type pki:PkiSecurityReviewDocumentViewModel}">
-              <pkiv:PkiSecurityReviewView />
+            <DataTemplate DataType="{x:Type dnsz:DnsReviewDocumentViewModel}">
+              <dnsv:DnsReviewView />
             </DataTemplate>
-            <DataTemplate DataType="{x:Type pki:PkiReadinessDocumentViewModel}">
-              <pkiv:PkiReadinessView />
+            <!-- DHCP (track N): the authorised servers, one server with its scopes, the leases of a scope or of a search. -->
+            <DataTemplate DataType="{x:Type dhcp:DhcpServersDocumentViewModel}">
+              <dhcpv:DhcpServersView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type dhcp:DhcpServerDocumentViewModel}">
+              <dhcpv:DhcpServerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type dhcp:DhcpLeasesDocumentViewModel}">
+              <dhcpv:DhcpLeasesView />
             </DataTemplate>
           </ItemsControl.Resources>
         </ItemsControl>

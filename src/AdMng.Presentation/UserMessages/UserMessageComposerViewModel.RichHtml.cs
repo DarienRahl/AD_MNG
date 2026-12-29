@@ -15,7 +15,7 @@ namespace AdMng.Presentation.UserMessages;
 /// U1c (design note docs/dev/u1c-u1d-rich-html-and-salutations.md, sections 9.6, 10–12): formatted content pasted from
 /// Outlook, Word or a browser with its images, the image strip of the edited template, the paste results with their actions
 /// ("Zezwól na domenę …", "Usuń łącze"), the formatting preview, "Wygeneruj tekst z HTML" and the transport bar that stops a
-/// send the chosen transport cannot take (images to an older AdMng Watchdog, images over its limits or its storage, HTML
+/// send the chosen transport cannot take (images to an older Sternik Watchdog, images over its limits or its storage, HTML
 /// longer than it accepts) with the choices that help – never a silent switch or drop. The images of the working template
 /// live in memory (<see cref="_images"/>); a saved template's images come from the image store when it is selected.
 /// </summary>
@@ -89,7 +89,10 @@ public sealed partial class UserMessageComposerViewModel
     [NotifyPropertyChangedFor(nameof(ComposePreview))]
     public partial bool ShowHtmlPreview { get; set; }
 
-    /// <summary>The rendered preview is allowed by the settings (<c>UserMessages.RenderedPreview</c>).</summary>
+    /// <summary>
+    /// The rendered preview is allowed by the settings (<c>UserMessages.RenderedPreview</c>): a value saved in the settings
+    /// window reaches the open window (settings renewal N11, D20; <see cref="OnSettingsChanged"/>).
+    /// </summary>
     public bool RenderedPreviewEnabled => Services.Settings.Current.UserMessages.RenderedPreview;
 
     /// <summary>The caret of the HTML source editor (the view keeps it current); "Wklej obraz" inserts there.</summary>

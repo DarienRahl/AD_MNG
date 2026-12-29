@@ -1,0 +1,556 @@
+<!--
+  "Extract values" (ExtractValuesViewModel, modeless, one window per call; docs/dev/p4-extract-values.md): values from many
+  objects, ready to paste or save. Left: the recipes, the source (a container, a saved view, the members of a group or the
+  selection of a list), the object types, the conditions and the columns (suggestions, or any attribute of the schema).
+  Right: the format and the key column with a live preview of what would be copied; changing them does not read again.
+  Nothing is read until "Read" is pressed, and nothing goes to the clipboard or a file until the operator asks. Choices that
+  decide what is read mark the result as outdated (the status line says so) and switch off Copy and Save.
+  Feedback (track V, stage V2b): one status line at the top (PageStatus) says the read and the save (each with Stop), how
+  they ended and why nothing was done; while the choices are outdated it says that. "Read" and "Save to file" are action
+  buttons: while what they started runs they are its Cancel. What is wrong with the format is a note above the preview.
+  The result and its values live only in the view model; nothing of them is kept in the window when it closes.
+-->
+<Window x:Class="AdMng.App.Views.ExtractValuesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:core="clr-namespace:AdMng.Core.Extraction;assembly=AdMng.Core"
+        xmlns:ex="clr-namespace:AdMng.Presentation.Extraction;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1120"
+        Height="820"
+        MinWidth="880"
+        MinHeight="600"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- Commands for the rows of the columns and the suggestions, independent of their DataContext. -->
+    <c:BindingProxy x:Key="ExtractProxy" Data="{Binding}" />
+
+    <!-- A combo box whose items are replaced (another language, another column) reports no selection for a moment. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+    <conv:NotEmptyToBooleanConverter x:Key="NotEmpty" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,8,0,3" />
+    </Style>
+
+    <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Ad.SectionHeader}">
+      <Setter Property="Margin" Value="0,16,0,2" />
+    </Style>
+
+    <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Margin" Value="8,0,0,0" />
+      <Setter Property="Padding" Value="12,3" />
+    </Style>
+
+    <Style x:Key="SuggestionButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Margin" Value="0,0,6,4" />
+      <Setter Property="Padding" Value="10,2" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Border.CornerRadius" Value="13" />
+    </Style>
+
+    <Style x:Key="FieldColumn" TargetType="StackPanel">
+      <Setter Property="Margin" Value="0,0,16,4" />
+    </Style>
+
+    <!-- A list is one line that wraps; a table and a CSV file keep their columns. -->
+    <Style x:Key="PreviewStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding FormatKind, Mode=OneWay}" Value="{x:Static core:ExtractionFormatKind.Table}">
+          <Setter Property="TextWrapping" Value="NoWrap" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding FormatKind, Mode=OneWay}" Value="{x:Static core:ExtractionFormatKind.Csv}">
+          <Setter Property="TextWrapping" Value="NoWrap" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- One chosen column: its name, how several values are written, its place in the order. -->
+    <DataTemplate x:Key="ColumnTemplate" DataType="{x:Type ex:ExtractionColumnViewModel}">
+      <DockPanel Margin="0,0,0,4">
+        <Button AutomationProperties.HelpText="{Binding Header, Mode=OneWay}"
+                AutomationProperties.Name="{l:Tr Common.Remove}"
+                Command="{Binding Data.RemoveColumnCommand, Source={StaticResource ExtractProxy}}"
+                CommandParameter="{Binding Mode=OneWay}"
+                Content="{x:Static c:Glyphs.Delete}"
+                DockPanel.Dock="Right"
+                Style="{StaticResource Ad.SmallIconButton}"
+                ToolTip="{l:Tr Common.Remove}" />
+        <Button AutomationProperties.HelpText="{Binding Header, Mode=OneWay}"
+                AutomationProperties.Name="{l:Tr Common.MoveDown}"
+                Command="{Binding Data.MoveColumnDownCommand, Source={StaticResource ExtractProxy}}"
+                CommandParameter="{Binding Mode=OneWay}"
+                Content="{x:Static c:Glyphs.DownArrow}"
+                DockPanel.Dock="Right"
+                Style="{StaticResource Ad.SmallIconButton}"
+                ToolTip="{l:Tr Common.MoveDown}" />
+        <Button AutomationProperties.HelpText="{Binding Header, Mode=OneWay}"
+                AutomationProperties.Name="{l:Tr Common.MoveUp}"
+                Command="{Binding Data.MoveColumnUpCommand, Source={StaticResource ExtractProxy}}"
+                CommandParameter="{Binding Mode=OneWay}"
+                Content="{x:Static c:Glyphs.Up}"
+                DockPanel.Dock="Right"
+                Style="{StaticResource Ad.SmallIconButton}"
+                ToolTip="{l:Tr Common.MoveUp}" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding Header, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Attribute, Mode=OneWay}" />
+          <CheckBox AutomationProperties.HelpText="{Binding Header, Mode=OneWay}"
+                    Content="{l:Tr Extraction.View.OneRowPerValue}"
+                    IsChecked="{Binding OneRowPerValue}"
+                    Visibility="{Binding CanBeEachValue, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
+  </Window.Resources>
+
+  <DockPanel>
+    <!--
+      Footer. "Read" and "Save to file" are action buttons: while what they started runs, the same button is its Cancel.
+    -->
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <c:ActionButton x:Name="ReadButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding ReadCommand}"
+                        Content="{l:Tr Extraction.View.Read}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsDefault="True"
+                        IsRunning="{Binding IsReading, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentDialogActionButton}" />
+        <Button x:Name="CopyButton"
+                Command="{Binding CopyCommand}"
+                Content="{l:Tr Common.Copy}"
+                Style="{StaticResource Ad.DialogButton}" />
+        <Button x:Name="CopyPartButton"
+                Command="{Binding CopyPartCommand}"
+                Content="{Binding CopyPartText, Mode=OneWay}"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsBatched, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <c:ActionButton x:Name="SaveFileButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding SaveFileCommand}"
+                        Content="{l:Tr Extraction.View.SaveFile}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsSaving, Mode=OneWay}"
+                        Style="{StaticResource Ad.DialogActionButton}" />
+        <Button x:Name="CloseButton"
+                Command="{Binding CloseWindowCommand}"
+                Content="{l:Tr Common.Close}"
+                IsCancel="True"
+                Style="{StaticResource Ad.DialogButton}" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      Status line (design note 6.1): at the top, declared after the footer, so Tab goes from the button that started the
+      operation to what the line offers.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="16,8,16,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="440" MinWidth="360" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <ScrollViewer x:Name="ChoicesScroll" Focusable="False" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="Choices" Margin="24,0,16,16">
+          <!-- Saved recipes: a recipe holds the choices, never a value. -->
+          <TextBlock Style="{StaticResource Section}" Text="{l:Tr Extraction.View.Recipes}" />
+          <DockPanel>
+            <Button x:Name="DeleteRecipeButton"
+                    Command="{Binding DeleteRecipeCommand}"
+                    Content="{l:Tr Common.Delete}"
+                    DockPanel.Dock="Right"
+                    IsEnabled="{Binding SelectedRecipeId, Mode=OneWay, Converter={StaticResource NotEmpty}}"
+                    Style="{StaticResource SmallButton}" />
+            <Button x:Name="ApplyRecipeButton"
+                    Command="{Binding ApplyRecipeCommand}"
+                    Content="{l:Tr Common.Apply}"
+                    DockPanel.Dock="Right"
+                    IsEnabled="{Binding SelectedRecipeId, Mode=OneWay, Converter={StaticResource NotEmpty}}"
+                    Style="{StaticResource SmallButton}" />
+            <ComboBox x:Name="RecipesBox"
+                      AutomationProperties.Name="{l:Tr Extraction.View.RecipeList}"
+                      DisplayMemberPath="Text"
+                      ItemsSource="{Binding Recipes, Mode=OneWay}"
+                      SelectedValue="{Binding SelectedRecipeId}"
+                      SelectedValuePath="Value" />
+          </DockPanel>
+          <DockPanel Margin="0,4,0,0">
+            <Button x:Name="SaveRecipeButton"
+                    Command="{Binding SaveRecipeCommand}"
+                    Content="{l:Tr Extraction.View.SaveRecipe}"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource SmallButton}" />
+            <TextBox x:Name="RecipeNameBox"
+                     AutomationProperties.Name="{l:Tr Extraction.View.RecipeName}"
+                     Text="{Binding RecipeName, UpdateSourceTrigger=PropertyChanged}">
+              <TextBox.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding SaveRecipeCommand}" />
+              </TextBox.InputBindings>
+            </TextBox>
+          </DockPanel>
+
+          <!-- Source -->
+          <TextBlock Style="{StaticResource Section}" Text="{l:Tr Extraction.View.Source}" />
+          <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.SourceKind}" />
+          <ComboBox x:Name="SourceKindBox"
+                    AutomationProperties.Name="{l:Tr Extraction.View.SourceKind}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding SourceKinds, Mode=OneWay}"
+                    SelectedValue="{Binding SourceKind, Converter={StaticResource KeepOnNull}}"
+                    SelectedValuePath="Value" />
+
+          <StackPanel x:Name="ContainerPanel">
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SourceKind, Mode=OneWay}" Value="{x:Static ex:ExtractionSourceKind.Container}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <DockPanel Margin="0,8,0,0">
+              <Button x:Name="PickContainerButton"
+                      Command="{Binding PickContainerCommand}"
+                      Content="{l:Tr Extraction.View.ChooseContainer}"
+                      DockPanel.Dock="Right"
+                      Style="{StaticResource SmallButton}" />
+              <TextBlock x:Name="ContainerText"
+                         VerticalAlignment="Center"
+                         Text="{Binding ContainerText, Mode=OneWay}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding ContainerDn, Mode=OneWay}" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.Scope}" />
+            <ComboBox x:Name="ScopeBox"
+                      AutomationProperties.Name="{l:Tr Extraction.View.Scope}"
+                      DisplayMemberPath="Text"
+                      ItemsSource="{Binding Scopes, Mode=OneWay}"
+                      SelectedValue="{Binding Scope, Converter={StaticResource KeepOnNull}}"
+                      SelectedValuePath="Value" />
+          </StackPanel>
+
+          <ComboBox x:Name="SavedViewBox"
+                    Margin="0,8,0,0"
+                    AutomationProperties.Name="{l:Tr Extraction.Source.SavedView}"
+                    DisplayMemberPath="Text"
+                    ItemsSource="{Binding SavedViews, Mode=OneWay}"
+                    SelectedValue="{Binding SelectedViewId}"
+                    SelectedValuePath="Value">
+            <ComboBox.Style>
+              <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SourceKind, Mode=OneWay}" Value="{x:Static ex:ExtractionSourceKind.SavedView}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </ComboBox.Style>
+          </ComboBox>
+
+          <StackPanel x:Name="GroupPanel">
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SourceKind, Mode=OneWay}" Value="{x:Static ex:ExtractionSourceKind.Group}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <DockPanel Margin="0,8,0,0">
+              <Button x:Name="PickGroupButton"
+                      Command="{Binding PickGroupCommand}"
+                      Content="{l:Tr Extraction.View.ChooseGroup}"
+                      DockPanel.Dock="Right"
+                      Style="{StaticResource SmallButton}" />
+              <TextBlock x:Name="GroupText"
+                         VerticalAlignment="Center"
+                         Text="{Binding GroupText, Mode=OneWay}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding GroupDn, Mode=OneWay}" />
+            </DockPanel>
+            <CheckBox x:Name="NestedBox" Margin="0,4,0,0" Content="{l:Tr Extraction.View.Nested}" IsChecked="{Binding Nested}" />
+          </StackPanel>
+
+          <TextBlock x:Name="SelectionNote" Margin="0,8,0,0" Text="{Binding SelectionText, Mode=OneWay}" TextWrapping="Wrap">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SourceKind, Mode=OneWay}" Value="{x:Static ex:ExtractionSourceKind.Selection}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+
+          <ContentControl x:Name="SourceNote"
+                          Margin="0,8,0,0"
+                          Style="{StaticResource Ad.Note.Info}"
+                          Visibility="{Binding SourceNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock Text="{Binding SourceNote, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+
+          <!-- Object types -->
+          <TextBlock Style="{StaticResource Section}" Text="{l:Tr Extraction.View.ObjectTypes}" />
+          <WrapPanel>
+            <CheckBox x:Name="UsersBox" Margin="0,0,16,0" Content="{l:Tr KindPlural.User}" IsChecked="{Binding IncludeUsers}" />
+            <CheckBox x:Name="ComputersBox" Margin="0,0,16,0" Content="{l:Tr KindPlural.Computer}" IsChecked="{Binding IncludeComputers}" />
+            <CheckBox x:Name="GroupsBox" Margin="0,0,16,0" Content="{l:Tr KindPlural.Group}" IsChecked="{Binding IncludeGroups}" />
+            <CheckBox x:Name="ContactsBox" Content="{l:Tr KindPlural.Contact}" IsChecked="{Binding IncludeContacts}" />
+          </WrapPanel>
+
+          <!-- Conditions -->
+          <TextBlock Style="{StaticResource Section}" Text="{l:Tr Extraction.View.Conditions}" />
+          <CheckBox x:Name="EnabledOnlyBox" Content="{l:Tr Extraction.View.EnabledOnly}" IsChecked="{Binding EnabledOnly}" />
+          <TextBlock Style="{StaticResource Label}" Text="{l:Tr List.ServerFilters}" />
+          <ItemsControl x:Name="QuickFilterList" Focusable="False" ItemsSource="{Binding QuickFilters, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <ToggleButton AutomationProperties.Name="{Binding Title, Mode=OneWay}"
+                              Content="{Binding Title, Mode=OneWay}"
+                              IsChecked="{Binding IsActive}"
+                              Style="{StaticResource Ad.ChipToggleButton}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel x:Name="SavedFilterPanel" Visibility="{Binding SavedFilterChoices.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Filters.ChipsLabel}" />
+            <ItemsControl x:Name="SavedFilterList" Focusable="False" ItemsSource="{Binding SavedFilterChoices, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type ex:ExtractionSavedFilterViewModel}">
+                  <CheckBox Content="{Binding Title, Mode=OneWay}" IsChecked="{Binding IsSelected}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- Columns -->
+          <TextBlock Style="{StaticResource Section}" Text="{l:Tr Extraction.View.Columns}" />
+          <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.Suggested}" />
+          <ItemsControl x:Name="SuggestedList" Focusable="False" ItemsSource="{Binding SuggestedColumns, Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Command="{Binding Data.AddSuggestedColumnCommand, Source={StaticResource ExtractProxy}}"
+                        CommandParameter="{Binding Mode=OneWay}"
+                        Content="{Binding Text, Mode=OneWay}"
+                        Style="{StaticResource SuggestionButton}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.Attribute}" />
+          <DockPanel>
+            <Button x:Name="AddColumnButton"
+                    Command="{Binding AddColumnCommand}"
+                    Content="{l:Tr Common.Add}"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource SmallButton}" />
+            <ComboBox x:Name="AttributeBox"
+                      AutomationProperties.Name="{l:Tr Extraction.View.Attribute}"
+                      IsEditable="True"
+                      IsTextSearchEnabled="True"
+                      ItemsSource="{Binding AvailableAttributes, Mode=OneWay}"
+                      MaxDropDownHeight="320"
+                      Text="{Binding NewColumnName, UpdateSourceTrigger=PropertyChanged}"
+                      TextSearch.TextPath="Value">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Text, Mode=OneWay}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+              <ComboBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ComboBox.ItemsPanel>
+              <ComboBox.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding AddColumnCommand}" />
+              </ComboBox.InputBindings>
+            </ComboBox>
+          </DockPanel>
+
+          <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.ChosenColumns}" />
+          <TextBlock x:Name="NoColumnsText"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{l:Tr Extraction.Refusal.NoColumns}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding Columns.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToVisible}}" />
+          <ItemsControl x:Name="ColumnsList"
+                        Focusable="False"
+                        ItemTemplate="{StaticResource ColumnTemplate}"
+                        ItemsSource="{Binding Columns, Mode=OneWay}" />
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Format and preview -->
+      <DockPanel Grid.Column="1" Margin="0,0,16,16">
+        <StackPanel x:Name="FormatPanel" DockPanel.Dock="Top">
+          <TextBlock Style="{StaticResource Section}" Text="{l:Tr Extraction.View.Format}" />
+          <WrapPanel>
+            <StackPanel Style="{StaticResource FieldColumn}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.Format}" />
+              <ComboBox x:Name="FormatBox"
+                        Width="300"
+                        AutomationProperties.Name="{l:Tr Extraction.View.Format}"
+                        DisplayMemberPath="Text"
+                        ItemsSource="{Binding FormatKinds, Mode=OneWay}"
+                        SelectedValue="{Binding FormatKind, Converter={StaticResource KeepOnNull}}"
+                        SelectedValuePath="Value" />
+            </StackPanel>
+            <StackPanel x:Name="SeparatorPanel" Margin="0,0,16,4">
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding FormatKind, Mode=OneWay}" Value="{x:Static core:ExtractionFormatKind.CustomList}">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </StackPanel.Style>
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.Separator}" />
+              <TextBox x:Name="SeparatorBox"
+                       Width="120"
+                       AutomationProperties.Name="{l:Tr Extraction.View.Separator}"
+                       Text="{Binding Separator, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Style="{StaticResource FieldColumn}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.BatchSize}" />
+              <TextBox x:Name="BatchSizeBox"
+                       Width="120"
+                       HorizontalAlignment="Left"
+                       HorizontalContentAlignment="Right"
+                       AutomationProperties.Name="{l:Tr Extraction.View.BatchSize}"
+                       Text="{Binding BatchSize, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+            </StackPanel>
+            <StackPanel x:Name="CsvPanel" Margin="0,0,16,4">
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding FormatKind, Mode=OneWay}" Value="{x:Static core:ExtractionFormatKind.Csv}">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </StackPanel.Style>
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.CsvDelimiter}" />
+              <ComboBox x:Name="CsvDelimiterBox"
+                        Width="140"
+                        AutomationProperties.Name="{l:Tr Extraction.View.CsvDelimiter}"
+                        DisplayMemberPath="Text"
+                        ItemsSource="{Binding CsvDelimiters, Mode=OneWay}"
+                        SelectedValue="{Binding CsvDelimiter, Converter={StaticResource KeepOnNull}}"
+                        SelectedValuePath="Value" />
+            </StackPanel>
+            <StackPanel Style="{StaticResource FieldColumn}">
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Extraction.View.KeyColumn}" />
+              <ComboBox x:Name="KeyColumnBox"
+                        Width="240"
+                        AutomationProperties.Name="{l:Tr Extraction.View.KeyColumn}"
+                        DisplayMemberPath="Text"
+                        ItemsSource="{Binding KeyColumns, Mode=OneWay}"
+                        SelectedValue="{Binding KeyColumn, Converter={StaticResource KeepOnNull}}"
+                        SelectedValuePath="Value" />
+            </StackPanel>
+          </WrapPanel>
+          <CheckBox x:Name="HeadersBox" Content="{l:Tr Extraction.View.Headers}" IsChecked="{Binding Headers}">
+            <CheckBox.Style>
+              <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding FormatKind, Mode=OneWay}" Value="{x:Static core:ExtractionFormatKind.Table}">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </CheckBox.Style>
+          </CheckBox>
+
+          <ContentControl x:Name="FormatNote"
+                          Margin="0,8,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding FormatProblem, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding FormatProblem, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <ContentControl x:Name="SeparatorNote"
+                          Margin="0,8,0,0"
+                          Style="{StaticResource Ad.Note.Attention}"
+                          Visibility="{Binding SeparatorWarning, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding SeparatorWarning, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <TextBlock x:Name="CountsTextBlock"
+                     Margin="0,8,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding CountsText, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding CountsText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        </StackPanel>
+
+        <DockPanel Margin="0,16,0,4" DockPanel.Dock="Top">
+          <c:ProgressRing x:Name="PreparingRing"
+                          VerticalAlignment="Center"
+                          DockPanel.Dock="Right"
+                          IsActive="{Binding IsPreparing, Mode=OneWay}"
+                          Size="14"
+                          Visibility="{Binding IsPreparing, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Extraction.View.Preview}" />
+        </DockPanel>
+        <Grid>
+          <TextBox x:Name="PreviewBox"
+                   AutomationProperties.Name="{l:Tr Extraction.View.Preview}"
+                   FontFamily="Cascadia Mono, Consolas"
+                   IsReadOnly="True"
+                   IsUndoEnabled="False"
+                   Style="{StaticResource PreviewStyle}"
+                   Text="{Binding Preview, Mode=OneWay}" />
+          <TextBlock x:Name="NotReadHint"
+                     MaxWidth="420"
+                     Margin="24"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                     IsHitTestVisible="False"
+                     Text="{l:Tr Extraction.View.NotRead}"
+                     TextAlignment="Center"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding HasResult, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
+        </Grid>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

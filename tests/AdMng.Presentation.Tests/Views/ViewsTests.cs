@@ -15,7 +15,7 @@ public class ViewsTests
     {
         foreach (var view in BuiltInViews.All)
         {
-            var filter = view.BuildFilter(TestHarness.Now, 90);
+            var filter = view.BuildFilter(TestHarness.Now, QuickFilterDays.Default);
             Assert.Null(LdapFilter.Validate(filter));
             Assert.StartsWith(BuiltInViewDefinition.IdPrefix, view.Id, StringComparison.Ordinal);
             Assert.Same(view, BuiltInViews.Find(view.Id));
@@ -45,7 +45,7 @@ public class ViewsTests
         var list = harness.Lists.CreateList();
         var view = BuiltInViews.All.Single(v => v.Kind == kind);
 
-        await list.NavigateAsync(view.ToLocation(harness.Localizer, Domain, TestHarness.Now, 90));
+        await list.NavigateAsync(view.ToLocation(harness.Localizer, Domain, TestHarness.Now, QuickFilterDays.Default));
 
         Assert.Equal(expected, list.Items.Select(r => r.Name).Order(StringComparer.Ordinal));
         Assert.Equal(SearchScope.Subtree, list.LastSearch!.Scope);

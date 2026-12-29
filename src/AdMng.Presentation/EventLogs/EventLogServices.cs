@@ -49,6 +49,20 @@ public sealed record EventLogDomainController(string Host, bool IsPdcEmulator)
     public override string ToString() => IsPdcEmulator ? "domain controller (PDC emulator)" : "domain controller";
 }
 
+/// <summary>The DCs the event log documents read, and whether they are the domain's list.</summary>
+/// <param name="Controllers">PDC emulator first, then by name; the session's DC alone when the list could not be read.</param>
+/// <param name="IsDomainList">
+/// False when the configuration partition gave no list (a failed read, or no DC in it): there may be more DCs, which are not
+/// read, so nothing about all DCs of the domain may be said.
+/// </param>
+public sealed record EventLogDomainControllerList(IReadOnlyList<EventLogDomainController> Controllers, bool IsDomainList)
+{
+    /// <summary>The one DC that is read because the domain's list was not; null when it was.</summary>
+    public string? OnlyServer => IsDomainList ? null : Controllers[0].Host;
+
+    public override string ToString() => IsDomainList ? "domain controllers of the domain" : "the session's domain controller only";
+}
+
 /// <summary>
 /// Services of the event log documents of one connection window (scoped, track E): the window's UI services and change
 /// pipeline, the connector (<see cref="IEventLogConnector"/>, Windows only), the per-DC reads (rule 4), and the optional
@@ -126,11 +140,18 @@ public sealed class EventLogServices(
 
     public FailedLogonsDocumentViewModel CreateFailedLogons() => new(this);
 
+    public DcHistoryDocumentViewModel CreateHistory(string objectDn, string? name) => new(this, objectDn, name);
+
+    public HardeningDocumentViewModel CreateHardening() => new(this);
+
+    public ComputerLogonsDocumentViewModel CreateComputerLogons(string computerDn, string? name) => new(this, computerDn, name);
+
     /// <summary>
     /// The DCs of the session's domain (configuration partition; the PDC emulator marked), the session's DC when the list
-    /// cannot be read. Ordered: PDC emulator first, then by name.
+    /// cannot be read - <see cref="EventLogDomainControllerList.IsDomainList"/> then is false and the caller must not claim
+    /// anything about the domain's other DCs. Ordered: PDC emulator first, then by name.
     /// </summary>
-    public async Task<IReadOnlyList<EventLogDomainController>> ReadDomainControllersAsync(IDirectorySession session, CancellationToken cancellationToken)
+    public async Task<EventLogDomainControllerList> ReadDomainControllerListAsync(IDirectorySession session, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         IReadOnlyList<DirectoryDomainController> controllers;
@@ -148,12 +169,13 @@ public sealed class EventLogServices(
             .DistinctBy(c => c.HostName.Trim().TrimEnd('.'), StringComparer.OrdinalIgnoreCase)
             .Select(c => new EventLogDomainController(c.HostName.Trim().TrimEnd('.'), c.IsPdcEmulator))
             .ToList();
-        if (!list.Any(c => DomainControllerCatalog.IsSameHost(c.Host, session.Info.Server)) && list.Count == 0)
+        var listed = list.Count > 0;
+        if (!listed)
         {
             list.Add(new EventLogDomainController(session.Info.Server, false));
         }
 
-        return [.. list.OrderByDescending(c => c.IsPdcEmulator).ThenBy(c => c.Host, StringComparer.OrdinalIgnoreCase)];
+        return new EventLogDomainControllerList([.. list.OrderByDescending(c => c.IsPdcEmulator).ThenBy(c => c.Host, StringComparer.OrdinalIgnoreCase)], listed);
     }
 
     /// <summary>The addresses of the hosts (through the resolver when one is registered; empty otherwise), best effort.</summary>

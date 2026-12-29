@@ -56,11 +56,12 @@ internal static partial class OpenLdapTls
     /// Makes libldap go on waiting when a signal interrupts the wait for an answer (<c>LDAP_OPT_RESTART</c>), for every
     /// connection created afterwards (libldap copies its global options into each new handle). The option is off by
     /// default, and then <c>ldap_result</c> treats an interrupted <c>poll</c> (<c>EINTR</c>) as a lost connection: it
-    /// closes the connection and reports "server down" (LDAP 81) although nothing happened to the server. A process with
-    /// signal handlers of its own (the .NET runtime has them, for child processes among others) delivers signals to any
-    /// thread, also to one that waits inside libldap; the lab runs ended that way now and then - the first failed request
-    /// of a connection had the system error 4 and the Samba log showed no end of the connection on the server's side.
-    /// Called before the first connection is created; does nothing when libldap is not available or already set.
+    /// reports "server down" (LDAP 81), and the pool drops the connection as broken, although nothing happened to the
+    /// server. A process with signal handlers of its own (the .NET runtime has them, for child processes among others)
+    /// delivers signals to any thread, also to one that waits inside libldap; the lab runs ended that way now and then -
+    /// the first failed request of a connection had the system error 4 and the Samba log showed no end of the connection
+    /// on the server's side. Called before the first connection is created; does nothing when libldap is not available or
+    /// already set.
     /// </summary>
     public static void EnableRestartOnSignals()
     {

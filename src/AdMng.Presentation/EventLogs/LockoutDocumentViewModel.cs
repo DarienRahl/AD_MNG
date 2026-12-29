@@ -179,8 +179,9 @@ public sealed partial class LockoutDocumentViewModel : EventLogDocumentBase
         var (policy, policySource, psoUnreadable) = await Task.Run(() => ReadPolicyAsync(session, account.GetString(ResultantPsoAttribute), token), token).ConfigureAwait(true);
 
         ReportStage(L.EventLogsStatus.StageDomainControllers);
-        var controllers = await Task.Run(() => Services.ReadDomainControllersAsync(session, token), token).ConfigureAwait(true);
-        var reads = await Task.Run(() => Services.DomainControllers.ReadAsync(session, [UserDn], DomainControllerAttributes, token), token).ConfigureAwait(true);
+        var controllers = (await Task.Run(() => Services.ReadDomainControllerListAsync(session, token), token).ConfigureAwait(true)).Controllers;
+        var read = await Task.Run(() => Services.DomainControllers.ReadWithListAsync(session, [UserDn], DomainControllerAttributes, token), token).ConfigureAwait(true);
+        var reads = read.Reads;
         var addresses = await Task.Run(() => Services.ResolveAddressesAsync(reads.Select(r => r.Server), token), token).ConfigureAwait(true);
         var states = reads.Select(r => StateOf(r, controllers, addresses)).ToList();
         var originating = await Task.Run(() => OriginatingDcAsync(session, token), token).ConfigureAwait(true);
@@ -249,7 +250,14 @@ public sealed partial class LockoutDocumentViewModel : EventLogDocumentBase
         }
 
         _records = input.Records;
-        Show(report, policy, policySource, result);
+        // The hosts asked: the originating DC of lockoutTime can be among them although the DC list could not be read.
+        var asked = read.ListRead ? null : string.Join(", ", hosts);
+        if (asked is not null)
+        {
+            MarkControllerListUnread(asked);
+        }
+
+        Show(report, policy, policySource, result, asked);
     }
 
     private IReadOnlyList<EventLogRecord> _records = [];
@@ -259,15 +267,18 @@ public sealed partial class LockoutDocumentViewModel : EventLogDocumentBase
     private bool _psoUnreadable;
     private EventLogRunResult? _run;
 
+    /// <summary>The DCs asked when the domain's list could not be read (then nothing is said about all DCs), else null.</summary>
+    private string? _asked;
+
     /// <summary>Shows a report: summary, sources, timeline, DCs, notes, audit evidence.</summary>
-    private void Show(LockoutReport report, LockoutPolicy policy, string? policySource, EventLogRunResult run)
+    private void Show(LockoutReport report, LockoutPolicy policy, string? policySource, EventLogRunResult run, string? asked)
     {
         _report = report;
         _policy = policy;
         _policySource = policySource;
         _run = run;
+        _asked = asked;
         Rebuild();
-        LoadedText = Localizer.Format(L.EventLogsLockout.StatusDone, report.Sources.Count, report.Lockouts.Count, run.Total.ToString("N0", Localizer.Culture));
         OnPropertyChanged(nameof(HasReport));
         OnPropertyChanged(nameof(Report));
         RefreshCommands();
@@ -289,24 +300,55 @@ public sealed partial class LockoutDocumentViewModel : EventLogDocumentBase
         IsLockedNow = report.IsLockedNow;
         LockStateText = report.IsLockedNow
             ? Localizer.Format(L.EventLogsLockout.LockedNow, lockedOn.Count > 0 ? string.Join(", ", lockedOn) : "–")
-            : Localizer[L.EventLogsLockout.NotLockedNow];
+            : _asked is { } unread ? Localizer.Format(L.EventLogsLockout.NotLockedNowListUnknown, unread) : Localizer[L.EventLogsLockout.NotLockedNow];
         var last = report.Lockouts.LastOrDefault();
         LastLockoutText = last is not null
             ? Localizer.Format(L.EventLogsLockout.LastLockout, EventLogText.Moment(Localizer, last.Time, zone), EventHostNames.ShortName(last.DomainController) ?? last.DomainController)
             : report.LastLockout is { } lastTime
                 ? Localizer.Format(L.EventLogsLockout.LastLockoutState, EventLogText.Moment(Localizer, lastTime, zone))
-                : Localizer[L.EventLogsLockout.NoLockout];
+                : _asked is { } noLockoutOn ? Localizer.Format(L.EventLogsLockout.NoLockoutListUnknown, noLockoutOn) : Localizer[L.EventLogsLockout.NoLockout];
+        if (_asked is { } askedOnly && (last is not null || report.LastLockout is not null))
+        {
+            // "Last" among the DCs asked only.
+            LastLockoutText = $"{LastLockoutText}. {Localizer.Format(L.EventLogs.DcCheckedOnly, askedOnly)}";
+        }
+
         PolicyText = PolicyLine(policy, _policySource);
         CountsText = Localizer.Format(L.EventLogsLockout.Counts, report.FailureCount, report.BadPasswordCount);
+        if (_asked is { } countedOn)
+        {
+            CountsText += " " + Localizer.Format(L.EventLogs.DcCheckedOnly, countedOn);
+        }
         WindowText = Localizer.Format(L.EventLogsLockout.Window, EventLogText.Moment(Localizer, report.From, zone), EventLogText.Moment(Localizer, report.To, zone));
         var previous = SelectedSource?.Source.Source;
         Sources = [.. report.Sources.Select((s, i) => new LockoutSourceRow(i + 1, s, Localizer, zone))];
         SelectedSource = Sources.FirstOrDefault(s => s.Source.Source == previous) ?? Sources.FirstOrDefault();
-        SourcesNote = Sources.Count == 0 ? Localizer[L.EventLogsLockout.NoSources] : string.Empty;
+        SourcesNote = Sources.Count > 0 ? string.Empty
+            : _asked is not { } from ? Localizer[L.EventLogsLockout.NoSources]
+            : _run?.Hosts.Any(h => h.State == EventLogHostState.Done) == true
+                ? Localizer.Format(L.EventLogsLockout.NoSourcesListUnknown, from)
+                : Localizer[L.EventLogs.DcListUnreadNothing];
         Timeline = [.. report.Timeline.Reverse().Select(e => new LockoutTimelineRow(e, Localizer, zone))];
         var now = Services.Ui.Time.GetUtcNow();
         DomainControllerRows = [.. report.DomainControllers.Select(r => new LockoutDcRowViewModel(r, Localizer, zone, now, Describe))];
-        Notes = [.. report.Notes.Select(n => new AnalysisNoteRow(EventLogText.LockoutNote(Localizer, n, zone), n.Severity == AnalysisNoteSeverity.Warning))];
+        var shown = report.Notes;
+        if (_asked is not null)
+        {
+            // This one speaks of every DC ("no domain controller reports …"): with the list unread the lock state line says
+            // what was asked. The others (no 4740, no failed attempt - audit may be off) speak of what was read.
+            shown = [.. shown.Where(n => n.Key != LockoutNoteKeys.AccountNotLockedNow)];
+        }
+
+        var notes = shown.Select(n => new AnalysisNoteRow(EventLogText.LockoutNote(Localizer, n, zone), n.Severity == AnalysisNoteSeverity.Warning)).ToList();
+        if (_asked is { } warned)
+        {
+            notes.InsertRange(0, ControllerListWarnings(warned));
+        }
+
+        Notes = notes;
+        var summary = Localizer.Format(L.EventLogsLockout.StatusDone, report.Sources.Count, report.Lockouts.Count,
+            (_run?.Total ?? 0).ToString("N0", Localizer.Culture));
+        LoadedText = _asked is { } summed ? summary + " · " + Localizer.Format(L.EventLogs.DcListUnreadSummary, summed) : summary;
         AuditRows = [.. report.AuditEvidence.Select(e => new AuditEvidenceRow(e, Localizer))];
     }
 
@@ -567,7 +609,8 @@ public sealed partial class LockoutDocumentViewModel : EventLogDocumentBase
 
     [RelayCommand(CanExecute = nameof(HasReport))]
     private Task ExportCsvAsync() =>
-        EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv], Title, SourcesTable(null));
+        EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv], Title, SourcesTable(null),
+            _asked is { } asked ? [.. ControllerListWarnings(asked).Select(w => w.Text)] : null);
 
     [RelayCommand(CanExecute = nameof(HasReport))]
     private Task ExportHtmlAsync()

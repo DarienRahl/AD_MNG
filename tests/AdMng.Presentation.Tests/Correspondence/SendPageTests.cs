@@ -615,6 +615,35 @@ public sealed class SendPageTests
     }
 
     [Fact]
+    public async Task Send_TakesTheThresholdSavedWhileTheWindowIsOpen()
+    {
+        // N11 of the settings renewal (D20): the threshold is read when Send is pressed, so a value saved while the window is
+        // open counts for its next send.
+        using var scenario = await CorrespondencePagesScenario.CreateAsync();
+        using var window = await scenario.OpenWithMessageAsync();
+        CorrespondencePagesScenario.AddRows(window,
+            CorrespondencePagesScenario.Row("urzad1@gmina.pl", "", ("Miejscowość", "Łódź")),
+            CorrespondencePagesScenario.Row("urzad2@gmina.pl", "", ("Miejscowość", "Zgierz")),
+            CorrespondencePagesScenario.Row("urzad3@gmina.pl", "", ("Miejscowość", "Brójce")));
+
+        await scenario.Harness.Settings.UpdateAsync(s => s.Correspondence.ConfirmationThreshold = 2, Token);
+        scenario.Ui.TypedConfirmAnswers.Enqueue(false);
+        await window.Send.SendCommand.ExecuteAsync(null);
+
+        var (_, _, expected) = Assert.Single(scenario.Ui.TypedConfirmations);
+        Assert.Equal("3", expected);
+        Assert.Empty(scenario.Ui.ConfirmDestructive);
+
+        await scenario.Harness.Settings.UpdateAsync(s => s.Correspondence.ConfirmationThreshold = 100, Token);
+        scenario.Ui.ConfirmAnswers.Enqueue(false);
+        await window.Send.SendCommand.ExecuteAsync(null);
+
+        Assert.Single(scenario.Ui.TypedConfirmations);
+        Assert.Equal([true], scenario.Ui.ConfirmDestructive);
+        Assert.Empty(scenario.Outlook.Items);
+    }
+
+    [Fact]
     public async Task Send_DeferredDelivery_GoesIntoEveryMessage_AndSkippedRowsAreCounted()
     {
         using var scenario = await CorrespondencePagesScenario.CreateAsync();

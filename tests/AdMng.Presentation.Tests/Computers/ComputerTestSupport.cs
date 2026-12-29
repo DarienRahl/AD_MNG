@@ -157,11 +157,50 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn) => Inner.ShowNewObjectAsync(kind, parentDn);
 
+    public Task<string?> ShowCopyUserAsync(string templateDn) => Inner.ShowCopyUserAsync(templateDn);
+
+    public Task ShowSurnameChangeAsync(string distinguishedName) => Inner.ShowSurnameChangeAsync(distinguishedName);
+
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
+        Inner.ShowCopyMembershipsAsync(sourceDn, targetDns);
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => Inner.ShowUpnSuffixChangeAsync(start);
+
+    public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start) => Inner.ShowInactiveAccountsAsync(start);
+
+    public Task ShowQuarantineDeleteAsync() => Inner.ShowQuarantineDeleteAsync();
+
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
+
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);
+
+    public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start) => Inner.ShowSheetEditorAsync(start);
+
     public Task ShowFindAsync(string? startDn) => Inner.ShowFindAsync(startDn);
 
     public Task ShowSessionLogAsync() => Inner.ShowSessionLogAsync();
 
     public Task ShowPowerShellAsync() => Inner.ShowPowerShellAsync();
+
+    public Task ShowCardOwnerAsync() => Inner.ShowCardOwnerAsync();
+
+    public Task ShowBitLockerSearchAsync() => Inner.ShowBitLockerSearchAsync();
+
+    public Task ShowPasswordPoliciesAsync() => Inner.ShowPasswordPoliciesAsync();
+
+    public Task ShowGroupSyncAsync(string? groupDn) => Inner.ShowGroupSyncAsync(groupDn);
+
+    public Task ShowPasteListAsync() => Inner.ShowPasteListAsync();
+
+    public Task ShowLargeGroupsAsync() => Inner.ShowLargeGroupsAsync();
+
+    public Task ShowContainerCountsAsync(string? containerDn) => Inner.ShowContainerCountsAsync(containerDn);
+
+    public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start) => Inner.ShowMembershipReportAsync(start);
+
+    public Task ShowBasketAsync() => Inner.ShowBasketAsync();
+
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Inner.ShowPermissionOptionsAsync(distinguishedNames);
 
     public Task ShowPowerShellGridAsync(AdMng.Core.PowerShell.PowerShellGridTable table, Action? closed = null) => Inner.ShowPowerShellGridAsync(table, closed);
 
@@ -171,13 +210,15 @@ internal sealed class ComputerAwareDialogs(ScriptedDialogService inner) : IDialo
 
     public Task ShowAccountReviewAsync() => Inner.ShowAccountReviewAsync();
 
-    public Task ShowSettingsAsync() => Inner.ShowSettingsAsync();
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => Inner.ShowSettingsAsync(categoryId);
 
     public Task ShowConnectAsync() => Inner.ShowConnectAsync();
 
     public Task<bool> ShowChangeDomainControllerAsync() => Inner.ShowChangeDomainControllerAsync();
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor) => Inner.ShowSavedViewEditorAsync(editor);
+
+    public Task<string?> AskNameAsync(NamePrompt prompt) => Inner.AskNameAsync(prompt);
 
     public Task<bool> ShowFilterEditorAsync(AdMng.Presentation.Filters.FilterEditorViewModel editor) => Inner.ShowFilterEditorAsync(editor);
 

@@ -32,11 +32,12 @@ public sealed class NotificationContext
 
     public ObjectDisplay Objects { get; }
 
-    /// <summary><c>Notifications.SubjectPrefix</c> (default "[AD Watchdog]").</summary>
-    public string SubjectPrefix => UntrustedText.ForHeader(Configuration.Notifications?.SubjectPrefix ?? "[AD Watchdog]");
+    /// <summary><c>Notifications.SubjectPrefix</c> (default "[Sternik Watchdog]").</summary>
+    public string SubjectPrefix => UntrustedText.ForHeader(Configuration.Notifications?.SubjectPrefix ?? "[Sternik Watchdog]");
 
-    /// <summary><c>General.InstanceName</c>.</summary>
-    public string InstanceName => UntrustedText.Sanitize(Configuration.General?.InstanceName ?? "AD Watchdog");
+    /// <summary><c>General.InstanceName</c> (default "Sternik Watchdog"): also where a text names the installation – the
+    /// Teams preview, the test messages.</summary>
+    public string InstanceName => UntrustedText.Sanitize(Configuration.General?.InstanceName ?? "Sternik Watchdog");
 
     /// <summary><c>Notifications.MaxValueLength</c>.</summary>
     public int MaxValueLength => Configuration.Notifications?.MaxValueLength ?? 200;

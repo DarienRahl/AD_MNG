@@ -240,6 +240,7 @@ internal static class SchemaLoader
             IsConstructed = (systemFlags & 0x4) != 0,
             IsIndexed = (searchFlags & 0x1) != 0,
             IsConfidential = (searchFlags & 0x80) != 0,
+            IsCopiedOnDuplicate = (searchFlags & 0x10) != 0,
             IsInGlobalCatalog = entry.GetBoolean("isMemberOfPartialAttributeSet") ?? false,
             LinkId = entry.GetInt32("linkID"),
             SchemaIdGuid = ReadGuid(entry, "schemaIDGUID") ?? Guid.Empty,

@@ -6,10 +6,12 @@ using AdMng.Presentation.Diagnostics;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Readiness;
+using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Shell;
 using AdMng.Presentation.Tests.Connections;
 using AdMng.Presentation.Tests.Dialogs;
+using AdMng.Presentation.Tests.TestDoubles;
 using AdMng.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,6 +35,7 @@ public sealed class ProblemReportTests
             services.Replace(ServiceDescriptor.Scoped<IReadinessResults, FakeReadinessResults>());
             services.AddSingleton<IOutlookClient>(new FakeOutlookClient { Availability = OutlookAvailability.NotInstalled });
             services.AddSingleton<IWebView2Runtime>(new FakeWebView2Runtime(OptionalFeatureState.Disabled));
+            services.AddSingleton<IAppDistribution>(new FakeAppDistribution("AdMng.CiTest_k1agkkzm36n6t", AppPackageOrigin.DeveloperSigned));
         });
         await using var window = host.CreateConnection();
         var session = await window.ConnectAsync(user: "łukasz.wiśniewski");
@@ -53,12 +56,13 @@ public sealed class ProblemReportTests
         Assert.Contains("System.InvalidOperationException", text, StringComparison.Ordinal);
         Assert.Contains("System.IO.IOException", text, StringComparison.Ordinal);
         Assert.Contains(AppVersion.Display, text, StringComparison.Ordinal);
+        Assert.Contains("Edition: MSIX package, family AdMng.CiTest_k1agkkzm36n6t, origin DeveloperSigned", text, StringComparison.Ordinal);
         Assert.Contains("[CurrentUser]", text, StringComparison.Ordinal);
         Assert.Contains("[SignAndSeal]", text, StringComparison.Ordinal);
         Assert.Contains("Signing: Yes · Sealing: Yes · LDAPS: No · StartTLS: No", text, StringComparison.Ordinal);
         Assert.Contains("Classic Outlook installed: No", text, StringComparison.Ordinal);
         Assert.Contains("WebView2 runtime available (formatted previews): No (switched off)", text, StringComparison.Ordinal);
-        Assert.Contains("AdMng Watchdog service configured: Yes", text, StringComparison.Ordinal);
+        Assert.Contains("Sternik Watchdog service configured: Yes", text, StringComparison.Ordinal);
         Assert.Contains("Connection.Transport: Ok", text, StringComparison.Ordinal);
         Assert.Contains("EventLogs.Security: Error", text, StringComparison.Ordinal);
         Assert.Contains("Last run: Full, ended 2026-11-04T09:30:00.000Z, cancelled: No", text, StringComparison.Ordinal);
@@ -83,8 +87,9 @@ public sealed class ProblemReportTests
         using var report = window.Get<IDialogViewModelFactory>().CreateProblemReport();
 
         Assert.Contains("Not connected.", report.Text, StringComparison.Ordinal);
+        Assert.Contains("Edition: not checked", report.Text, StringComparison.Ordinal);
         Assert.Contains("Classic Outlook installed: Not checked", report.Text, StringComparison.Ordinal);
-        Assert.Contains("AdMng Watchdog service configured: No", report.Text, StringComparison.Ordinal);
+        Assert.Contains("Sternik Watchdog service configured: No", report.Text, StringComparison.Ordinal);
         Assert.Contains("No results – run the readiness check in this window first.", report.Text, StringComparison.Ordinal);
         Assert.Contains("No entries.", report.Text, StringComparison.Ordinal);
         Assert.Equal("Report a problem", report.WindowTitle);
@@ -109,8 +114,9 @@ public sealed class ProblemReportTests
             LogTotal = 250,
         };
 
-        var text = ProblemReportBuilder.Build(content, localizer);
+        var text = ProblemReportBuilder.Build(content with { Distribution = new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown) }, localizer);
 
+        Assert.Contains("Edition: zip archive (no package identity)", text, StringComparison.Ordinal);
         Assert.Contains("Logon: Simple bind (TLS only) [SimpleBind]", text, StringComparison.Ordinal);
         Assert.Contains("Authentication: LDAP simple bind", text, StringComparison.Ordinal);
         Assert.Contains("[Tls]", text, StringComparison.Ordinal);
@@ -144,14 +150,44 @@ public sealed class ProblemReportTests
             ReadinessRunAt = new DateTimeOffset(2026, 11, 4, 9, 30, 0, TimeSpan.Zero),
             ReadinessDepth = ReadinessDepth.Quick,
             ReadinessCancelled = true,
+            Distribution = new ProblemReportDistribution(true, "AdMng.CiTest_k1agkkzm36n6t", AppPackageOrigin.Store),
         }, new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL")));
 
-        Assert.Contains("AD Manager – raport problemu", text, StringComparison.Ordinal);
+        Assert.Contains("Sternik AD – raport problemu", text, StringComparison.Ordinal);
+        Assert.Contains("Edycja: pakiet MSIX, rodzina AdMng.CiTest_k1agkkzm36n6t, pochodzenie Store", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Edycja: nie sprawdzono", text, StringComparison.Ordinal);
+        Assert.Contains("Edycja: nie sprawdzono", ProblemReportBuilder.Build(Content(), new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL"))), StringComparison.Ordinal);
+        Assert.Contains("Edycja: archiwum zip (bez tożsamości pakietu)", ProblemReportBuilder.Build(Content() with
+        {
+            Distribution = new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown),
+        }, new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL"))), StringComparison.Ordinal);
         Assert.Contains("Podpisywanie: Nie · Szyfrowanie (sealing): Nie · LDAPS: Nie · StartTLS: Tak", text, StringComparison.Ordinal);
         Assert.Contains("[StartTls]", text, StringComparison.Ordinal);
         Assert.Contains("Sysvol.PoliciesWrite: Warning", text, StringComparison.Ordinal);
         Assert.Contains("Ostatnie sprawdzenie: Quick, zakończone 2026-11-04T09:30:00.000Z, przerwane: Tak", text, StringComparison.Ordinal);
         Assert.Contains("Klasyczny Outlook zainstalowany: Nie sprawdzono", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A zip <c>AdMng.exe</c> started by a program of another MSIX package can run with that package's identity, and Windows may then put
+    /// its new files under AppData into that package's private folder: the report names the zip edition and the identity it inherited
+    /// (docs/dev/microsoft-store.md D12, M3R).
+    /// </summary>
+    [Fact]
+    public void Builder_NamesThePackageIdentityAZipProgramInherited()
+    {
+        var inherited = Content() with
+        {
+            Distribution = new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown, "Microsoft.PowerShell_8wekyb3d8bbwe"),
+        };
+
+        var english = ProblemReportBuilder.Build(inherited, new ResxLocalizer(CultureInfo.GetCultureInfo("en-US")));
+        var polish = ProblemReportBuilder.Build(inherited, new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL")));
+
+        Assert.Contains("Edition: zip archive (package identity inherited from Microsoft.PowerShell_8wekyb3d8bbwe)", english, StringComparison.Ordinal);
+        Assert.DoesNotContain("MSIX package", english, StringComparison.Ordinal);
+        Assert.DoesNotContain("no package identity", english, StringComparison.Ordinal);
+        Assert.Contains("Edycja: archiwum zip (tożsamość pakietu przejęta od Microsoft.PowerShell_8wekyb3d8bbwe)", polish, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -211,9 +247,28 @@ public sealed class ProblemReportTests
         var harness = await B2Harness.CreateAsync();
         var outlook = new FakeOutlookClient { Availability = OutlookAvailability.Installed };
         using var report = new ProblemReportViewModel(harness.Services,
-            new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults(), outlook, new FakeWebView2Runtime(OptionalFeatureState.Available)));
+            new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults(), outlook, new FakeWebView2Runtime(OptionalFeatureState.Available),
+                new FakeAppDistribution("AdMng.CiTest_k1agkkzm36n6t", AppPackageOrigin.DeveloperSigned)));
 
         var content = report.Collect();
+
+        Assert.Equal(new ProblemReportDistribution(true, "AdMng.CiTest_k1agkkzm36n6t", AppPackageOrigin.DeveloperSigned), content.Distribution);
+        using (var zip = new ProblemReportViewModel(harness.Services,
+            new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults(), distribution: new FakeAppDistribution())))
+        {
+            Assert.Equal(new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown), zip.Collect().Distribution);
+        }
+
+        using (var inherited = new ProblemReportViewModel(harness.Services, new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults(),
+            distribution: new FakeAppDistribution(inheritedPackageFamilyName: "Microsoft.PowerShell_8wekyb3d8bbwe"))))
+        {
+            Assert.Equal(new ProblemReportDistribution(false, null, AppPackageOrigin.Unknown, "Microsoft.PowerShell_8wekyb3d8bbwe"), inherited.Collect().Distribution);
+        }
+
+        using (var unchecked_ = new ProblemReportViewModel(harness.Services, new ProblemReportServices(new DiagnosticLogBuffer(harness.Time), new FakeReadinessResults())))
+        {
+            Assert.Null(unchecked_.Collect().Distribution);
+        }
 
         Assert.Equal(new ProblemReportConnection(AuthenticationMode.CurrentUser, TransportSecurity.SignAndSeal, null, false), content.Connection);
         Assert.Equal((OptionalFeatureState.Available, OptionalFeatureState.Available, false), (content.Outlook, content.WebView2, content.WatchdogConfigured));

@@ -276,10 +276,11 @@ public sealed partial class GroupPolicyModelingDocumentViewModel : GroupPolicyDo
             L.GroupPolicyModel.ColumnSetting, L.GroupPolicyModel.ColumnValue, L.GroupPolicyModel.ColumnOverridden, L.GroupPolicyModel.ColumnMarks,
         }.Select(k => Localizer[k]).ToList();
         var rows = _export.Select(r => r.Cells).ToList();
-        var delimiter = CsvFiles.ListSeparator(Gp.Ui.Regional.Culture);
+        var format = Gp.Ui.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
             Gp.Ui.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

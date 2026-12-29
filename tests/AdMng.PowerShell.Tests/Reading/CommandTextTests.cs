@@ -7,7 +7,7 @@ using AdMng.Testing;
 namespace AdMng.PowerShell.Tests.Reading;
 
 /// <summary>
-/// Audit ps-commands-8: the errors and warnings of AD Manager's commands were English in a Polish window. They follow the window's
+/// Audit ps-commands-8: the errors and warnings of Sternik AD's commands were English in a Polish window. They follow the window's
 /// language now (the culture of the session's host); the help of the commands stays English, like PowerShell's own.
 /// </summary>
 public sealed class CommandTextTests
@@ -70,7 +70,7 @@ public sealed class CommandTextTests
     public void Every_key_has_a_text_in_both_languages()
     {
         var keys = typeof(AdmText.Keys).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (string)field.GetValue(null)!).ToList();
-        var plurals = new[] { AdmText.Keys.MembersMissing, AdmText.Keys.CellBinary };
+        var plurals = new[] { AdmText.Keys.MembersMissing, AdmText.Keys.CellBinary, AdmText.Keys.PlanNoChange, AdmText.Keys.PlanClearTarget };
 
         Assert.True(keys.Count > 30, $"{keys.Count} keys");
         foreach (var key in keys.Except(plurals).Concat(plurals.SelectMany(p => new[] { p + ".One", p + ".Few", p + ".Many" })))

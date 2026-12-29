@@ -7,6 +7,7 @@ using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.Schema;
+using AdMng.Core.Security;
 
 namespace AdMng.Testing;
 
@@ -34,11 +35,12 @@ namespace AdMng.Testing;
 /// makes DN references follow the object.</item>
 /// <item>Search supports Base/OneLevel/Subtree, attribute scoped queries and the filter grammar of RFC 4515 with
 /// &amp;, |, !, =, =*, substrings, &gt;=, &lt;=, ~=, the AD bit AND/OR and in-chain matching rules, (anr=...) and
-/// objectCategory short names. Server side sort and VLV are emulated.</item>
+/// objectCategory short names. Server side sort and VLV are emulated (exactly, like Samba; <see cref="VirtualListDc"/>
+/// models a DC whose VLV numbers are estimates or that drops its contexts, like Active Directory may).</item>
 /// </list>
 /// Test hooks: <see cref="FailNext"/> (e.g. Busy twice for a DN), <see cref="BeforeOperation"/> (simulate a concurrent
 /// change or cancel a token), <see cref="SetPermissions"/>, <see cref="Latency"/> and the <see cref="Operations"/> log.
-/// The AdMng Watchdog emulation (RootDSE, domain controllers, USN spaces, replication metadata, Extended DN, lockout
+/// The Sternik Watchdog emulation (RootDSE, domain controllers, USN spaces, replication metadata, Extended DN, lockout
 /// expiry, read restrictions) lives in <c>FakeDirectorySession.Watchdog.cs</c>; all of it is opt-in.
 /// </summary>
 public sealed partial class FakeDirectorySession : IDirectorySession
@@ -128,6 +130,13 @@ public sealed partial class FakeDirectorySession : IDirectorySession
     /// (argument: the new DN; null result = no descriptor). Unset (the default), created objects have no descriptor.
     /// </summary>
     public Func<string, byte[]?>? NewObjectSecurityDescriptor { get; set; }
+
+    /// <summary>
+    /// Opt-in: a delete of an object whose permissions deny Everyone to delete it (or, with the subtree, its subtree) fails with
+    /// insufficientAccessRights, as AD refuses an object protected from accidental deletion. Unlike AD the fake does not look at
+    /// the parent's entry, so protection left on an object is always caught; objects below a deleted one go with it, as in AD.
+    /// </summary>
+    public bool RefusesProtectedDeletes { get; set; }
 
     /// <summary>Permissions returned for objects without <see cref="SetPermissions"/> (default: unknown).</summary>
     public EffectivePermissions DefaultPermissions { get; set; } = EffectivePermissions.Unknown;
@@ -458,7 +467,13 @@ public sealed partial class FakeDirectorySession : IDirectorySession
             throw new ArgumentException("A virtual list view requires a sort key.", nameof(search));
         }
 
-        var operation = new FakeOperation { Kind = FakeOperationKind.VirtualListPage, DistinguishedName = search.BaseDn, Search = search, Attributes = search.Attributes };
+        // The window is checked as LdapDirectorySession checks it: a request it refuses never passes here either.
+        ArgumentOutOfRangeException.ThrowIfNegative(window.Offset, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfLessThan(window.Count, 1, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.BeforeCount, nameof(window));
+        ArgumentOutOfRangeException.ThrowIfNegative(window.EstimatedCount, nameof(window));
+
+        var operation = new FakeOperation { Kind = FakeOperationKind.VirtualListPage, DistinguishedName = search.BaseDn, Search = search, Attributes = search.Attributes, VirtualListWindow = window };
         return RunAsync(operation, cancellationToken, () =>
         {
             var all = ExecuteSearch(search with { SizeLimit = 0 });
@@ -482,10 +497,23 @@ public sealed partial class FakeDirectorySession : IDirectorySession
                 offset = Math.Clamp(window.Offset, 0, all.Count);
             }
 
-            var items = all.Skip(offset).Take(Math.Max(0, window.Count)).ToList();
+            if (VirtualListDc is { } dc)
+            {
+                return dc.Answer(window, all.Count, offset, (start, count) => [.. all.Skip(start).Take(count)]);
+            }
+
+            // Entries before the target (fewer at the start of the list); the offset stays the target's.
+            var first = Math.Max(0, offset - window.BeforeCount);
+            var items = all.Skip(first).Take(offset - first + window.Count).ToList();
             return new VirtualListPage(items, offset, all.Count, [0x56, 0x4C, 0x56, 0x01]);
         });
     }
+
+    /// <summary>
+    /// Opt-in: a domain controller whose VLV numbers are estimates or that drops its contexts (see
+    /// <see cref="VirtualListDcModel"/>). Unset (the default), virtual list windows are exact, like the Samba lab.
+    /// </summary>
+    public VirtualListDcModel? VirtualListDc { get; set; }
 
     public Task<DirectoryObject?> GetAsync(string distinguishedName, IReadOnlyList<string> attributes, CancellationToken cancellationToken)
     {
@@ -801,8 +829,20 @@ public sealed partial class FakeDirectorySession : IDirectorySession
 
         return matches.Select(e => IsDeniedDeletedObjectsContainer(e, search)
                 ? new DirectoryObject(e.Dn.ToString(), [])
-                : ToDirectoryObject(e, search.Attributes, extendedDn: search.ExtendedDn))
+                : WithSecurityParts(ToDirectoryObject(e, search.Attributes, extendedDn: search.ExtendedDn), search.SecurityDescriptorParts))
             .ToList();
+    }
+
+    /// <summary>The SD flags control: only the asked parts of nTSecurityDescriptor come back, as from a DC.</summary>
+    private static DirectoryObject WithSecurityParts(DirectoryObject entry, SecurityDescriptorRights parts)
+    {
+        if (parts == SecurityDescriptorRights.None || entry.GetBytes(Attr.NtSecurityDescriptor) is not { } stored)
+        {
+            return entry;
+        }
+
+        var selected = FakeSecurityDescriptor.Select(stored, parts);
+        return entry.With([new AttributeValues(Attr.NtSecurityDescriptor, selected is null ? [] : [selected])]);
     }
 
     /// <summary>
@@ -1223,8 +1263,10 @@ public sealed partial class FakeDirectorySession : IDirectorySession
         ValidateValues(entry.Dn, work, touched);
         CheckPrimaryGroupMembers(entry, addedMembers);
         CheckObjectClass(entry.Dn, work, touched);
+        var primaryGroupSwap = CheckPrimaryGroupChange(entry, work, touched);
         entry.ReplaceAttributes(work);
         Touch(entry, touched);
+        primaryGroupSwap?.Invoke();
         return entry.Dn;
     }
 
@@ -1516,6 +1558,11 @@ public sealed partial class FakeDirectorySession : IDirectorySession
             throw Error(66, $"'{entry.Dn}' has child objects.", distinguishedName);
         }
 
+        if (RefusesProtectedDeletes && IsProtectedFromDeletion(entry, subtree))
+        {
+            throw Error(50, $"'{entry.Dn}' is protected from accidental deletion.", distinguishedName);
+        }
+
         var victimDns = victims.Select(v => v.Dn).ToHashSet();
         var forwardLinks = Schema.Attributes.Where(a => a is { IsLinked: true, IsBackLink: false }).Select(a => a.LdapName).ToList();
         foreach (var survivor in _entries.Values.Where(e => !victimDns.Contains(e.Dn)))
@@ -1554,6 +1601,13 @@ public sealed partial class FakeDirectorySession : IDirectorySession
 
         return deletedDn;
     }
+
+    private static bool IsProtectedFromDeletion(Entry entry, bool subtree) =>
+        entry.Attributes.TryGetValue(Attr.NtSecurityDescriptor, out var values) && values is [byte[] descriptor]
+        && DaclEditor.TryReadExplicit(descriptor, out var dacl)
+        && dacl.Any(ace => ace.Qualifier == AceQualifier.Deny && ace.TrusteeSid == PermissionOptionRules.EveryoneSid && !ace.IsObjectAce
+            && (ace.Flags & SecurityDescriptorAce.InheritOnlyFlag) == 0
+            && (ace.Mask & (subtree ? PermissionOptionRules.ProtectionRights : DirectoryAccessMask.Delete)) != 0);
 
     /// <summary>Moves a deleted object to CN=Deleted Objects (a deleted-object, or a tombstone without the Recycle Bin).</summary>
     private void Tombstone(Entry victim)
@@ -1884,6 +1938,9 @@ public sealed partial class FakeDirectorySession : IDirectorySession
             case Attr.AllowedAttributesEffective:
                 var permissions = _permissions.TryGetValue(entry.Dn, out var configured) ? configured : DefaultPermissions;
                 return permissions.IsKnown ? [.. permissions.WritableAttributes] : [];
+            case Attr.SdRightsEffective when !entry.Attributes.ContainsKey(Attr.SdRightsEffective):
+                var effective = _permissions.TryGetValue(entry.Dn, out var set) ? set : DefaultPermissions;
+                return effective.IsKnown ? [((int)effective.SecurityDescriptorRights).ToString(CultureInfo.InvariantCulture)] : [];
             case Attr.TokenGroups when ComputesTokenGroups && entry.HasClass(ObjectClasses.User) && !entry.IsDeleted && !entry.Attributes.ContainsKey(Attr.TokenGroups):
                 return TokenGroupsOf(entry);
         }

@@ -129,6 +129,13 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return await ShowMessageAsync(dialog).ConfigureAwait(true) ? dialog.Answer : CloseAnswer.KeepOpen;
     }
 
+    /// <remarks>After <see cref="MarkClosed"/> nothing is shown and the answer is null.</remarks>
+    public async Task<string?> AskNameAsync(NamePrompt prompt)
+    {
+        var dialog = MessageDialogViewModel.TextPrompt(prompt, _localizer);
+        return await ShowMessageAsync(dialog).ConfigureAwait(true) ? dialog.TypedText.Trim() : null;
+    }
+
     // ---- Dialogs of this wave ---------------------------------------------------------------------------------
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor)
@@ -273,6 +280,125 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return created;
     }
 
+    // ---- Copy user (docs/dev/p3-copy-user.md 7; modal) ----
+    public async Task<string?> ShowCopyUserAsync(string templateDn)
+    {
+        ArgumentNullException.ThrowIfNull(templateDn);
+        string? created = null;
+        await OnUiThreadAsync(() =>
+        {
+            var dialog = Factory.CreateCopyUser(templateDn);
+            ShowWindowModal(dialog);
+
+            // Not the window's result: a close by the title bar has none, and the account may exist all the same.
+            created = dialog.CreatedDn;
+            return created is not null;
+        }).ConfigureAwait(true);
+        return created;
+    }
+
+    // ---- Guided operations (docs/dev/p3-wizards.md 9; modal): each window plans and executes its own change. ----
+    public Task ShowSurnameChangeAsync(string distinguishedName)
+    {
+        ArgumentNullException.ThrowIfNull(distinguishedName);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateSurnameChange(distinguishedName));
+            return true;
+        });
+    }
+
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null)
+    {
+        ArgumentNullException.ThrowIfNull(sourceDn);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateCopyMemberships(sourceDn, targetDns));
+            return true;
+        });
+    }
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateUpnSuffixChange(start));
+            return true;
+        });
+    }
+
+    /// <summary>"Inactive accounts" (modal; docs/dev/p3-inactive-wizard.md 9): the window plans and executes its own change.</summary>
+    public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateInactiveAccounts(start));
+            return true;
+        });
+    }
+
+    /// <summary>"Delete quarantined accounts" (modal; docs/dev/p3-inactive-delete.md 8): the window plans and executes its own delete.</summary>
+    public Task ShowQuarantineDeleteAsync() => OnUiThreadAsync(() =>
+    {
+        ShowWindowModal(Factory.CreateQuarantineDelete());
+        return true;
+    });
+
+    /// <summary>"Mail addresses" (modal; docs/dev/p3-mail-addresses.md 9): the window plans and executes its own change.</summary>
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateMailAddresses(start));
+            return true;
+        });
+    }
+
+    // ---- Edit in a sheet (docs/dev/p3-sheet-editor.md; modal) ----
+    public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModal(Factory.CreateSheetEditor(start));
+            return true;
+        });
+    }
+
+    // ---- Extract values (docs/dev/p4-extract-values.md; modeless, one per call) ----
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
+    {
+        ArgumentNullException.ThrowIfNull(start);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreateExtractValues(start), singletonKey: null);
+            return true;
+        });
+    }
+
+    // ---- Synchronise group members (docs/dev/p3-group-sync.md; modal: the window plans and executes its own change) ----
+    public Task ShowGroupSyncAsync(string? groupDn) => OnUiThreadAsync(() =>
+    {
+        ShowWindowModal(Factory.CreateGroupSync(groupDn));
+        return true;
+    });
+
+    // ---- Paste a list and the basket (docs/dev/p3-paste-list.md; modeless, one of each per connection window) ----
+    public Task ShowPasteListAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowPasteList();
+        return true;
+    });
+
+    public Task ShowBasketAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowBasket();
+        return true;
+    });
+
     public Task ShowFindAsync(string? startDn) => OnUiThreadAsync(() =>
     {
         ShowWindowModeless(Factory.CreateFind(startDn), singletonKey: null);
@@ -286,12 +412,43 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return true;
     });
 
-    public Task ShowSettingsAsync() => OnUiThreadAsync(_tools.ShowSettings);
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => OnUiThreadAsync(() => _tools.ShowSettings(categoryId), closed: (string?)null);
+
+    // ---- Helpdesk windows (docs/dev/p5-helpdesk.md; modeless, one of each per connection window) ----
+    public Task ShowBitLockerSearchAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowBitLockerSearch();
+        return true;
+    });
+
+    public Task ShowPasswordPoliciesAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowPasswordPolicies();
+        return true;
+    });
+
+    // ---- Permission options of the selected objects (docs/dev/p5-acl.md; modeless, a window per call) ----
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames)
+    {
+        ArgumentNullException.ThrowIfNull(distinguishedNames);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreatePermissionOptions(distinguishedNames), singletonKey: null);
+            return true;
+        });
+    }
 
     // ---- PowerShell, track R, stage R1 (modeless; the window is one per connection window, a grid is one per Out-AdmGrid) ----
     public Task ShowPowerShellAsync() => OnUiThreadAsync(() =>
     {
         _tools.ShowPowerShell();
+        return true;
+    });
+
+    // ---- Find card owner (docs/dev/phase3-card-lookup.md L1, L2; modeless, one per connection window) ----
+    public Task ShowCardOwnerAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowCardOwner();
         return true;
     });
 
@@ -337,6 +494,25 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         return true;
     });
 
+    // ---- Read-only reports, phase 4 (docs/dev/p4-reports.md; modeless, one of each per connection window) ----
+    public Task ShowLargeGroupsAsync() => OnUiThreadAsync(() =>
+    {
+        _tools.ShowLargeGroups();
+        return true;
+    });
+
+    public Task ShowContainerCountsAsync(string? containerDn) => OnUiThreadAsync(() =>
+    {
+        _tools.ShowContainerCounts(containerDn);
+        return true;
+    });
+
+    public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start) => OnUiThreadAsync(() =>
+    {
+        _tools.ShowMembershipReport(start);
+        return true;
+    });
+
     // ---- Messages to users, README U1 (modeless, one window per launch) ----
 
     /// <summary>
@@ -354,7 +530,7 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
-    // ---- Comparison of objects between connections (modeless, one window per launch) ----
+    // ---- Comparisons of objects and OUs (modeless, one window per launch) ----
 
     /// <summary>
     /// <see cref="IObjectComparisonLauncher"/>: "Porównaj z obiektem w innym połączeniu…" for the object - read-only, owned by
@@ -369,6 +545,25 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
             return true;
         });
     }
+
+    /// <summary><see cref="IObjectComparisonLauncher"/>: "Compare…" of two objects of this connection - read only.</summary>
+    public Task ComparePairAsync(string distinguishedNameA, string distinguishedNameB)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(distinguishedNameA);
+        ArgumentException.ThrowIfNullOrWhiteSpace(distinguishedNameB);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreateObjectComparisonPair(distinguishedNameA, distinguishedNameB), singletonKey: null);
+            return true;
+        });
+    }
+
+    /// <summary><see cref="IObjectComparisonLauncher"/>: "Compare OUs…" - read only.</summary>
+    public Task CompareOusAsync(string? baseDnA) => OnUiThreadAsync(() =>
+    {
+        ShowWindowModeless(Factory.CreateOuComparison(baseDnA), singletonKey: null);
+        return true;
+    });
 
     // ---- Helpers ----------------------------------------------------------------------------------------------
 
@@ -457,13 +652,16 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         }
     }
 
-    private Task<bool> OnUiThreadAsync(Func<bool> show)
+    private Task<bool> OnUiThreadAsync(Func<bool> show) => OnUiThreadAsync(show, closed: false);
+
+    /// <summary>Shows a dialog on the UI thread; <paramref name="closed"/> is the answer when the connection window is gone.</summary>
+    private Task<T> OnUiThreadAsync<T>(Func<T> show, T closed)
     {
         if (_closed)
         {
             // Leftover work of a closed connection window: no window may appear (unowned, after the window is gone).
             _logger.LogInformation("A dialog of a closed connection window was not shown.");
-            return Task.FromResult(false);
+            return Task.FromResult(closed);
         }
 
         if (_dispatcher.CheckAccess())
@@ -471,7 +669,7 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
             return Task.FromResult(show());
         }
 
-        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _ = _dispatcher.InvokeAsync(() =>
         {
             try

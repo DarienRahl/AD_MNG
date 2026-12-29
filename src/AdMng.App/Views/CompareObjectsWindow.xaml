@@ -2,13 +2,17 @@
   "Porównaj z obiektem w innym połączeniu…" (ObjectComparisonViewModel, modeless, design note docs/dev/multi-window.md 8):
   the object of this connection (A) against the matching object of another open connection (B), read-only, side by side.
   Each side has its identity strip and badge in its own colour; differences have an accent background AND a glyph (never
-  colour alone). Nothing here writes; CSV is written only on "Eksportuj CSV…".
+  colour alone). The comparison only reads; CSV is written only on "Eksportuj CSV…".
   Feedback (track V, stage V2b): one status line at the top (PageStatus) says the running comparison and the reads of
   nested membership that follow it, how they ended, which object was found, and - for as long as it lasts - why the
   tabs are empty (no match, several candidates, a read that failed, the session of this window that ended). "Porównaj"
   is an action button: while a comparison runs it is its Cancel. What belongs to one part of the window is a note
   there: no other connection (under the connection box), a side whose connection was closed or changed (in its
   card), the same object on both sides (above the tabs).
+  "Compare…" of two selected objects (the pair of docs/dev/p4-compare.md 2) is the same window over this connection
+  alone: no connection or matching rule and no "Porównaj" (it compares at once, Refresh reads again), the value columns
+  are named after the two objects, and on "Member of" two buttons add the groups of one to the other through the "Copy
+  memberships" wizard - the only change this window can start.
 -->
 <Window x:Class="AdMng.App.Views.CompareObjectsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -87,6 +91,13 @@
       <Setter Property="Padding" Value="2,0" />
       <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
     </Style>
+
+    <!-- A value column of one side: the header is a connection or an object name (never an access key: it may hold "_"). -->
+    <DataTemplate x:Key="SideColumnHeader">
+      <TextBlock Text="{Binding Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding Mode=OneWay}" />
+    </DataTemplate>
 
     <!-- A value of the selected attribute row: read by its text, then its side and mark ("A: tylko A"). -->
     <Style x:Key="ValueRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
@@ -175,9 +186,13 @@
   </Window.InputBindings>
 
   <DockPanel>
-    <!-- Footer: Export and Close. The progress and the result of matching are said by the status line. -->
+    <!-- Footer: Copy, Export and Close. The progress and the result of matching are said by the status line. -->
     <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="CopyButton"
+                Command="{Binding CopyAllCommand}"
+                Content="{l:Tr Comparison.CopyAll}"
+                Style="{StaticResource Ad.DialogButton}" />
         <Button x:Name="ExportButton"
                 Command="{Binding ExportCsvCommand}"
                 Content="{l:Tr Comparison.ExportCsv}"
@@ -215,7 +230,9 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
-      <TextBlock Style="{StaticResource InlineLabel}" Text="{l:Tr Comparison.Connection}" />
+      <TextBlock Style="{StaticResource InlineLabel}"
+                 Text="{l:Tr Comparison.Connection}"
+                 Visibility="{Binding IsPair, Mode=OneTime, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
       <!-- The items are read and typed by their label (domain and account), never by the value-free ToString(). -->
       <ComboBox x:Name="TargetBox"
                 Grid.Column="1"
@@ -224,7 +241,8 @@
                 ItemTemplate="{StaticResource TargetTemplate}"
                 ItemsSource="{Binding Targets}"
                 SelectedItem="{Binding SelectedTarget}"
-                TextSearch.TextPath="Label">
+                TextSearch.TextPath="Label"
+                Visibility="{Binding IsPair, Mode=OneTime, Converter={StaticResource Ad.InverseBoolToVisibility}}">
         <ComboBox.ItemContainerStyle>
           <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
             <Setter Property="AutomationProperties.Name" Value="{Binding Label, Mode=OneWay}" />
@@ -234,13 +252,15 @@
       <TextBlock Grid.Column="2"
                  Margin="16,0,8,0"
                  Style="{StaticResource InlineLabel}"
-                 Text="{l:Tr Comparison.MatchBy}" />
+                 Text="{l:Tr Comparison.MatchBy}"
+                 Visibility="{Binding IsPair, Mode=OneTime, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
       <ComboBox x:Name="RuleBox"
                 Grid.Column="3"
                 AutomationProperties.Name="{l:Tr Comparison.MatchBy}"
                 DisplayMemberPath="Text"
                 ItemsSource="{Binding MatchRules}"
-                SelectedItem="{Binding SelectedRule}" />
+                SelectedItem="{Binding SelectedRule}"
+                Visibility="{Binding IsPair, Mode=OneTime, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
       <StackPanel Grid.Column="4" Orientation="Horizontal">
         <c:ActionButton x:Name="CompareButton"
                         CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
@@ -249,7 +269,8 @@
                         IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
                         IsDefault="True"
                         IsRunning="{Binding IsRunning, Mode=OneWay}"
-                        Style="{StaticResource BarActionButton}" />
+                        Style="{StaticResource BarActionButton}"
+                        Visibility="{Binding IsPair, Mode=OneTime, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
         <Button x:Name="RefreshButton"
                 Command="{Binding RefreshCommand}"
                 Content="{l:Tr Comparison.Refresh}"
@@ -417,7 +438,9 @@
                     </DataTemplate>
                   </GridViewColumn.CellTemplate>
                 </GridViewColumn>
-                <GridViewColumn Width="330" Header="{Binding Data.SideA.Label, Source={StaticResource CompareProxy}}">
+                <GridViewColumn Width="330"
+                                Header="{Binding Data.ColumnHeaderA, Source={StaticResource CompareProxy}}"
+                                HeaderTemplate="{StaticResource SideColumnHeader}">
                   <GridViewColumn.CellTemplate>
                     <DataTemplate DataType="{x:Type cmp:AttributeComparisonRowViewModel}">
                       <TextBlock x:Name="ValueA"
@@ -433,7 +456,9 @@
                     </DataTemplate>
                   </GridViewColumn.CellTemplate>
                 </GridViewColumn>
-                <GridViewColumn Width="330" Header="{Binding Data.SideB.Label, Source={StaticResource CompareProxy}}">
+                <GridViewColumn Width="330"
+                                Header="{Binding Data.ColumnHeaderB, Source={StaticResource CompareProxy}}"
+                                HeaderTemplate="{StaticResource SideColumnHeader}">
                   <GridViewColumn.CellTemplate>
                     <DataTemplate DataType="{x:Type cmp:AttributeComparisonRowViewModel}">
                       <TextBlock x:Name="ValueB"
@@ -495,6 +520,19 @@
                       Content="{l:Tr Comparison.ShowNested}"
                       IsChecked="{Binding ShowNested}"
                       Style="{StaticResource Toggle}" />
+            <!-- A pair of two accounts: the groups of one are added to the other in the "Copy memberships" wizard. -->
+            <StackPanel x:Name="MembershipCopyPanel"
+                        Orientation="Horizontal"
+                        Visibility="{Binding OffersMembershipCopy, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+              <Button x:Name="AddGroupsToBButton"
+                      Command="{Binding CopyMembershipsToBCommand}"
+                      Content="{l:Tr Comparison.AddGroupsAToB}"
+                      Style="{StaticResource BarButton}" />
+              <Button x:Name="AddGroupsToAButton"
+                      Command="{Binding CopyMembershipsToACommand}"
+                      Content="{l:Tr Comparison.AddGroupsBToA}"
+                      Style="{StaticResource BarButton}" />
+            </StackPanel>
           </WrapPanel>
           <TextBlock Margin="0,8,0,0"
                      DockPanel.Dock="Bottom"
@@ -521,10 +559,12 @@
                                 Header="{l:Tr Comparison.ColumnGroup}" />
                 <GridViewColumn Width="230"
                                 DisplayMemberBinding="{Binding KindTextA, Mode=OneTime}"
-                                Header="{Binding Data.SideA.Label, Source={StaticResource CompareProxy}}" />
+                                Header="{Binding Data.ColumnHeaderA, Source={StaticResource CompareProxy}}"
+                                HeaderTemplate="{StaticResource SideColumnHeader}" />
                 <GridViewColumn Width="230"
                                 DisplayMemberBinding="{Binding KindTextB, Mode=OneTime}"
-                                Header="{Binding Data.SideB.Label, Source={StaticResource CompareProxy}}" />
+                                Header="{Binding Data.ColumnHeaderB, Source={StaticResource CompareProxy}}"
+                                HeaderTemplate="{StaticResource SideColumnHeader}" />
                 <GridViewColumn Width="180"
                                 DisplayMemberBinding="{Binding StateText, Mode=OneTime}"
                                 Header="{l:Tr Comparison.ColumnState}" />
@@ -574,10 +614,12 @@
                                 Header="{l:Tr Comparison.ColumnMember}" />
                 <GridViewColumn Width="230"
                                 DisplayMemberBinding="{Binding KindTextA, Mode=OneTime}"
-                                Header="{Binding Data.SideA.Label, Source={StaticResource CompareProxy}}" />
+                                Header="{Binding Data.ColumnHeaderA, Source={StaticResource CompareProxy}}"
+                                HeaderTemplate="{StaticResource SideColumnHeader}" />
                 <GridViewColumn Width="230"
                                 DisplayMemberBinding="{Binding KindTextB, Mode=OneTime}"
-                                Header="{Binding Data.SideB.Label, Source={StaticResource CompareProxy}}" />
+                                Header="{Binding Data.ColumnHeaderB, Source={StaticResource CompareProxy}}"
+                                HeaderTemplate="{StaticResource SideColumnHeader}" />
                 <GridViewColumn Width="180"
                                 DisplayMemberBinding="{Binding StateText, Mode=OneTime}"
                                 Header="{l:Tr Comparison.ColumnState}" />

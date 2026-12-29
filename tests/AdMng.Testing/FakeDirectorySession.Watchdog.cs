@@ -10,7 +10,7 @@ using AdMng.Core.Schema;
 namespace AdMng.Testing;
 
 /// <summary>
-/// AdMng Watchdog emulation (watchdog specification 4.3), mirroring the Samba lab findings: RootDSE, explicitly seeded
+/// Watchdog emulation (watchdog specification 4.3), mirroring the Samba lab findings: RootDSE, explicitly seeded
 /// domain controllers with their own USN spaces and invocationIds (restore, USN rollback, failover/failback), naming
 /// context boundaries, per-attribute replication metadata (Windows-style msDS-ReplAttributeMetaData XML), Extended DN
 /// values, lockout expiry and the logon reset of lockoutTime, constructed password expiry and resultant PSO, and read

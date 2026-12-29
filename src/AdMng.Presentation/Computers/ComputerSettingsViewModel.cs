@@ -28,11 +28,29 @@ public sealed partial class ComputerSettingsViewModel : ObservableObject
 {
     private readonly DialogServices _services;
 
-    public ComputerSettingsViewModel(DialogServices services)
+    /// <param name="services">The window's services.</param>
+    /// <param name="source">The settings the tab shows (the settings window's draft); null: the stored settings.</param>
+    public ComputerSettingsViewModel(DialogServices services, AppSettings? source = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         Editions = [.. Enum.GetValues<EditionClass>().Select(e => new Option<EditionClass>(e, Localizer[EditionKey(e)]))];
-        var current = services.Settings.Current.Computers;
+        RemotePortText = string.Empty;
+        RestartMessage = string.Empty;
+        WorkstationContainers = string.Empty;
+        ServerContainers = string.Empty;
+        Load(source ?? services.Settings.Current);
+        NewEdition = Editions[0];
+        Overrides.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasOverrides));
+    }
+
+    /// <summary>
+    /// Sets the fields of the tab from <paramref name="source"/> in place (design note docs/dev/v5-settings.md D10): a reset or an
+    /// import of the settings window reloads the tab without replacing it. What is being typed into the new override stays.
+    /// </summary>
+    public void Load(AppSettings source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var current = source.Computers;
         RemoteTimeoutSeconds = current.RemoteTimeoutSeconds;
         RemoteUseHttps = current.RemoteUseHttps;
         RemotePortText = current.RemotePort?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
@@ -42,13 +60,14 @@ public sealed partial class ComputerSettingsViewModel : ObservableObject
         EndingSoonDays = current.Parameters.EndingSoonDays;
         WorkstationContainers = Containers(current, ComputerType.Workstation);
         ServerContainers = Containers(current, ComputerType.Server);
+        Overrides.Clear();
         foreach (var o in current.ReleaseOverrides.OrderBy(o => o.Build).ThenBy(o => o.Edition))
         {
             Overrides.Add(Row(o.Build, o.Edition, o.EndOfSupport));
         }
 
-        NewEdition = Editions[0];
-        Overrides.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasOverrides));
+        AddOverrideCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(OverrideError));
     }
 
     private ILocalizer Localizer => _services.Localizer;
@@ -134,15 +153,38 @@ public sealed partial class ComputerSettingsViewModel : ObservableObject
         : null;
 
     /// <summary>Localized error of the tab, or null.</summary>
-    public string? Error =>
-        Range(L.Computers.SettingsTimeout, RemoteTimeoutSeconds, RemoteOptions.MinTimeoutSeconds, RemoteOptions.MaxTimeoutSeconds)
-        ?? (ParsePort(RemotePortText, out _) ? null : Localizer.Format(L.Settings.OutOfRange, Localizer[L.Computers.SettingsPort], 1, 65535))
-        ?? Range(L.Computers.SettingsRestartDelay, RestartDelayMinutes, 0, ComputerSettings.MaxRestartDelayMinutes)
-        ?? ((RestartMessage ?? string.Empty).Length > ComputerSettings.MaxRestartMessageLength
-            ? Localizer.Format(L.RemoteActions.RestartMessageTooLong, ComputerSettings.MaxRestartMessageLength) : null)
-        ?? Range(L.Computers.SettingsEndingSoonDays, EndingSoonDays, 0, ComputerReportParameters.MaxDays)
-        ?? InvalidContainer(L.Computers.SettingsWorkstationContainers, WorkstationContainers)
-        ?? InvalidContainer(L.Computers.SettingsServerContainers, ServerContainers);
+    public string? Error => Invalid?.Message;
+
+    /// <summary>
+    /// The first value of the tab that is not valid - the card of the settings window that shows it (its catalog id, D11:
+    /// <em>Show</em> opens it) and the localized message - or null.
+    /// </summary>
+    internal (string CardId, string Message)? Invalid
+    {
+        get
+        {
+            var errors = new (string CardId, Func<string?> Message)[]
+            {
+                ("computers.remoteTimeout", () => Range(L.Computers.SettingsTimeout, RemoteTimeoutSeconds, RemoteOptions.MinTimeoutSeconds, RemoteOptions.MaxTimeoutSeconds)),
+                ("computers.remotePort", () => ParsePort(RemotePortText, out _) ? null : Localizer.Format(L.Settings.OutOfRange, Localizer[L.Computers.SettingsPort], 1, 65535)),
+                ("computers.restartDelay", () => Range(L.Computers.SettingsRestartDelay, RestartDelayMinutes, 0, ComputerSettings.MaxRestartDelayMinutes)),
+                ("computers.restartMessage", () => (RestartMessage ?? string.Empty).Length > ComputerSettings.MaxRestartMessageLength
+                    ? Localizer.Format(L.RemoteActions.RestartMessageTooLong, ComputerSettings.MaxRestartMessageLength) : null),
+                ("computers.endingSoonDays", () => Range(L.Computers.SettingsEndingSoonDays, EndingSoonDays, 0, ComputerReportParameters.MaxDays)),
+                ("computers.placementRules", () => InvalidContainer(L.Computers.SettingsWorkstationContainers, WorkstationContainers)),
+                ("computers.placementRules", () => InvalidContainer(L.Computers.SettingsServerContainers, ServerContainers)),
+            };
+            foreach (var (cardId, message) in errors)
+            {
+                if (message() is { } text)
+                {
+                    return (cardId, text);
+                }
+            }
+
+            return null;
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanAddOverride))]
     private void AddOverride()

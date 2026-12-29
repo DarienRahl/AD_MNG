@@ -57,6 +57,8 @@ public sealed class ServiceRegistrationTests
         Assert.Same(services.GetRequiredService<Core.Batch.Creation.IBulkCreatePlanner>(), services.GetRequiredService<BatchEngines>().BulkCreate);
         Assert.IsType<ValueAssignmentPlanner>(services.GetRequiredService<IValueAssignmentPlanner>());
         Assert.Same(services.GetRequiredService<IValueAssignmentPlanner>(), services.GetRequiredService<BatchEngines>().ValueAssignment);
+        Assert.IsType<SheetPlanner>(services.GetRequiredService<ISheetPlanner>());
+        Assert.Same(services.GetRequiredService<ISheetPlanner>(), services.GetRequiredService<BatchEngines>().Sheet);
         Assert.NotNull(services.GetRequiredService<PowerShellHistory>());
         Assert.IsType<RecordingChangePlanner>(services.GetRequiredService<IChangePlanner>());
         Assert.IsType<BatchExecutor>(services.GetRequiredService<IBatchExecutor>());
@@ -69,7 +71,15 @@ public sealed class ServiceRegistrationTests
         using var settings = factory.CreateSettings();
         using var recycleBin = factory.CreateRecycleBin();
         Assert.NotNull(services.GetRequiredService<RecycleBinViewModel>());
-        Assert.All<IWindowViewModel>([sheet, editor, reset, newUser, find, settings, recycleBin], vm => Assert.False(string.IsNullOrEmpty(vm.WindowTitle)));
+        using var groupSync = factory.CreateGroupSync("CN=GG_IT,OU=Grupy,OU=Firma,DC=contoso,DC=test");
+        Assert.Equal("CN=GG_IT,OU=Grupy,OU=Firma,DC=contoso,DC=test", groupSync.StartGroupDn);
+        using var delegateControl = factory.CreateDelegateControl("OU=IT,OU=Firma,DC=contoso,DC=test");
+        using var delegationReview = factory.CreateDelegationReview();
+        Assert.NotNull(services.GetRequiredService<Presentation.Delegation.DelegateControlViewModel>());
+        Assert.NotNull(services.GetRequiredService<Presentation.Delegation.DelegationReviewViewModel>());
+        Assert.All<IWindowViewModel>(
+            [sheet, editor, reset, newUser, find, settings, recycleBin, groupSync, delegateControl, delegationReview],
+            vm => Assert.False(string.IsNullOrEmpty(vm.WindowTitle)));
 
         // Watchdog tab: one service connection for the application; history launcher per window; a new document per call.
         Assert.Same(host.Provider.GetRequiredService<WatchdogConnectionService>(), services.GetRequiredService<WatchdogConnectionService>());

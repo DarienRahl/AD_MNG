@@ -13,18 +13,25 @@ namespace AdMng.Presentation.BatchEditing.Cards;
 /// paused. What Apply will do (<see cref="ApplyText"/>) and why it cannot (<see cref="Error"/>) are set by the walk, which
 /// knows the scanned cards.
 /// </summary>
+/// <remarks>
+/// The section <em>Find card owner</em> (docs/dev/phase3-card-lookup.md section 5, T8) holds <em>Also look in</em> – up to two
+/// attributes the lookup searches besides the card attribute (<see cref="LookupAttribute1"/>, <see cref="LookupAttribute2"/>
+/// from <see cref="LookupChoices"/>) – and <em>Show photos</em>. The attribute lists do not depend on the output any more: a
+/// Numeric String attribute is always listed, and choosing it sets the decimal output (T4).
+/// </remarks>
 public sealed partial class CardSettingsDraftViewModel : ObservableObject
 {
-    private readonly Func<bool, IReadOnlyList<CardAttributeChoice>> _choices;
+    // The names of Also look in as the draft holds them: the remembered ones until a picker changes ("" = None).
+    private readonly string[] _lookupNames = [string.Empty, string.Empty];
 
     internal CardSettingsDraftViewModel(
         ILocalizer localizer,
         CardAssignmentSettings settings,
         string attribute,
-        Func<bool, IReadOnlyList<CardAttributeChoice>> choices)
+        Func<CardAttributePurpose, IEnumerable<string>, IReadOnlyList<CardAttributeChoice>> choices)
     {
         ArgumentNullException.ThrowIfNull(localizer);
-        _choices = choices ?? throw new ArgumentNullException(nameof(choices));
+        ArgumentNullException.ThrowIfNull(choices);
         ArgumentNullException.ThrowIfNull(settings);
         AttributeName = attribute ?? throw new ArgumentNullException(nameof(attribute));
         var format = settings.Format ?? new CardFormatSettings();
@@ -42,18 +49,28 @@ public sealed partial class CardSettingsDraftViewModel : ObservableObject
         TypedEncoding = settings.TypedEncoding;
         TypedByteOrder = settings.TypedByteOrder;
         Sounds = settings.Sounds;
+        ShowPhotos = settings.ShowPhotos;
         InputOptions = [.. Enum.GetValues<CardInputEncoding>().Select(e => new Option<CardInputEncoding>(e, localizer[CardWalkText.InputKey(e)]))];
         OutputOptions = [.. Enum.GetValues<CardOutputEncoding>().Select(e => new Option<CardOutputEncoding>(e, localizer[CardWalkText.OutputKey(e)]))];
         ByteOrderOptions = [.. Enum.GetValues<CardByteOrder>().Select(e => new Option<CardByteOrder>(e, localizer[CardWalkText.ByteOrderKey(e)]))];
         SeparatorOptions = [.. Enum.GetValues<CardHexSeparator>().Select(e => new Option<CardHexSeparator>(e, localizer[CardWalkText.SeparatorKey(e)]))];
         PaddingOptions = [.. Enum.GetValues<CardDecimalPadding>().Select(e => new Option<CardDecimalPadding>(e, localizer[CardWalkText.PaddingKey(e)]))];
-        AttributeChoices = choices(OutputEncoding == CardOutputEncoding.Decimal);
+        AttributeChoices = choices(CardAttributePurpose.Assign, [attribute]);
         Attribute = AttributeChoices.FirstOrDefault(c => string.Equals(c.LdapName, attribute, StringComparison.OrdinalIgnoreCase));
+
+        // Also look in: None first, then what the lookup may search. A remembered name the list lacks (another domain's schema)
+        // is kept by its name until the operator picks another entry – the draft never drops it silently (T6).
+        var remembered = settings.LookupAttributes ?? [];
+        var none = CardAttributeChoices.None(localizer);
+        LookupChoices = [none, .. choices(CardAttributePurpose.Lookup, remembered)];
+        _lookupNames[0] = remembered.ElementAtOrDefault(0) ?? string.Empty;
+        _lookupNames[1] = remembered.ElementAtOrDefault(1) ?? string.Empty;
+        LookupAttribute1 = LookupChoiceOf(_lookupNames[0]);
+        LookupAttribute2 = LookupChoiceOf(_lookupNames[1]);
     }
 
-    /// <summary>The attributes a card can go to (NumericString ones only while the output is decimal).</summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<CardAttributeChoice> AttributeChoices { get; private set; }
+    /// <summary>The attributes a card can go to (T5, purpose <em>Assign</em>).</summary>
+    public IReadOnlyList<CardAttributeChoice> AttributeChoices { get; }
 
     /// <summary>The chosen attribute (null without a schema: the walk's attribute stays).</summary>
     [ObservableProperty]
@@ -103,6 +120,27 @@ public sealed partial class CardSettingsDraftViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool Sounds { get; set; }
+
+    /// <summary><em>Show photos</em> of <em>Find card owner</em> (T8).</summary>
+    [ObservableProperty]
+    public partial bool ShowPhotos { get; set; }
+
+    /// <summary>
+    /// <em>None</em>, then the attributes <em>Find card owner</em> may search besides the card attribute (T5, purpose
+    /// <em>Lookup</em>).
+    /// </summary>
+    public IReadOnlyList<CardAttributeChoice> LookupChoices { get; }
+
+    /// <summary>
+    /// The first <em>Also look in</em> attribute (<see cref="CardAttributeChoice.IsNone"/> for none; null while a remembered
+    /// name is not listed).
+    /// </summary>
+    [ObservableProperty]
+    public partial CardAttributeChoice? LookupAttribute1 { get; set; }
+
+    /// <summary>The second <em>Also look in</em> attribute.</summary>
+    [ObservableProperty]
+    public partial CardAttributeChoice? LookupAttribute2 { get; set; }
 
     public IReadOnlyList<Option<CardInputEncoding>> InputOptions { get; }
 
@@ -157,23 +195,49 @@ public sealed partial class CardSettingsDraftViewModel : ObservableObject
         return format;
     }
 
+    /// <summary>
+    /// The <em>Also look in</em> names of the draft, as the settings keep them (<see cref="CardAssignmentSettings.Normalize"/>
+    /// drops a repeat and the card attribute when they are saved).
+    /// </summary>
+    public IReadOnlyList<string> LookupAttributes() => [.. _lookupNames.Where(n => n.Length > 0)];
+
     partial void OnAttributeChanged(CardAttributeChoice? value)
     {
-        if (value is not null)
+        if (value is null)
         {
-            AttributeName = value.LdapName;
+            return;
+        }
+
+        AttributeName = value.LdapName;
+
+        // A Numeric String takes decimal values only (T4): choosing it sets the nearest format it takes.
+        if (CardFormatRules.Fit(value.Kind, Format().ToOutputFormat()) is { } fit && fit.Encoding != OutputEncoding)
+        {
+            OutputEncoding = fit.Encoding;
         }
     }
 
-    partial void OnOutputEncodingChanged(CardOutputEncoding value)
+    // A null selection is the list's (a remembered name it lacks), never the operator's: the name stays. None clears it.
+    partial void OnLookupAttribute1Changed(CardAttributeChoice? value)
     {
-        // NumericString attributes take decimal values only (D9): the list follows the output.
-        var name = AttributeName;
-        AttributeChoices = _choices(value == CardOutputEncoding.Decimal);
-        Attribute = AttributeChoices.FirstOrDefault(c => string.Equals(c.LdapName, name, StringComparison.OrdinalIgnoreCase))
-            ?? AttributeChoices.FirstOrDefault();
+        if (value is not null)
+        {
+            _lookupNames[0] = value.LdapName;
+        }
     }
 
+    partial void OnLookupAttribute2Changed(CardAttributeChoice? value)
+    {
+        if (value is not null)
+        {
+            _lookupNames[1] = value.LdapName;
+        }
+    }
+
+    private CardAttributeChoice? LookupChoiceOf(string name) =>
+        LookupChoices.FirstOrDefault(c => string.Equals(c.LdapName, name, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The choices only.</summary>
-    public override string ToString() => $"CardSettingsDraft {{ Attribute = {AttributeName}, Output = {OutputEncoding} }}";
+    public override string ToString() =>
+        $"CardSettingsDraft {{ Attribute = {AttributeName}, Output = {OutputEncoding}, LookupAttributes = {LookupAttributes().Count} }}";
 }

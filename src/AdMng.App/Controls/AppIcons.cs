@@ -11,7 +11,7 @@ using AdMng.Presentation.Icons;
 namespace AdMng.App.Controls;
 
 /// <summary>
-/// Resource keys of the AD Manager icon set (Themes/Icons.xaml): one <see cref="DrawingImage"/> of 48 x 48 units per icon,
+/// Resource keys of the Sternik AD icon set (Themes/Icons.xaml): one <see cref="DrawingImage"/> of 48 x 48 units per icon,
 /// drawn in fixed colours that read on the light and on the dark theme surface. Sources, palette and gallery:
 /// docs/assets/icons.
 /// </summary>
@@ -178,6 +178,9 @@ public static class AppIcons
     /// <summary>DHCP</summary>
     public const string Dhcp = "Icon.Dhcp";
 
+    /// <summary>Access cards (RFID): Find card owner and the card settings</summary>
+    public const string Card = "Icon.Card";
+
     // Statuses
     /// <summary>Healthy, passed, done</summary>
     public const string StatusOk = "Icon.StatusOk";
@@ -217,7 +220,7 @@ public static class AppIcons
     public static IReadOnlyList<string> All { get; } =
     [
         Unknown, User, UserDisabled, UserLocked, Computer, ComputerDisabled, Server, DomainController, Group, GroupDistribution, Contact, OrganizationalUnit, Container, Domain, Builtin, ForeignPrincipal, ServiceAccount, Printer, SharedFolder, Query, QuickFilter, Pinned, Folder, Watchdog, GroupPolicy, WmiFilter, Site, Certificate,
-        Home, Directory, Search, RecycleBin, BulkEdit, BulkCreate, AccountReview, Privileges, Messages, Correspondence, Computers, EventLogs, LockoutSource, CertificateAuthority, CertificateTemplate, SecurityReview, Readiness, Settings, Compare, Activity, Connection, Export, Powershell, Dns, Dhcp,
+        Home, Directory, Search, RecycleBin, BulkEdit, BulkCreate, AccountReview, Privileges, Messages, Correspondence, Computers, EventLogs, LockoutSource, CertificateAuthority, CertificateTemplate, SecurityReview, Readiness, Settings, Compare, Activity, Connection, Export, Powershell, Dns, Dhcp, Card,
         StatusOk, StatusWarning, StatusError, StatusInfo, StatusUnknown,
         OverlayDisabled, OverlayLocked, OverlayMail, OverlayService, OverlayAdd, OverlayReview,
     ];
@@ -253,6 +256,7 @@ public static class AppIcons
         ObjectIcon.WmiFilter => WmiFilter,
         ObjectIcon.Site => Site,
         ObjectIcon.Certificate => Certificate,
+        ObjectIcon.Card => Card,
         _ => Unknown,
     };
 

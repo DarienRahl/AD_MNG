@@ -130,8 +130,9 @@
                   CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
                   Status="{Binding Status.Current, Mode=OneWay}" />
 
-    <!-- Server side quick filters (chips) -->
-    <DockPanel Grid.Row="2"
+    <!-- Server side quick filters (chips); shown or hidden in every window by the setting of settings renewal N6. -->
+    <DockPanel x:Name="QuickFilterChipsRow"
+               Grid.Row="2"
                Margin="8,0,8,2"
                Style="{StaticResource ChipsRowStyle}">
       <TextBlock Margin="0,4,8,0"
@@ -235,11 +236,17 @@
               <MenuItem b:CommandMenu.Id="new.bulkCreate" />
             </MenuItem>
             <Separator />
+            <MenuItem b:CommandMenu.Id="object.copyUser" />
+            <MenuItem b:CommandMenu.Id="object.changeSurname" />
             <MenuItem b:CommandMenu.Id="object.addToGroup" />
+            <MenuItem b:CommandMenu.Id="object.copyMemberships" />
+            <!-- The members of the one group selected, made equal to a list or a query (changed in one plan). -->
+            <MenuItem b:CommandMenu.Id="object.syncMembers" />
             <MenuItem b:CommandMenu.Id="object.disable" />
             <MenuItem b:CommandMenu.Id="object.enable" />
             <MenuItem b:CommandMenu.Id="object.unlock" />
             <MenuItem b:CommandMenu.Id="events.lockout" />
+            <MenuItem b:CommandMenu.Id="events.history" />
             <MenuItem b:CommandMenu.Id="object.resetPassword" />
             <!-- Computers (K1). -->
             <MenuItem x:Name="ComputerContextMenuItem" Header="{l:Tr Computers.ComputerMenu}">
@@ -248,6 +255,7 @@
               <MenuItem b:CommandMenu.Id="computer.manage" />
               <MenuItem b:CommandMenu.Id="computer.eventViewer" />
               <MenuItem b:CommandMenu.Id="events.computer" />
+              <MenuItem b:CommandMenu.Id="events.computerLogons" />
               <MenuItem b:CommandMenu.Id="computer.ping" />
               <MenuItem b:CommandMenu.Id="gpo.model" />
               <Separator />
@@ -259,8 +267,18 @@
             <MenuItem b:CommandMenu.Id="object.move" />
             <MenuItem b:CommandMenu.Id="gpo.containerPolicies" />
             <MenuItem b:CommandMenu.Id="gpo.modelUser" />
+            <MenuItem b:CommandMenu.Id="object.sheetEditor" />
             <MenuItem b:CommandMenu.Id="object.batchEdit" />
             <MenuItem b:CommandMenu.Id="object.assignCards" />
+            <MenuItem b:CommandMenu.Id="object.issueCertificates" />
+            <MenuItem b:CommandMenu.Id="object.permissionOptions" />
+            <!-- Addresses of users, groups and contacts (the selection, an OU or the members of a group), changed in one plan. -->
+            <MenuItem b:CommandMenu.Id="object.mailAddresses" />
+            <MenuItem b:CommandMenu.Id="object.memberMailAddresses" />
+            <!-- The logon name suffix of many accounts (the selection, an OU or the members of a group), changed in one plan. -->
+            <MenuItem b:CommandMenu.Id="object.changeUpnSuffix" />
+            <MenuItem b:CommandMenu.Id="object.changeMemberUpnSuffix" />
+            <MenuItem b:CommandMenu.Id="object.addToBasket" />
             <Separator />
             <MenuItem b:CommandMenu.Id="object.copyRows" />
             <MenuItem b:CommandMenu.Id="object.copyRowsWithHeaders" />
@@ -276,7 +294,13 @@
               <MenuItem b:CommandMenu.Id="copyAs.guid" />
               <MenuItem b:CommandMenu.Id="copyAs.sid" />
             </MenuItem>
+            <!-- Values from many objects (the selection, or the members of a group), ready to paste or save. -->
+            <MenuItem b:CommandMenu.Id="object.extractValues" />
+            <MenuItem b:CommandMenu.Id="object.extractMemberValues" />
+            <MenuItem b:CommandMenu.Id="object.containerCounts" />
+            <MenuItem b:CommandMenu.Id="object.membershipReport" />
             <MenuItem b:CommandMenu.Id="object.watchdogHistory" />
+            <MenuItem b:CommandMenu.Id="object.compareTwo" />
             <MenuItem b:CommandMenu.Id="object.compareWithConnection" />
             <MenuItem b:CommandMenu.Id="view.pin" />
             <Separator />

@@ -4,8 +4,8 @@ using MimeKit;
 namespace AdMng.Mail;
 
 /// <summary>
-/// The MIME body of a message to a user (U1c, design note section 8) – the one builder used by AD Manager's direct SMTP
-/// transport (<see cref="UserMimeMessageBuilder"/>) and the AdMng Watchdog (<c>MimeMessageFactory.CreateUserMessage</c>):
+/// The MIME body of a message to a user (U1c, design note section 8) – the one builder used by Sternik AD's direct SMTP
+/// transport (<see cref="UserMimeMessageBuilder"/>) and the Sternik Watchdog (<c>MimeMessageFactory.CreateUserMessage</c>):
 /// without images <c>multipart/alternative</c> (text/plain + text/html, UTF-8) as in U1; with images
 /// <c>multipart/alternative</c> of the text and a <c>multipart/related</c> of the HTML and its inline images – each with its
 /// <c>Content-ID</c>, <c>Content-Disposition: inline</c> with the file name and base64, no other headers – in order of first

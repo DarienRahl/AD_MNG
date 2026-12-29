@@ -69,10 +69,15 @@ internal sealed class ReadHarness : IAsyncDisposable
     }
 
     /// <summary>A harness over a directory the test built itself (a schema of its own, extra objects); <paramref name="culture"/> is the window's language.</summary>
-    public static async Task<ReadHarness> CreateAsync(FakeDirectoryBuilder builder, SampleCompany company, IAdmWindowServices? services = null, System.Globalization.CultureInfo? culture = null)
+    public static async Task<ReadHarness> CreateAsync(
+        FakeDirectoryBuilder builder,
+        SampleCompany company,
+        IAdmWindowServices? services = null,
+        System.Globalization.CultureInfo? culture = null,
+        IPowerShellPlanHost? planHost = null)
     {
         var context = new FakeWindowContext(builder.Session, services);
-        var session = await TestSessions.CreateAsync(context, culture: culture);
+        var session = await TestSessions.CreateAsync(context, culture: culture, planHost: planHost);
         return new ReadHarness(builder, company, context, session);
     }
 

@@ -198,7 +198,7 @@ public sealed class CardAssignmentEntryTests
     [InlineData("Properties – Jan Kowalski", CardStrayOutcome.Restored, "A card was read into “Properties – Jan Kowalski” and was not used. The field was restored")]
     [InlineData("Find", CardStrayOutcome.NotRestored, "A card was read into “Find” and was not used. Check that window")]
     [InlineData("Reset password", CardStrayOutcome.PasswordField, "A card was read into “Reset password” and was not used. Check that window – a password field is never read, so it was not restored")]
-    [InlineData("AD Manager", CardStrayOutcome.ListSelection, "A card was read into “AD Manager” and was not used. Check that window – the selection of a list is not restored")]
+    [InlineData("Sternik AD", CardStrayOutcome.ListSelection, "A card was read into “Sternik AD” and was not used. Check that window – the selection of a list is not restored")]
     public async Task AStrayScan_GivesTheNoteAndTheTone_AndChangesNoRow(string? window, CardStrayOutcome outcome, string expected)
     {
         using var w = await CardWalkHarness.CreateAsync();

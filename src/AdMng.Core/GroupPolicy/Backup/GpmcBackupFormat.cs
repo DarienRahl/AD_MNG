@@ -10,13 +10,13 @@ namespace AdMng.Core.GroupPolicy.Backup;
 
 /// <summary>
 /// The GPMC backup layout (design note docs/dev/k-computers-and-gpo.md 5.5), so that operators' existing GPMC backups,
-/// Microsoft's security baselines and AD Manager's backups are interchangeable:
+/// Microsoft's security baselines and Sternik AD's backups are interchangeable:
 /// <code>
 /// &lt;folder&gt;\manifest.xml                  one BackupInst per backup in the folder (merged, not replaced; hidden)
 /// &lt;folder&gt;\{BackupId}\Backup.xml         GroupPolicyBackupScheme: core settings, security groups, extensions with their files
 /// &lt;folder&gt;\{BackupId}\bkupInfo.xml       the BackupInst of this backup
 /// &lt;folder&gt;\{BackupId}\DomainSysvol\GPO\… Machine\…, User\…, root files except GPT.INI - byte for byte
-/// &lt;folder&gt;\{BackupId}\admng.json         AD Manager's sidecar: version, SHA-256 of every file, links, WMI filter, flags
+/// &lt;folder&gt;\{BackupId}\admng.json         Sternik AD's sidecar: version, SHA-256 of every file, links, WMI filter, flags
 /// </code>
 /// <c>gpreport.xml</c> is not written. Reading treats the folder as untrusted input: XML without DTDs or resolvers, every
 /// path normalized and confined to <c>DomainSysvol\GPO</c>, the in-memory limits of <see cref="GpoTransaction"/>, the

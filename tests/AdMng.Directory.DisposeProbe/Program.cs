@@ -11,7 +11,7 @@ using Sdsp = System.DirectoryServices.Protocols;
 // the connection's SafeHandle. When the connection was disposed meanwhile, that call throws (ObjectDisposedException, or
 // NullReferenceException once Dispose has nulled the handle) and the method's finally frees the same name again: glibc
 // aborts the process (SIGABRT, exit code 134), or the heap is corrupted and the process dies later (SIGSEGV, 139) or hangs
-// in malloc (dotnet/runtime#35189, open). AD Manager must therefore never dispose a connection while a request runs on it.
+// in malloc (dotnet/runtime#35189, open). Sternik AD must therefore never dispose a connection while a request runs on it.
 //
 // The probe closes connections while the thread that runs SendRequest builds the entries of a large search response. That
 // moment is found without sleeps: ldap_result (native) allocates no managed memory while it waits for the answer, the entry

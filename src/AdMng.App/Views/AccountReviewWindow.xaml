@@ -6,9 +6,10 @@
   tiles and source filters, the findings of the selected account with their path. Every action goes through the change plan
   or the batch editor; the results exist only in memory.
   Feedback (track V, stage V2b): one status line at the top (PageStatus) says the running check (of either tab, with the
-  accounts read so far), else what the tab shown says - its summary and how its last check ended, the read of the exact
-  last logon - and that the session of the window ended. "Sprawdź" is an action button: while a check runs it is its
-  Cancel. What a grant source could not read is a note above the list of the "Uprawnienia" tab.
+  accounts read so far), else what the tab shown says - its summary and how its last check ended, a read from the domain
+  controllers (exact last logon, bad password attempts) - and that the session of the window ended. "Sprawdź" is an
+  action button: while a check runs it is its Cancel. What a grant source could not read is a note above the list of the
+  "Uprawnienia" tab.
 -->
 <Window x:Class="AdMng.App.Views.AccountReviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -492,6 +493,15 @@
                       Content="{l:Tr EvtLog.LockoutCommand}"
                       Style="{StaticResource ActionButton}"
                       Visibility="{Binding ShowLockoutSource, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <!-- Reads badPwdCount and badPasswordTime on every domain controller; while it reads it is that read's Cancel. -->
+              <c:ActionButton x:Name="BadPasswordsButton"
+                              CancelCommand="{Binding AccountsStatus.CancelCommand, Mode=OneWay}"
+                              Command="{Binding ReadBadPasswordsCommand}"
+                              Content="{l:Tr AccountReview.ReadBadPasswords}"
+                              IsCancelling="{Binding AccountsStatus.IsCancelling, Mode=OneWay}"
+                              IsRunning="{Binding ReadBadPasswordsCommand.IsRunning, Mode=OneWay}"
+                              Style="{StaticResource ListActionButton}"
+                              Visibility="{Binding ShowBadPasswords, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
               <Button x:Name="RequirePasswordChangeButton"
                       Command="{Binding RequirePasswordChangeCommand}"
                       Content="{l:Tr AccountReview.RequirePasswordChange}"
@@ -513,9 +523,15 @@
                               Command="{Binding ReadExactLastLogonCommand}"
                               Content="{l:Tr AccountReview.ExactLastLogon}"
                               IsCancelling="{Binding AccountsStatus.IsCancelling, Mode=OneWay}"
-                              IsRunning="{Binding AccountsStatus.IsWorking, Mode=OneWay}"
+                              IsRunning="{Binding ReadExactLastLogonCommand.IsRunning, Mode=OneWay}"
                               Style="{StaticResource ListActionButton}"
                               Visibility="{Binding ShowExactLastLogon, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <!-- Hands the accounts to the inactive accounts wizard, which reads them again and judges them itself. -->
+              <Button x:Name="InactiveWizardButton"
+                      Command="{Binding HandToInactiveWizardCommand}"
+                      Content="{l:Tr AccountReview.HandToInactiveWizard}"
+                      Style="{StaticResource ActionButton}"
+                      Visibility="{Binding ShowHandToInactiveWizard, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
               <Button x:Name="ClearFlagButton"
                       Command="{Binding ClearFlagCommand}"
                       Content="{l:Tr AccountReview.ClearFlag}"

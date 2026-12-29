@@ -19,10 +19,32 @@ public static class PowerShellHistoryPolicy
     private static readonly string[] SecretNames = ["pw", "pin", "key"];
 
     /// <summary>
-    /// Abbreviations: a name of two letters or more that begins one of these (<c>-Pa</c>, <c>-Pas</c>, <c>-Pass</c>) is a secret's name -
-    /// PowerShell binds every unambiguous prefix of a parameter's name to it.
+    /// Abbreviations: a name of at least so many letters that begins the word (<c>-Pa</c>, <c>-Pas</c>, <c>-Pass</c>, <c>-AccountP</c>,
+    /// <c>-NewP</c>) is a secret's name - PowerShell binds every unambiguous prefix of a parameter's name to it. It counts anywhere,
+    /// a key of a splatted hashtable too.
     /// </summary>
-    private static readonly string[] AbbreviatedWords = ["password", "passphrase"];
+    private static readonly (string Word, int Length)[] AbbreviatedWords =
+        [("password", 2), ("passphrase", 2), ("accountpassword", 8), ("newpassword", 4), ("oldpassword", 4)];
+
+    /// <summary>
+    /// The password parameters of the window's commands and of the RSAT commands they follow. A unique prefix of a parameter may
+    /// be a single letter (<c>-A</c> of <c>New-AdmUser</c>, <c>-N</c> of <c>Set-AdmAccountPassword</c>), so for these commands
+    /// every prefix counts (those of the alias <c>Password</c> too).
+    /// </summary>
+    private static readonly Dictionary<string, string[]> PasswordParameters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["New-AdmUser"] = ["AccountPassword", "Password"],
+        ["Set-AdmAccountPassword"] = ["NewPassword", "Password"],
+        ["New-ADUser"] = ["AccountPassword"],
+        ["Set-ADAccountPassword"] = ["NewPassword", "OldPassword"],
+    };
+
+    /// <summary>
+    /// The switches of <c>New-AdmUser</c> and <c>Set-AdmAccountPassword</c> and the aliases of the common ones: what follows one is
+    /// a positional argument, not its value.
+    /// </summary>
+    private static readonly string[] PasswordCommandSwitches =
+        ["GeneratePassword", "Reset", "WhatIf", "Confirm", "Verbose", "Debug", "wi", "cf", "vb", "db"];
 
     /// <summary>Short switch names of console programs that take a password (<c>/p:</c> of ldp, <c>/pd:</c> of netdom, <c>/rp</c> of schtasks, <c>-p</c> of psexec).</summary>
     private static readonly string[] NativeSecretSwitches = ["p", "pd", "po", "pw", "rp", "pass"];
@@ -43,9 +65,13 @@ public static class PowerShellHistoryPolicy
     /// index whose name is a secret's name (of an interpolated key, property or index such as <c>"Pass$x"</c> its literal parts count)
     /// (<c>Password</c>, <c>Passphrase</c>, <c>Pwd</c>, <c>Secret</c>, <c>Token</c>, <c>ApiKey</c>, <c>PrivateKey</c> anywhere in
     /// the name; <c>Pw</c>, <c>Pin</c>, <c>Key</c> as the whole name; <c>-Pa</c>, <c>-Pas</c>, <c>-Pass</c> and the other
-    /// abbreviations of <c>Password</c>/<c>Passphrase</c>); a literal written positionally to <c>ConvertTo-SecureString</c> (or as
-    /// its <c>-String</c>) or to a command whose noun is a secret's name (<c>Reset-AdmPassword user 'x'</c>), unless its verb only
-    /// names one (<c>Get</c>, <c>Find</c>, <c>Search</c>, <c>Show</c>). A literal is also a value computed from literals only: in
+    /// abbreviations of <c>Password</c>/<c>Passphrase</c>, <c>-AccountP</c>, <c>-NewP</c>, <c>-OldP</c> and longer; for
+    /// <c>New-AdmUser</c> and <c>Set-AdmAccountPassword</c> every prefix of the password parameter, <c>-A</c> and <c>-N</c> too);
+    /// a literal written positionally to <c>ConvertTo-SecureString</c> (or as its <c>-String</c>), to a command whose noun is a
+    /// secret's name (<c>Reset-AdmPassword user 'x'</c>), unless its verb only names one (<c>Get</c>, <c>Find</c>, <c>Search</c>,
+    /// <c>Show</c>), or to <c>New-AdmUser</c> and <c>Set-AdmAccountPassword</c> after the name. Not secrets: a number given to
+    /// <c>-PasswordLength</c>, the name of <c>New-AdmUser</c> and the one positional identity of <c>Set-AdmAccountPassword</c> when
+    /// the password is given by its parameter and <c>-Identity</c> is not. A literal is also a value computed from literals only: in
     /// parentheses or a subexpression (<c>('x')</c>, <c>$('x')</c>), joined or cast (<c>'a' + 'b'</c>, <c>-join ('a', 'b')</c>,
     /// <c>[string]'x'</c>), or the value of a chained assignment (<c>$password = $x = 'x'</c>). A literal cast to SecureString
     /// (<c>[securestring]'x'</c>) or assigned to a variable typed so (<c>[securestring]$x = 'x'</c>) is a secret whatever the name. A
@@ -155,7 +181,14 @@ public static class PowerShellHistoryPolicy
     private static bool IsSecretName(string name) =>
         SecretWords.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase))
         || SecretNames.Contains(name, StringComparer.OrdinalIgnoreCase)
-        || (name.Length >= 2 && AbbreviatedWords.Any(word => word.StartsWith(name, StringComparison.OrdinalIgnoreCase)));
+        || AbbreviatedWords.Any(word => name.Length >= word.Length && Begins(word.Word, name));
+
+    /// <summary>Whether <paramref name="parameterName"/> (or a secret's name) is a password parameter of <paramref name="command"/>.</summary>
+    private static bool IsPasswordParameter(string? command, string parameterName) =>
+        command is not null && PasswordParameters.TryGetValue(command, out var names) && names.Any(name => Begins(name, parameterName));
+
+    private static bool Begins(string name, string prefix) =>
+        prefix.Length > 0 && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The name of a switch of a console program that takes a secret: a secret's name, or one of the short ones (<c>/p</c>, <c>/pd</c>, <c>/rp</c>).</summary>
     private static bool IsNativeSecretSwitch(string name) =>
@@ -317,6 +350,8 @@ public static class PowerShellHistoryPolicy
             var name = command.GetCommandName() is { } qualified ? qualified[(qualified.LastIndexOf('\\') + 1)..] : null;
             var isSecureStringConversion = string.Equals(name, "ConvertTo-SecureString", StringComparison.OrdinalIgnoreCase);
             var takesSecretPositionally = isSecureStringConversion || IsNamedAfterSecret(name);
+            var positionals = Positionals(name, elements);
+            var named = NameOfPasswordCommand(name, command, positionals);
             var plainText = false;
             for (var i = 1; i < elements.Count; i++)
             {
@@ -336,14 +371,19 @@ public static class PowerShellHistoryPolicy
 
                     var argument = parameter.Argument ?? (i + 1 < elements.Count && elements[i + 1] is not CommandParameterAst ? elements[i + 1] : null);
                     if (argument is not null
+                        && !ReferenceEquals(argument, named)
+                        && !IsPasswordLength(parameter.ParameterName, argument)
                         && (IsSecretName(parameter.ParameterName)
+                            || IsPasswordParameter(name, parameter.ParameterName)
                             || (isSecureStringConversion && "String".StartsWith(parameter.ParameterName, StringComparison.OrdinalIgnoreCase))
                             || (TakesDashPassword(name) && NativeSecretSwitches.Contains(parameter.ParameterName, StringComparer.OrdinalIgnoreCase))))
                     {
                         SecretIfLiteral(argument);
                     }
                 }
-                else if (takesSecretPositionally && !IsArgumentOfParameter(elements, i))
+                else if (positionals is null
+                    ? takesSecretPositionally && !IsArgumentOfParameter(elements, i)
+                    : positionals.Contains(element) && !ReferenceEquals(element, named))
                 {
                     SecretIfLiteral(element);
                 }
@@ -365,6 +405,72 @@ public static class PowerShellHistoryPolicy
                 ConsoleProgram(ProgramName(name), elements);
             }
         }
+
+        /// <summary>
+        /// The positional arguments of <c>New-AdmUser</c> and <c>Set-AdmAccountPassword</c> (a splatted variable is none), or null
+        /// for every other command. A parameter that is no switch takes the element after it; a switch does not.
+        /// </summary>
+        private static List<CommandElementAst>? Positionals(string? command, IReadOnlyList<CommandElementAst> elements)
+        {
+            if (!IsNewUser(command) && !IsPasswordReset(command))
+            {
+                return null;
+            }
+
+            var positional = new List<CommandElementAst>();
+            for (var i = 1; i < elements.Count; i++)
+            {
+                if (elements[i] is CommandParameterAst parameter)
+                {
+                    var isSwitch = PasswordCommandSwitches.Any(name => Begins(name, parameter.ParameterName));
+                    if (!isSwitch && parameter.Argument is null && i + 1 < elements.Count && elements[i + 1] is not CommandParameterAst)
+                    {
+                        i++;
+                    }
+                }
+                else if (elements[i] is not VariableExpressionAst { Splatted: true })
+                {
+                    positional.Add(elements[i]);
+                }
+            }
+
+            return positional;
+        }
+
+        /// <summary>
+        /// The one positional argument of these commands that is a name and no secret, or null. <c>New-AdmUser</c>: the first one,
+        /// unless <c>-Name</c> is given. <c>Set-AdmAccountPassword</c>: the only one, when the password is given by its parameter
+        /// (<c>-NewPassword</c> or <c>-GeneratePassword</c>) and neither <c>-Identity</c> nor the pipeline gives the identity. The
+        /// commands refuse every other positional argument, and what is typed there by mistake is a password.
+        /// </summary>
+        private static CommandElementAst? NameOfPasswordCommand(string? name, CommandAst command, List<CommandElementAst>? positionals)
+        {
+            if (positionals is null)
+            {
+                return null;
+            }
+
+            var parameters = command.CommandElements.OfType<CommandParameterAst>().Select(p => p.ParameterName).ToList();
+            if (IsNewUser(name))
+            {
+                return parameters.Any(p => Begins("Name", p)) ? null : positionals.FirstOrDefault();
+            }
+
+            var hasPassword = parameters.Any(p => IsPasswordParameter(name, p) || Begins("GeneratePassword", p));
+            var hasIdentity = parameters.Any(p => Begins("Identity", p) || Begins("DistinguishedName", p))
+                || (command.Parent is PipelineAst pipeline && !ReferenceEquals(pipeline.PipelineElements[0], command));
+            return hasPassword && !hasIdentity && positionals is [var only] ? only : null;
+        }
+
+        private static bool IsNewUser(string? command) => string.Equals(command, "New-AdmUser", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsPasswordReset(string? command) =>
+            string.Equals(command, "Set-AdmAccountPassword", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary><c>-PasswordLength 24</c>: a number is the length of a generated password, not a password.</summary>
+        private static bool IsPasswordLength(string parameterName, Ast argument) =>
+            string.Equals(parameterName, "PasswordLength", StringComparison.OrdinalIgnoreCase)
+            && argument is ConstantExpressionAst { Value: int };
 
         private void PlainTextLiterals(CommandAst command)
         {

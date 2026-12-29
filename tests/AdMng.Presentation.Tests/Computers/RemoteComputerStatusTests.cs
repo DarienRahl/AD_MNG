@@ -391,7 +391,7 @@ public sealed class RemoteComputerStatusTests
 
         var state = window.Status.Current;
         Assert.Equal((PageStatusKind.Error, window.Error), (state.Kind, state.Message));
-        Assert.Equal("This action is available only in AD Manager on Windows.", state.Message);
+        Assert.Equal("This action is available only in Sternik AD on Windows.", state.Message);
         Assert.Equal("Computers.ToolsNotAvailable", state.Log.ToString());
         Assert.False(state.CanClose);
         Assert.False(window.RefreshStatusCommand.CanExecute(null));

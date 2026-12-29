@@ -12,10 +12,10 @@ namespace AdMng.PowerShell.Guards;
 /// (<see cref="Refusals"/>), and keeps the aliases that point at what is left. Everything else - jobs, runspaces, remote sessions,
 /// processes, modules, file writers, Invoke-Expression, events, the debugger, help updates, the execution policy - is not in the
 /// session at all. The session lists no script file (<see cref="ScriptFileGuard"/> has the other layers) and has no <c>function:</c>
-/// drive (a string assigned there would become code past <see cref="InputGuard"/>). AD Manager's own commands are added by the session
+/// drive (a string assigned there would become code past <see cref="InputGuard"/>). Sternik AD's own commands are added by the session
 /// from <c>AdmCommands</c>.
 /// A test (SessionCommandsTests) lists a new session's commands and compares them with this list exactly. In ConstrainedLanguage this
-/// keeps a script to the window's commands; in the trusted mode (FullLanguage) .NET code can do anything the process can, the
+/// keeps a script to the window's commands (and <see cref="ConstrainedTypeGuard"/> to the types that cannot write to AD); in the trusted mode (FullLanguage) .NET code can do anything the process can, the
 /// list only means that no command of the window starts a job, a runspace or a module.
 /// </summary>
 public static class CommandGuards
@@ -87,25 +87,25 @@ public static class CommandGuards
     [
         (
             "Start-Job",
-            "Background jobs are not available in the AD Manager PowerShell window: a job would keep running after its command ends. Run the command in the window."),
+            "Background jobs are not available in the Sternik AD PowerShell window: a job would keep running after its command ends. Run the command in the window."),
         (
             "Import-Module",
-            "Import-Module is limited to a list of modules in the AD Manager PowerShell window, and no module is on that list yet."),
+            "Import-Module is limited to a list of modules in the Sternik AD PowerShell window, and no module is on that list yet."),
         (
             "Invoke-Command",
-            "Invoke-Command is not available in the AD Manager PowerShell window: it has no remote sessions and no background jobs. Run the script block in the window: & { ... }."),
+            "Invoke-Command is not available in the Sternik AD PowerShell window: it has no remote sessions and no background jobs. Run the script block in the window: & { ... }."),
         (
             "Invoke-Expression",
-            "Invoke-Expression is not available in the AD Manager PowerShell window: type the command itself."),
+            "Invoke-Expression is not available in the Sternik AD PowerShell window: type the command itself."),
         (
             "Get-Credential",
-            "Get-Credential is not available in the AD Manager PowerShell window: its commands use the credentials of the connection."),
+            "Get-Credential is not available in the Sternik AD PowerShell window: its commands use the credentials of the connection."),
         (
             "Start-Process",
-            "Start-Process is not available in the AD Manager PowerShell window."),
+            "Start-Process is not available in the Sternik AD PowerShell window."),
         (
             "Out-GridView",
-            "Out-GridView is not available in the AD Manager PowerShell window: use Out-AdmGrid, which shows the objects in the program's grid."),
+            "Out-GridView is not available in the Sternik AD PowerShell window: use Out-AdmGrid, which shows the objects in the program's grid."),
         ("Export-Csv", FileWriterMessage("Export-Csv")),
         ("Export-Clixml", FileWriterMessage("Export-Clixml")),
         ("Out-File", FileWriterMessage("Out-File")),
@@ -118,7 +118,7 @@ public static class CommandGuards
 
     /// <summary>The message of the file writers that are not in the window.</summary>
     internal static string FileWriterMessage(string name) =>
-        name + " is not available in the AD Manager PowerShell window: it writes a file only through Export-AdmList (a list, formulas protected) or Start-Transcript -Path (a record of the session).";
+        name + " is not available in the Sternik AD PowerShell window: it writes a file only through Export-AdmList (a list, formulas protected) or Start-Transcript -Path (a record of the session).";
 
     /// <summary>
     /// Reduces the engine's default session state (<c>InitialSessionState.CreateDefault()</c>: it brings the formatting and type data,

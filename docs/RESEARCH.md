@@ -13,6 +13,8 @@ wymaganie to edycja zbiorcza.
 | Powiązane dokumenty | [`ARCHITECTURE.md`](ARCHITECTURE.md), decyzje architektoniczne w [`adr/`](adr/) |
 | Decyzje klienta | technologia WPF/.NET 10; interfejs PL + EN; priorytet: Kosz AD oraz atrybuty Exchange/poczty; konfigurowalne widoki dla podziałów OU |
 
+Napisany przed nadaniem nazwy Sternik AD; AD_MNG to tu program.
+
 **Konwencje.** Nazwy atrybutów, klas, kontrolek, OID-y, nazwy API i elementów interfejsu ADUC zostawiamy w oryginale
 (angielskim). Dopisek **(do weryfikacji w laboratorium)** oznacza fakt, którego badacze nie potwierdzili w źródle
 pierwotnym: był podany z pamięci, pochodził z fragmentu wyników wyszukiwarki albo źródła były ze sobą sprzeczne.

@@ -16,11 +16,14 @@ public sealed record DaclEditResult(byte[] Descriptor, AclChange Applied)
 /// Applies an <see cref="AclChange"/> to the DACL of a binary self-relative descriptor (K1 design note 3.1):
 /// <list type="bullet">
 /// <item>an added ACE that is already present – an explicit ACE with the same qualifier, flags, trustee and object types
-/// whose mask covers the added mask – is a no-op; a removed ACE that is absent is a no-op;</item>
+/// whose mask covers the added mask, or, for a change that <see cref="AclChange.AddsExactEntries">adds exact
+/// entries</see>, the very same mask – is a no-op; a removed ACE that is absent is a no-op;</item>
 /// <item>a removed ACE removes every explicit ACE equal to it (<see cref="AceSpec.SameAce"/>);</item>
 /// <item>inherited ACEs are never touched, and ACEs of other types (callback, unknown) are kept byte for byte;</item>
 /// <item>the result is in canonical order: explicit deny ACEs, explicit allow ACEs (each group in its original order, new
-/// ACEs at its end), then the inherited ACEs unchanged;</item>
+/// ACEs at its end), then the inherited ACEs unchanged – unless the change <see cref="AclChange.KeepsOrder">keeps the
+/// order</see>: then the existing ACEs stay where they are, a new deny ACE goes after the leading explicit deny ACEs and a
+/// new allow ACE before the first inherited ACE;</item>
 /// <item>the result holds only the DACL: control <c>SE_DACL_PRESENT | SE_SELF_RELATIVE</c> plus the DACL protection and
 /// auto-inheritance bits as read, no owner, group or SACL.</item>
 /// </list>
@@ -60,23 +63,36 @@ public static class DaclEditor
         var added = new List<AceSpec>();
         foreach (var spec in change.Added)
         {
-            if (entries.Any(e => e.Spec is { } existing && Covers(existing, spec)))
+            if (entries.Any(e => e.Spec is { } existing
+                && (change.AddsExactEntries ? existing.SameAce(spec) : Covers(existing, spec))))
             {
                 continue;
             }
 
-            entries.Add(new RawAce(SecurityDescriptorWriter.EncodeAce(spec), spec.AceType, spec.Flags, spec));
+            var entry = new RawAce(SecurityDescriptorWriter.EncodeAce(spec), spec.AceType, spec.Flags, spec);
+            if (change.KeepsOrder)
+            {
+                entries.Insert(InsertionPoint(entries, entry), entry);
+            }
+            else
+            {
+                entries.Add(entry);
+            }
+
             added.Add(spec);
         }
 
-        var ordered = entries.Where(e => !e.IsInherited && e.IsDeny)
-            .Concat(entries.Where(e => !e.IsInherited && !e.IsDeny))
-            .Concat(entries.Where(e => e.IsInherited))
+        var ordered = (change.KeepsOrder
+                ? entries
+                : entries.Where(e => !e.IsInherited && e.IsDeny)
+                    .Concat(entries.Where(e => !e.IsInherited && !e.IsDeny))
+                    .Concat(entries.Where(e => e.IsInherited)))
             .Select(e => (ReadOnlyMemory<byte>)e.Bytes)
             .ToList();
         var control = (ushort)(dacl.Control & KeptControlBits);
         var result = SecurityDescriptorWriter.Build(control, null, null, ordered, dacl.Revision);
-        return new DaclEditResult(result, new AclChange(added, removed));
+        var applied = new AclChange(added, removed) { KeepsOrder = change.KeepsOrder, AddsExactEntries = change.AddsExactEntries };
+        return new DaclEditResult(result, applied);
     }
 
     /// <summary>
@@ -101,6 +117,18 @@ public static class DaclEditor
     public static bool IsProtected(ReadOnlySpan<byte> descriptor) =>
         descriptor.Length >= HeaderLength && descriptor[0] == 1
         && (BinaryPrimitives.ReadUInt16LittleEndian(descriptor[2..]) & SecurityDescriptorWriter.DaclProtected) != 0;
+
+    /// <summary>
+    /// Where a new ACE goes when the order is kept: a deny ACE after the leading explicit deny ACEs, an allow ACE before the
+    /// first inherited ACE.
+    /// </summary>
+    private static int InsertionPoint(List<RawAce> entries, RawAce added)
+    {
+        var index = added.IsDeny
+            ? entries.FindIndex(e => e.IsInherited || !e.IsDeny)
+            : entries.FindIndex(e => e.IsInherited);
+        return index < 0 ? entries.Count : index;
+    }
 
     /// <summary>An existing explicit ACE makes adding <paramref name="wanted"/> a no-op: same ACE, mask a superset.</summary>
     private static bool Covers(AceSpec existing, AceSpec wanted) =>

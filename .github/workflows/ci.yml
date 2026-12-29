@@ -35,7 +35,11 @@ jobs:
   checks:
     # Seconds, no .NET and no secrets: what tools/release/release.sh checks before it commits a release
     # (docs/dev/releasing.md). Versions agree in all their places, release notes are well-formed, Polish and English
-    # documents have the same headings, relative links and anchors resolve, the resx pairs have the same keys.
+    # documents have the same headings, relative links and anchors resolve, the resx pairs have the same keys, no
+    # file names the program or the service by an old name, or by a Polish form the rename rejects, that
+    # tools/docs/old-names.allow does not allow, and the sources of the Microsoft Store package (packaging/msix) hold
+    # together: every picture in its pixel size, the manifest template, the identity and the package version
+    # (tools/packaging/check_msix.py, which tests itself first).
     name: Checks (versions, release notes, documentation)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -51,17 +55,18 @@ jobs:
         run: python3 tools/icon/build-icon-set.py --check
 
   windows:
-    name: Build, unit & UI smoke tests (Windows)
+    name: Build, unit & smoke tests (Windows)
     runs-on: windows-latest
-    # The three test steps have their own limits (15, 10 and 60 minutes). A test step that runs out of time fails, and the
-    # steps marked to run after a failure still run (PowerShell engine tests, UI tests, Slowest tests, publish, smoke test,
-    # layout check, test results); the other steps after it are skipped. When the job's own limit runs out, the job is
-    # cancelled: the step that runs is stopped, and of the steps after it only those marked always() run (Slowest tests and
-    # test results, or test results alone once Slowest tests is behind; run 45698130022, cut off by the old 40-minute limit
-    # in the UI tests, ran exactly those two); the steps marked !cancelled() are skipped with all the others. 100 minutes:
-    # restore and build about 4, the three test steps at their limits 85, publish, smoke tests, Watchdog steps and
-    # artifacts about 6, and a few minutes to spare.
-    timeout-minutes: 100
+    outputs:
+      # Set when the publish folder was uploaded: the job "msix" packs it.
+      program-artifact: ${{ steps.program.outputs.artifact-id }}
+    # The two test steps have their own limits (15 and 10 minutes; the UI tests are the job "ui-tests"). A test step that
+    # runs out of time fails, and the steps marked to run after a failure still run (PowerShell engine tests, Slowest tests,
+    # publish, smoke test, layout check, test results); the other steps after it are skipped. When the job's own limit runs
+    # out, the job is cancelled: the step that runs is stopped, and of the steps after it only those marked always() run.
+    # 75 minutes: restore and build about 4, the two test steps at their limits 25, publish, smoke tests, Watchdog steps
+    # and artifacts about 6, screenshots on request (30) and a few minutes to spare.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -75,7 +80,7 @@ jobs:
         id: build
         run: dotnet build AdMng.slnx -c Release --no-restore
       - name: Unit tests
-        # The whole solution but the PowerShell engine tests and the UI tests (the next two steps), including the watchdog
+        # The whole solution but the PowerShell engine tests (the next step) and the UI tests (job "ui-tests"), including the watchdog
         # test projects (Windows-only tests such as the local Security-log reader and DPAPI-NG run here; the Samba-based
         # watchdog integration tests skip without ADMNG_TEST_LDAP_*). AdMngSkipPowerShellTests=true and AdMngSkipUiTests=true
         # make AdMng.PowerShell.Tests and AdMng.App.UiTests no test projects for this call. About 3 minutes.
@@ -102,45 +107,12 @@ jobs:
           # The 40 s proof that the PowerShell engine never writes its module analysis cache: on Windows its path is NUL\ModuleAnalysisCache,
           # which only a Windows run can show to be unwritable (docs/dev/r1-powershell-window.md 4.2).
           ADMNG_POWERSHELL_SLOW_TESTS: "1"
-      - name: UI tests
-        # A step of its own, with its own limit: the job's longest part, 14 to more than 36 minutes on unchanged code (run
-        # 45698130022 on 7ff2e6c3, a docs-only commit after 260c4d4d, hit the old 40-minute job limit with the UI tests
-        # still running, about 2.6 times slower than the 14 minutes of 260c4d4d).
-        # Also after a red test step before it, as when all ran in one call. The environment is the one of the unit tests step.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 60
-        run: dotnet test tests/AdMng.App.UiTests -c Release --no-build --logger "trx" --results-directory TestResults
-        env:
-          ADMNG_UI_TESTS: "1"
-          ADMNG_WINDOWS_EVENTLOG_TESTS: "1"
-      # The UI tests grew from 11 to 27 minutes within a day of new tests: the thirty slowest of the three test steps, from the trx
-      # files, say where the time goes (a test that waits for its own timeout shows up here), and one line per test assembly
-      # says how long its run took from start to end. A test step that ran out of time may have written no trx file, and its
-      # tests are then missing from the count.
       - name: Slowest tests
         if: always()
         # A diagnostic: whatever goes wrong in it must never turn a green test run red.
         continue-on-error: true
         shell: pwsh
-        run: |
-          $runs = foreach ($file in Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue) {
-            # -LiteralPath: a second run of one assembly is named "...net10.0[1].trx", and in -Path the brackets are a wildcard.
-            [xml]$trx = Get-Content -LiteralPath $file.FullName
-            $tests = @(foreach ($result in $trx.GetElementsByTagName('UnitTestResult')) {
-              [pscustomobject]@{ Seconds = [TimeSpan]::Parse($result.duration).TotalSeconds; Outcome = $result.outcome; Test = $result.testName }
-            })
-            $method = @($trx.GetElementsByTagName('TestMethod'))[0]
-            $times = @($trx.GetElementsByTagName('Times'))[0]
-            [pscustomobject]@{
-              Assembly = if ($method) { [IO.Path]::GetFileNameWithoutExtension($method.codeBase) } else { $file.Name }
-              Seconds = if ($times) { ([DateTimeOffset]::Parse($times.finish) - [DateTimeOffset]::Parse($times.start)).TotalSeconds } else { $null }
-              Tests = $tests
-            }
-          }
-          $rows = @($runs | ForEach-Object { $_.Tests })
-          "{0} tests, {1:N0} s in all" -f $rows.Count, (($rows | Measure-Object Seconds -Sum).Sum)
-          $runs | Sort-Object Seconds -Descending | ForEach-Object { '{0,8:N0} s  {1,6} tests  {2}' -f $_.Seconds, $_.Tests.Count, $_.Assembly }
-          $rows | Sort-Object Seconds -Descending | Select-Object -First 30 | ForEach-Object { '{0,8:N1} s  {1,-9} {2}' -f $_.Seconds, $_.Outcome, $_.Test }
+        run: tools/ci/slowest-tests.ps1
       # Publish and smoke test also after a red test step, when the build succeeded: a failed test must not hide whether
       # the published program starts. The failed test step still fails the job.
       - name: Publish (self-contained single file)
@@ -156,6 +128,12 @@ jobs:
             -RedirectStandardOutput smoke-out.txt -RedirectStandardError smoke-err.txt
           Get-Content smoke-out.txt, smoke-err.txt -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
+          # ADR-0011 (RN-D6): the file properties name the product - Task Manager and Explorer show the file description.
+          $info = (Get-Item publish/AdMng.exe).VersionInfo
+          "AdMng.exe product name '$($info.ProductName)', file description '$($info.FileDescription)'"
+          if ($info.ProductName -cne 'Sternik AD' -or $info.FileDescription -cne 'Sternik AD') {
+            throw "AdMng.exe names '$($info.ProductName)' / '$($info.FileDescription)', expected 'Sternik AD' for both (ADR-0011)"
+          }
       - name: Published layout of the PowerShell engine
         # Track R (ADR-0010): the engine runs from the single-file AdMng.exe (the smoke test above proves it); its all-users configuration and
         # the help of its commands are published beside the program, and the four sni.dll packages (not OSI licensed) are not in the output.
@@ -169,20 +147,21 @@ jobs:
           $folder = (Get-ChildItem publish -Recurse -File | Measure-Object Length -Sum).Sum
           'AdMng.exe {0:N1} MB, the publish folder {1:N1} MB' -f ((Get-Item publish/AdMng.exe).Length / 1MB), ($folder / 1MB)
       - uses: actions/upload-artifact@v4
+        id: program
         with:
           name: AdMng-win-x64
           path: publish/
           retention-days: 14
-      - name: Publish AdMng Watchdog (framework-dependent)
+      - name: Publish Sternik Watchdog (framework-dependent)
         # Framework-dependent, so Microsoft Update services the ASP.NET Core runtime on the server (spec 19.7).
         run: dotnet publish src/AdMng.Watchdog.Service/AdMng.Watchdog.Service.csproj -c Release -r win-x64 --self-contained false -o publish-watchdog
-      - name: Smoke test published AdMng Watchdog
+      - name: Smoke test published Sternik Watchdog
         # Temporary data folder, loopback HTTP, Development authentication, directory and attribution disabled:
         # migrations, /healthz, /api/v1/status and every formatter (spec 19.1).
         shell: pwsh
         run: |
           & publish-watchdog/AdMng.Watchdog.exe --smoke-test
-          if ($LASTEXITCODE -ne 0) { throw "AdMng Watchdog smoke test failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "Sternik Watchdog smoke test failed with exit code $LASTEXITCODE" }
           foreach ($script in 'Install-AdMngWatchdog.ps1', 'AdMngWatchdog.Install.psm1', 'Uninstall-AdMngWatchdog.ps1') {
             if (-not (Test-Path "publish-watchdog/Deploy/$script")) { throw "Deploy/$script is missing from the publish output" }
           }
@@ -201,7 +180,7 @@ jobs:
         # PNG files and manifest.json. Only on request (Run workflow with "screenshots" or "update_readme_screenshots"),
         # not on every push: the pictures are large. Releases render their own for major versions (release.yml).
         # Also after a red test step, when the build succeeded: the job "readme-screenshots" needs these pictures. Its own
-        # limit keeps a manual run whose test steps used their limits inside the job's 100 minutes as far as possible.
+        # limit keeps a manual run whose test steps used their limits inside the job's limit.
         if: ${{ !cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.screenshots || inputs.update_readme_screenshots) }}
         timeout-minutes: 30
         shell: pwsh
@@ -231,6 +210,116 @@ jobs:
           name: test-results-windows
           path: TestResults/
           retention-days: 7
+
+  ui-tests:
+    # The WPF UI tests (about 1070; 23 to 87 minutes on one runner) in two shards on two runners, each with its own desktop
+    # (tools/ci/run-ui-tests.ps1 splits them and leaves no test out). One shard's failure does not stop the other.
+    name: UI tests (Windows, ${{ matrix.shard }}/2)
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore AdMng.slnx
+      - name: Build
+        run: dotnet build tests/AdMng.App.UiTests -c Release --no-restore
+      - name: UI tests
+        timeout-minutes: 60
+        shell: pwsh
+        run: tools/ci/run-ui-tests.ps1 -Shard ${{ matrix.shard }}
+        env:
+          ADMNG_UI_TESTS: "1"
+          ADMNG_WINDOWS_EVENTLOG_TESTS: "1"
+      - name: Slowest tests
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: tools/ci/slowest-tests.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-windows-ui-${{ matrix.shard }}
+          path: TestResults/
+          retention-days: 7
+
+  msix:
+    # The Microsoft Store package (docs/dev/microsoft-store.md D1, D2, D8, D9): build-msix.ps1 packs the program of the
+    # Windows job's publish folder - the files the release's zip takes (Select-ProgramFiles), the same bytes - with the
+    # manifest and its pictures; test-msix-install.ps1 installs a test-signed copy, seeds the AppData matrix with the
+    # unpackaged program (M3, D14), runs the packaged smoke test with the probes P1-P6 and P8 through ActivateApplication
+    # and through the alias, looks from outside the package where each file of the probes landed (an informational table
+    # until Q8 is decided), removes it and runs the Windows App Certification Kit as a diagnostic.
+    # It runs when the Windows job uploaded its publish folder, also after a later step of that job failed; the Windows
+    # job's budget is not touched. The package (unsigned, as Partner Center takes it) and the reports are the artifact
+    # AdMng-win-x64-msix. 3-4 minutes (five CI runs: build 7-12 s, install test 138-186 s with two smoke runs of 41-58 s
+    # and the kit's 39-58 s). Every tool the two scripts start has its own bound (makepri 30 s, makeappx 120 s,
+    # signtool 60 s, the seed 120 s, each smoke run 180 s, the kit's reset 120 s and its test 300 s), so a hanging tool
+    # ends its step and the package and the reports are still uploaded; the limit is above their sum (about 21 minutes
+    # with the waits after a stop) and the rest of the job. Add-AppxPackage and Remove-AppxPackage are calls to the deployment service, not
+    # started tools, and have no bound of their own (at most 3.8 s and 1.9 s measured): only this limit stops a hang
+    # there, and the artifact is then lost.
+    name: Microsoft Store package (MSIX, install test)
+    needs: windows
+    if: ${{ !cancelled() && needs.windows.outputs.program-artifact != '' }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AdMng-win-x64
+          path: publish
+      - name: Packaging module tests
+        shell: pwsh
+        run: tools/packaging/AdMng.Packaging.Tests.ps1
+      - name: Build the package
+        shell: pwsh
+        run: tools/packaging/build-msix.ps1 -ProgramFolder publish -AddFile LICENSE, NOTICE -OutputFolder msix
+      - name: Install test
+        shell: pwsh
+        run: >-
+          tools/packaging/test-msix-install.ps1 -Package (Get-Item msix/*.msix).FullName -ProgramFolder publish
+          -AddFile LICENSE, NOTICE
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('msix/*.msix') != '' }}
+        with:
+          name: AdMng-win-x64-msix
+          path: msix/
+          retention-days: 14
+
+  key-files:
+    # The key files of certificates issued on behalf of others (docs/dev/p-certificate-services.md 3.2, 3.9): the .sig writer
+    # and reader, the .pfx parameters, the file names and the ownership rule, and the openssl interop of 3.2 – a .sig the
+    # program wrote opens with openssl, a .sig the owner's openssl commands build from the program's .pfx is read by the
+    # program, a golden vector against openssl enc -S, the .pfx in both encryptions through openssl pkcs12 -info. The tests
+    # skip without openssl; here it must be present. Throwaway passwords reach openssl only as -pass file:.
+    name: Key files and the openssl interop (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: OpenSSL version
+        run: openssl version
+      - name: AdMng.Pki tests (with the openssl interop)
+        run: dotnet test tests/AdMng.Pki.Tests -c Release
+      - name: Core key-file and PKI tests
+        run: dotnet test tests/AdMng.Core.Tests -c Release --filter "FullyQualifiedName~AdMng.Core.Tests.Pki"
 
   integration:
     name: Integration tests (Samba AD DC lab)
@@ -320,7 +409,9 @@ jobs:
           path: /tmp/admng-crash-*.crashreport.json
           if-no-files-found: ignore
           retention-days: 14
-      # A dropped LDAP connection (ServerUnavailable) shows here as a crashed or restarted Samba worker.
+      # Who ended a dropped LDAP connection (ServerUnavailable): Samba (a crashed or restarted worker, a reason that is not
+      # a client disconnect) or the client (system error 4 in the error log: a signal interrupted libldap's wait;
+      # tools/testlab/README.md).
       - name: Samba DC log
         if: failure()
         run: |
@@ -370,6 +461,140 @@ jobs:
           tools/testlab/watchdog/lab-scenario.sh --cleanup || true
           tools/testlab/watchdog/run-watchdog-lab.sh --stop
 
+  card-lookup-lab:
+    # Find card owner against custom card attributes (docs/dev/phase3-card-lookup.md, unit 1). The lab's card schema
+    # (tools/testlab/add-card-schema.sh) changes the class user for good, so it never runs in the lab of the job above:
+    # this job sets up a lab of its own, adds the schema and runs only CardOwnerLookupLabTests, which fail here (and skip
+    # elsewhere) when the schema is missing. A fresh lab also keeps the schema step short: Samba reindexes its whole
+    # database when the schema changes. The same lab also gets AD-integrated DNS zones (tools/testlab/add-dns-zones.sh,
+    # docs/dev/n-dns-dhcp.md) for DnsZoneLabTests, which fail here without them.
+    name: Card lookup lab tests (Samba lab with the card schema)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ADMNG_TEST_LDAP_SERVER: 127.0.0.1
+      ADMNG_TEST_LDAP_USER: Administrator@contoso.test
+      ADMNG_TEST_LDAP_PASSWORD: P@ssw0rd!2026
+      ADMNG_TEST_CARD_SCHEMA: required
+      ADMNG_TEST_DNS_ZONES: required
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Set up Samba AD DC lab
+        run: sudo LAB_USERS=400 LAB_COMPUTERS=250 tools/testlab/setup-samba-dc.sh
+      - name: Add the card schema
+        run: sudo tools/testlab/add-card-schema.sh
+      # AD-integrated DNS zones for DnsZoneLabTests (Track N); the script restarts samba.
+      - name: Add the DNS zones
+        run: sudo tools/testlab/add-dns-zones.sh
+      # The diagnostic messages carry what the tests record: Samba's case matching per syntax and the lookup time.
+      - name: Card lookup lab tests
+        run: >-
+          dotnet test tests/AdMng.Directory.IntegrationTests -c Release
+          --filter "FullyQualifiedName~CardOwnerLookupLabTests"
+          -- xUnit.DiagnosticMessages=true
+      - name: DNS zone lab tests
+        run: >-
+          dotnet test tests/AdMng.Directory.IntegrationTests -c Release
+          --filter "FullyQualifiedName~DnsZoneLabTests"
+          -- xUnit.DiagnosticMessages=true
+
+  ca-lab:
+    # The CA client of P4a (src/AdMng.CertificateAuthority, docs/dev/p-certificate-services.md 3.5, 3.9) against a real
+    # certification authority: AD CS installed on the runner as a throwaway standalone root CA (no domain needed; its name
+    # carries the run id, its CA certificate is valid for 7 days). A standalone CA pends every request, so the lab tests of
+    # tests/AdMng.CertificateAuthority.Tests submit a plain PKCS#10, approve and deny, retrieve, revoke, put on hold and take
+    # back, revoke with an effective time, publish a CRL and read the views and the roles; the template and EOBO tests skip
+    # (they need an enterprise lab CA, 3.9). The runner runs in a time zone off UTC, so that the tests can tell UTC from local
+    # time. The runner's account is a local administrator, so it is the CA's administrator and officer. Nothing is removed:
+    # the runner, the CA and its key are discarded with it. After a failure the CA's events are printed. The feature takes
+    # 2-5 minutes, the CA about one, restore, build and tests about 4; every step has its own limit, the job's is above their sum.
+    name: CA lab tests (standalone CA on Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      # The CA client reads and writes every CA date as UTC (CaMapping.FromCaTime/ToCaTime, 3.9 item 5). The runner image runs
+      # in UTC, where local time and UTC agree and the lab could not tell them apart: a zone with an offset (UTC+1, UTC+2 in
+      # summer) makes the UTC assertions of CaLabTests able to fail. Set before the CA is installed, so CertSvc starts in it.
+      - name: Run the runner in a time zone off UTC
+        shell: powershell
+        timeout-minutes: 2
+        run: |
+          Set-TimeZone -Id 'Central European Standard Time' -ErrorAction Stop
+          [TimeZoneInfo]::ClearCachedData()
+          $offset = [TimeZoneInfo]::Local.GetUtcOffset([DateTime]::UtcNow)
+          "Time zone: $([TimeZoneInfo]::Local.Id), $offset from UTC"
+          if ($offset -eq [TimeSpan]::Zero) {
+            throw 'The runner still runs at UTC+0.'
+          }
+      # Windows PowerShell for the two set-up steps: ServerManager and ADCSDeployment are its modules (pwsh would load them
+      # through its compatibility session).
+      - name: Install the certification authority role
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          $result = Install-WindowsFeature ADCS-Cert-Authority -IncludeManagementTools
+          $result | Format-List Success, RestartNeeded, ExitCode, FeatureResult
+          if (-not $result.Success) {
+            throw "Install-WindowsFeature ADCS-Cert-Authority failed ($($result.ExitCode))."
+          }
+      - name: Set up a throwaway standalone root CA
+        id: ca
+        shell: powershell
+        timeout-minutes: 10
+        run: |
+          $name = "Sternik AD CI $env:GITHUB_RUN_ID"
+          $result = Install-AdcsCertificationAuthority -CAType StandaloneRootCA -CACommonName $name `
+            -CryptoProviderName 'RSA#Microsoft Software Key Storage Provider' -KeyLength 2048 -HashAlgorithmName SHA256 `
+            -ValidityPeriod Days -ValidityPeriodUnits 7 -Force
+          $result | Format-List
+          if ($result.ErrorId -ne 0) {
+            throw "Install-AdcsCertificationAuthority failed ($($result.ErrorId)): $($result.ErrorString)"
+          }
+          Start-Service CertSvc
+          $config = "${env:COMPUTERNAME}\$name"
+          # The CA answers once the service has opened its database: certutil -ping until it does, at most 2 minutes.
+          $deadline = (Get-Date).AddMinutes(2)
+          do {
+            & certutil -config $config -ping | Out-Host
+            $answered = $LASTEXITCODE -eq 0
+            if (-not $answered) { Start-Sleep -Seconds 5 }
+          } until ($answered -or (Get-Date) -gt $deadline)
+          if (-not $answered) {
+            throw "The CA does not answer certutil -ping."
+          }
+          # UTF-8 without a byte order mark (Windows PowerShell's >> would write UTF-16).
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "config=$config`n")
+      - name: CA client tests
+        timeout-minutes: 15
+        run: >-
+          dotnet test tests/AdMng.CertificateAuthority.Tests -c Release --logger "console;verbosity=normal"
+          -- xUnit.DiagnosticMessages=true
+        env:
+          ADMNG_TEST_CA_CONFIG: ${{ steps.ca.outputs.config }}
+          ADMNG_TEST_CA_STANDALONE: "1"
+      - name: The CA's events
+        if: ${{ failure() }}
+        shell: pwsh
+        # A diagnostic: the service's state and the CA's recent events (the Application log), never a reason for another failure.
+        continue-on-error: true
+        run: |
+          Get-Service CertSvc -ErrorAction SilentlyContinue | Format-List Name, Status, StartType
+          Get-WinEvent -LogName Application -MaxEvents 500 -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -like '*CertificationAuthority*' -or $_.ProviderName -like '*CertSvc*' } |
+            Select-Object -First 50 |
+            Format-List TimeCreated, Id, LevelDisplayName, ProviderName, Message
+
   readme-screenshots:
     name: Update the README screenshots
     needs: windows
@@ -404,7 +629,7 @@ jobs:
           files=(01-main-window.png 02-main-window-dark.png 05-batch-editor-preview.png 06-recycle-bin.png 07-find.png
                  10-watchdog-event-details.png 17-account-review.png 19-privileged-access.png 22-computers.png
                  23-group-policy.png 29-administrative-templates.png 32-lockout-source.png 36-pki-overview.png
-                 44-powershell.png)
+                 44-powershell.png 45-settings.png)
           sudo apt-get install -y -qq optipng > /dev/null
           target=docs/assets/screenshots
           mkdir -p "$target"
@@ -467,8 +692,8 @@ jobs:
           retention-days: 14
 
   linux-package:
-    # AdMng Watchdog on Linux (docs/dev/watchdog-linux-design.md 13, 20 item 4, 21 B1/B4): one amd64 .deb for Debian 12 and
-    # 13, installed together with that release's admng-openwec into plain Debian containers with the Microsoft repository
+    # Sternik Watchdog on Linux (docs/dev/watchdog-linux-design.md 13, 20 item 4, 21 B1/B4): one amd64 .deb for Debian
+    # 12 and 13, installed with that release's admng-openwec into plain Debian containers with the Microsoft repository
     # (no systemd as PID 1 there: the units are checked offline with systemd-analyze verify / security).
     name: Linux package (Debian 12 and 13)
     needs: openwec-package

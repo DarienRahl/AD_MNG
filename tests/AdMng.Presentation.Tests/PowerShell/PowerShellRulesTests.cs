@@ -8,7 +8,7 @@ namespace AdMng.Presentation.Tests.PowerShell;
 /// </summary>
 public sealed class PowerShellRulesTests
 {
-    private static string[] SourceFiles()
+    private static string RepositoryRoot()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "AdMng.slnx")))
@@ -17,7 +17,12 @@ public sealed class PowerShellRulesTests
         }
 
         Assert.NotNull(root);
-        var directory = Path.Combine(root.FullName, "src", "AdMng.Presentation", "PowerShell");
+        return root.FullName;
+    }
+
+    private static string[] SourceFiles()
+    {
+        var directory = Path.Combine(RepositoryRoot(), "src", "AdMng.Presentation", "PowerShell");
         var files = Directory.GetFiles(directory, "*.cs");
         Assert.True(files.Length >= 10, "the source files of the window were not found");
         return files;
@@ -93,8 +98,8 @@ public sealed class PowerShellRulesTests
     [Fact]
     public void NoWriteIsSpelledInTheWindow_ItKnowsNoCommandThatChangesTheDirectory()
     {
-        // R1 has no write command (decision D9). The window passes text to the engine and shows what comes back; it never builds
-        // a change plan or touches the directory session's write methods.
+        // The window has no command that writes (decision D9). It passes text to the engine and shows what comes back; it never
+        // builds a change plan or touches the directory session's write methods (stage R2's pending plan is in Changes/).
         string[] writes = ["ModifyAsync", "AddAsync", "DeleteAsync", "MoveAsync", "IChangePlanner", "IBatchExecutor", "IChangeCoordinator", "ChangePlan"];
 
         foreach (var file in SourceFiles())

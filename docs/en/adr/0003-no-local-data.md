@@ -2,8 +2,9 @@
 
 # ADR-0003: No local copies of directory data
 
-- Status: Accepted; partially amended by [ADR-0008](0008-watchdog-data-in-separate-folder.md) (only the AdMng
-  Watchdog service)
+- Status: Accepted; partially amended by [ADR-0008](0008-watchdog-data-in-separate-folder.md) (only the AdMng Watchdog
+  service) and [ADR-0012](0012-certificates-window-keys-and-ca.md) (the key files of certificates issued on behalf of
+  other people as the operator's export; their passwords and keys in memory only)
 - Date: 2026-10-13
 
 ## Context

@@ -287,4 +287,43 @@ public class ObjectDifferTests
         Assert.DoesNotContain("rogramista", row.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("rogramista", row.ValuesA[0].ToString(), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void CompareAttributes_ComparesExactlyTheNamedOnes_AlsoTheMembershipTabs_AndThoseNeitherSideHas()
+    {
+        var a = Snapshot(Contoso, TestSchema, JanIn(ContosoNc), [ObjectClasses.Group],
+            (Attr.Member, [LukaszIn(ContosoNc)]), (Attr.MemberOf, [JanIn(ContosoNc)]), (Attr.Description, ["Ala"]), (Attr.Title, ["X"]));
+        var b = Snapshot(Fabrikam, TestSchema, JanIn(FabrikamNc), [ObjectClasses.Group],
+            (Attr.Member, [LukaszIn(FabrikamNc)]), (Attr.Description, ["Ela"]), (Attr.Title, ["Y"]));
+
+        var rows = ObjectDiffer.CompareAttributes(a, b, ["member", "MEMBEROF", Attr.Description, Attr.Company, "Description"]);
+
+        // In the order asked for, each once; title differs but was not asked for.
+        Assert.Equal(new[] { Attr.Member, Attr.MemberOf, Attr.Description, Attr.Company }, rows.Select(r => r.Name));
+        Assert.Equal(
+            new[] { AttributeComparisonState.Same, AttributeComparisonState.OnlyA, AttributeComparisonState.Different, AttributeComparisonState.Same },
+            rows.Select(r => r.State));
+        Assert.True(rows[0].IsDnValued);
+        Assert.Empty(rows[3].ValuesA);
+        Assert.Empty(rows[3].ValuesB);
+        Assert.Equal((0, 0, 0), (rows[3].CommonCount, rows[3].OnlyACount, rows[3].OnlyBCount));
+    }
+
+    [Fact]
+    public void CompareAttributes_TakesTheSameOptions_AndMasksSecrets()
+    {
+        var a = User(Contoso, LukaszIn(ContosoNc), (Attr.Mail, ["lukasz@contoso.test"]), ("msLAPS-Password", ["a"]));
+        var b = User(Fabrikam, LukaszIn(FabrikamNc), (Attr.Mail, ["lukasz@fabrikam.test"]));
+
+        var rows = ObjectDiffer.CompareAttributes(a, b, [Attr.Mail, "msLAPS-Password", "ms-Mcs-AdmPwd"]);
+        var full = ObjectDiffer.CompareAttributes(a, b, [Attr.Mail], new ComparisonOptions { CompareAddressesWithoutDomain = false });
+
+        Assert.Equal(AttributeComparisonState.SameOtherDomain, rows[0].State);
+        Assert.Equal(AttributeComparisonState.Different, Assert.Single(full).State);
+        Assert.True(rows[1].IsSecret);
+        Assert.Equal(SecretAttributes.Mask, Assert.Single(rows[1].ValuesA).Value);
+        Assert.Equal(AttributeComparisonState.Same, rows[2].State);
+        Assert.Empty(rows[2].ValuesA);
+        Assert.Empty(ObjectDiffer.CompareAttributes(a, b, []));
+    }
 }

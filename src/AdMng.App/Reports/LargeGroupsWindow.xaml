@@ -1,0 +1,302 @@
+<!--
+  "Tools → Large groups…" (LargeGroupsViewModel, modeless, one per connection window; docs/dev/p4-reports.md 3.1 and 5): the
+  groups of the domain or of a container by their number of direct members (the member attribute and the accounts that have
+  the group as primary group), read on the window's domain controller and shown as they arrive. The members through
+  nesting are counted only on request, for the chosen groups. The rows are filtered without a new read, exported to a CSV
+  file the operator chooses and handed to the batch editor or the basket. Nothing is written here and nothing is kept.
+  Feedback (track V): one status line at the top (PageStatus) says what is read (with Stop), how it ended, the summary of
+  the rows shown and that the window has no session. "Read" and "Count nested members" are action buttons: while what they
+  started runs they are its Cancel.
+-->
+<Window x:Class="AdMng.App.Reports.LargeGroupsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:r="clr-namespace:AdMng.Presentation.Reports;assembly=AdMng.Presentation"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1180"
+        Height="720"
+        MinWidth="820"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- The window's commands for the context menu and the key bindings, independent of their DataContext. -->
+    <c:BindingProxy x:Key="ReportProxy" Data="{Binding}" />
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+    <conv:CountTextConverter x:Key="CountText" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="HeaderText" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Margin" Value="0,0,6,4" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
+
+    <Style x:Key="ToolActionButton" TargetType="{x:Type c:ActionButton}" BasedOn="{StaticResource Ad.ActionButton}">
+      <Setter Property="Margin" Value="0,0,6,4" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
+
+    <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick" />
+    </Style>
+  </Window.Resources>
+
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReadCommand}" />
+  </Window.InputBindings>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <Button x:Name="CloseButton"
+              HorizontalAlignment="Right"
+              Command="{Binding CloseCommand}"
+              Content="{l:Tr Common.Close}"
+              IsCancel="True"
+              Style="{StaticResource Ad.DialogButton}" />
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- What is read: the domain or a container. -->
+    <Grid Margin="16,8,16,0" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Style="{StaticResource Label}" Text="{l:Tr Reports.View.Scope}" />
+      <StackPanel Grid.Column="1" Margin="0,0,12,0" Orientation="Horizontal">
+        <TextBlock x:Name="ScopeText"
+                   MaxWidth="460"
+                   Margin="0,0,10,0"
+                   VerticalAlignment="Center"
+                   Text="{Binding BaseText, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis"
+                   ToolTip="{Binding BaseDn, Mode=OneWay}" />
+        <Button x:Name="PickButton"
+                Margin="0,0,6,0"
+                Command="{Binding PickContainerCommand}"
+                Content="{l:Tr Reports.View.PickContainer}" />
+        <Button x:Name="DomainButton"
+                Command="{Binding UseDomainCommand}"
+                Content="{l:Tr Reports.View.WholeDomain}" />
+      </StackPanel>
+      <c:ActionButton x:Name="ReadButton"
+                      Grid.Column="2"
+                      MinWidth="120"
+                      CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                      Command="{Binding ReadCommand}"
+                      Content="{l:Tr Reports.View.Read}"
+                      IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                      IsRunning="{Binding ReadCommand.IsRunning, Mode=OneWay}"
+                      Style="{StaticResource Ad.AccentDialogActionButton}" />
+    </Grid>
+
+    <!-- Filters of the rows shown: no new read. -->
+    <StackPanel Margin="16,8,16,0" DockPanel.Dock="Top" Orientation="Horizontal">
+      <TextBlock Style="{StaticResource Label}" Text="{l:Tr Reports.LargeGroups.MinimumMembers}" />
+      <Grid Width="130" Margin="0,0,16,0">
+        <TextBox x:Name="MinimumBox"
+                 AutomationProperties.Name="{l:Tr Reports.LargeGroups.MinimumMembers}"
+                 MaxLength="7"
+                 Text="{Binding MinimumMembers, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource CountText}}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr Reports.LargeGroups.NoMinimum}"
+                   Visibility="{Binding Text, ElementName=MinimumBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+      <TextBlock Style="{StaticResource Label}" Text="{l:Tr Reports.LargeGroups.Show}" />
+      <ComboBox x:Name="KindBox"
+                Width="220"
+                Margin="0,0,16,0"
+                AutomationProperties.Name="{l:Tr Reports.LargeGroups.Show}"
+                DisplayMemberPath="Text"
+                ItemsSource="{Binding KindChoices, Mode=OneWay}"
+                SelectedValue="{Binding Kind, Converter={StaticResource KeepOnNull}}"
+                SelectedValuePath="Value" />
+      <Grid Width="260">
+        <TextBox x:Name="FilterBox"
+                 AutomationProperties.Name="{l:Tr Reports.LargeGroups.Filter}"
+                 Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr Reports.LargeGroups.Filter}"
+                   Visibility="{Binding Text, ElementName=FilterBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+    </StackPanel>
+
+    <!-- What can be done with the chosen groups, or with every group shown. -->
+    <WrapPanel x:Name="Toolbar" Margin="16,8,16,4" DockPanel.Dock="Top">
+      <c:ActionButton x:Name="CountNestedButton"
+                      CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                      Command="{Binding CountNestedCommand}"
+                      Content="{l:Tr Reports.LargeGroups.CountNested}"
+                      IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                      IsRunning="{Binding CountNestedCommand.IsRunning, Mode=OneWay}"
+                      Style="{StaticResource ToolActionButton}" />
+      <Button x:Name="ExportButton"
+              Margin="18,0,6,4"
+              Command="{Binding ExportCsvCommand}"
+              Content="{l:Tr Reports.View.ExportCsv}"
+              Style="{StaticResource ToolButton}" />
+      <Button x:Name="EditButton"
+              Command="{Binding EditInBatchCommand}"
+              Content="{l:Tr Commands.BatchEdit}"
+              Style="{StaticResource ToolButton}" />
+      <Button x:Name="BasketButton"
+              Command="{Binding AddToBasketCommand}"
+              Content="{l:Tr PasteList.AddToBasket}"
+              Style="{StaticResource ToolButton}" />
+      <Button x:Name="PropertiesButton"
+              Margin="18,0,6,4"
+              Command="{Binding PropertiesCommand}"
+              Content="{l:Tr Commands.Properties}"
+              Style="{StaticResource ToolButton}" />
+      <Button x:Name="ShowInTreeButton"
+              Command="{Binding ShowInTreeCommand}"
+              Content="{l:Tr Reports.View.ShowInTree}"
+              Style="{StaticResource ToolButton}"
+              Visibility="{Binding CanLocate, Mode=OneTime, Converter={StaticResource Ad.BoolToVisibility}}" />
+    </WrapPanel>
+
+    <!-- Why a nested count can be lower than the direct one. -->
+    <TextBlock x:Name="NestedNote"
+               Margin="16,0,16,12"
+               DockPanel.Dock="Bottom"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{Binding NestedNote, Mode=OneWay}"
+               TextWrapping="Wrap" />
+
+    <Grid Margin="16,0,16,8">
+      <ListView x:Name="GroupList"
+                AutomationProperties.Name="{Binding WindowTitle, Mode=OneWay}"
+                ItemContainerStyle="{StaticResource RowStyle}"
+                ItemsSource="{Binding Rows, Mode=OneWay}"
+                SelectedItem="{Binding SelectedItem}"
+                SelectionChanged="OnSelectionChanged"
+                SelectionMode="Extended"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.InputBindings>
+          <KeyBinding Key="Enter" Command="{Binding Data.PropertiesCommand, Source={StaticResource ReportProxy}}" />
+        </ListView.InputBindings>
+        <ListView.ContextMenu>
+          <ContextMenu>
+            <MenuItem Command="{Binding Data.PropertiesCommand, Source={StaticResource ReportProxy}}"
+                      FontWeight="SemiBold"
+                      Header="{l:Tr Commands.Properties}"
+                      InputGestureText="Enter" />
+            <MenuItem Command="{Binding Data.ShowInTreeCommand, Source={StaticResource ReportProxy}}"
+                      Header="{l:Tr Reports.View.ShowInTree}"
+                      Visibility="{Binding Data.CanLocate, Source={StaticResource ReportProxy}, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <Separator />
+            <MenuItem Command="{Binding Data.CountNestedCommand, Source={StaticResource ReportProxy}}"
+                      Header="{l:Tr Reports.LargeGroups.CountNested}" />
+            <Separator />
+            <MenuItem Command="{Binding Data.EditInBatchCommand, Source={StaticResource ReportProxy}}"
+                      Header="{l:Tr Commands.BatchEdit}" />
+            <MenuItem Command="{Binding Data.AddToBasketCommand, Source={StaticResource ReportProxy}}"
+                      Header="{l:Tr PasteList.AddToBasket}" />
+          </ContextMenu>
+        </ListView.ContextMenu>
+        <ListView.View>
+          <GridView x:Name="GroupColumns" AllowsColumnReorder="False">
+            <GridViewColumn Width="230" Header="{l:Tr Common.Name}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type r:LargeGroupRowViewModel}">
+                  <DockPanel ToolTip="{Binding DistinguishedName, Mode=OneWay}">
+                    <c:ObjectIconView Margin="0,0,6,0"
+                                      VerticalAlignment="Center"
+                                      DockPanel.Dock="Left"
+                                      Icon="{Binding Icon, Mode=OneWay}"
+                                      Size="16" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="190" DisplayMemberBinding="{Binding TypeText, Mode=OneWay}" Header="{l:Tr Columns.Type}" />
+            <GridViewColumn Width="100" DisplayMemberBinding="{Binding Total, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.Direct}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="100" DisplayMemberBinding="{Binding MemberValues, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.MemberValues}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="100" DisplayMemberBinding="{Binding PrimaryMembers, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.PrimaryMembers}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="90" DisplayMemberBinding="{Binding NestedTotal, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.NestedTotal}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="90" DisplayMemberBinding="{Binding NestedUsers, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.NestedUsers}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="90" DisplayMemberBinding="{Binding NestedComputers, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.NestedComputers}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="90" DisplayMemberBinding="{Binding NestedGroups, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.NestedGroups}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="90" DisplayMemberBinding="{Binding NestedContacts, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.NestedContacts}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="90" DisplayMemberBinding="{Binding NestedOther, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.LargeGroups.Column.NestedOther}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="300" DisplayMemberBinding="{Binding Path, Mode=OneWay}" Header="{l:Tr Reports.View.Path}" />
+          </GridView>
+        </ListView.View>
+      </ListView>
+      <!-- Until the first group arrives: placeholder rows under the column headers, which wrap to up to three lines. -->
+      <c:Skeleton x:Name="ListSkeleton" Margin="0,64,0,0" IsActive="{Binding ShowsSkeleton, Mode=OneWay}" />
+      <c:EmptyState x:Name="ListEmptyState"
+                    ActionCommand="{Binding ReadCommand}"
+                    ActionText="{Binding EmptyActionText, Mode=OneWay}"
+                    FocusTarget="{Binding ElementName=GroupList}"
+                    Icon="{x:Static icons:ObjectIcon.Group}"
+                    Message="{Binding EmptyMessage, Mode=OneWay}" />
+    </Grid>
+  </DockPanel>
+</Window>

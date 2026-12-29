@@ -45,8 +45,22 @@ done
 systemctl --version | head -n 1
 systemctl --version | grep -o '[+-]BPF_FRAMEWORK' || echo "BPF_FRAMEWORK not listed"
 
+step "The service's name (docs/dev/rename-sternik-ad.md, RN-D12): package description and units; the names stay admng-…"
+description=$(dpkg-query -W -f='${Description}' admng-watchdog)
+[ "${description%%$'\n'*}" = "Sternik Watchdog - Active Directory change monitor" ] || fail "package description: ${description%%$'\n'*}"
+[ "${description##*$'\n'}" = " admng-watchdog; its history is kept in /var/lib/admng-watchdog." ] \
+    || fail "the last line of the package description: ${description##*$'\n'}"
+units=(/usr/lib/systemd/system/admng-*.service)
+[ "${#units[@]}" = 4 ] || fail "expected the four admng-*.service units, found ${#units[@]}"
+for unit in "${units[@]}"; do
+    grep -q '^Description=Sternik Watchdog - ' "$unit" || fail "$unit: $(grep '^Description=' "$unit")"
+    echo "ok $unit $(grep '^Description=' "$unit")"
+done
+
 step "Users, groups, ownership and modes (section 11)"
 getent passwd admng-watchdog | grep -q ':/var/lib/admng-watchdog:/usr/sbin/nologin$' || fail "admng-watchdog user"
+# A fresh install: sysusers never rewrites the GECOS of an existing user, which keeps "AdMng Watchdog" (RN-D12).
+[ "$(getent passwd admng-watchdog | cut -d: -f5)" = "Sternik Watchdog" ] || fail "admng-watchdog GECOS: $(getent passwd admng-watchdog)"
 id -nG admng-watchdog | tr ' ' '\n' | grep -qx admng-keytab || fail "admng-watchdog not in admng-keytab"
 id -nG openwec | tr ' ' '\n' | grep -qx admng-keytab || fail "openwec not in admng-keytab"
 expect_stat /etc/admng-watchdog "root:root 755"
@@ -83,6 +97,17 @@ getent passwd openwec | grep -q ':/var/lib/openwec:/usr/sbin/nologin$' || fail "
 [ -L /etc/systemd/system/multi-user.target.wants/openwecd.service ] || fail "openwecd.service not enabled"
 grep -q 'access_logs' /etc/openwec.conf.toml && ! grep -Eq '^[[:space:]]*access_logs' /etc/openwec.conf.toml || fail "access_logs must stay unset"
 dpkg -s admng-openwec | grep -E '^(Version|Depends):'
+# Its texts name the service it collects for (RN-D12; revision 2); the newest changelog entry is the package's version
+# and every older one has its version filled in (read from the .deb: a container may leave /usr/share/doc out).
+description=$(dpkg-query -W -f='${Description}' admng-openwec)
+[ "${description%%$'\n'*}" = "OpenWEC Windows Event Collector for Sternik Watchdog" ] \
+    || fail "admng-openwec description: ${description%%$'\n'*}"
+grep -qx 'Description=OpenWEC Windows Event Collector for Sternik Watchdog' /usr/lib/systemd/system/openwecd.service \
+    || fail "openwecd.service: $(grep '^Description=' /usr/lib/systemd/system/openwecd.service)"
+openwec_changelog=$(dpkg-deb --fsys-tarfile "$openwec_deb" | tar -xO ./usr/share/doc/admng-openwec/changelog.Debian.gz | zcat)
+[ "${openwec_changelog%%$'\n'*}" = "admng-openwec ($(dpkg-deb -f "$openwec_deb" Version)) stable; urgency=medium" ] \
+    || fail "admng-openwec changelog: ${openwec_changelog%%$'\n'*}"
+! grep -q '@[A-Z_]*@' <<< "$openwec_changelog" || fail "a placeholder is left in the admng-openwec changelog"
 
 step "print-wec-subscription with the shipped placeholders (7.3): the configured uuid, loadable by openwec"
 sub=$(mktemp -d)

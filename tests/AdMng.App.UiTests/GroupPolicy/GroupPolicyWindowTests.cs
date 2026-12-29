@@ -256,7 +256,9 @@ public sealed class GroupPolicyWindowTests
         var wmiNode = domain.Children.OfType<WmiFiltersNodeViewModel>().Single();
         Assert.NotEmpty(TreeMenu.Create(wmiNode, shell, views, dialogs));
         var containerMenu = TreeMenu.Create(domain, shell, views, dialogs).OfType<MenuItem>().ToList();
-        Assert.Equal(4, containerMenu.Count(i => Equals(i.CommandParameter, domain.Dn) && i.Command is not null && i.Command.CanExecute(domain.Dn)));
+        // "Zasady grupy" (three items) and "Block inheritance", "Extract values…", "Object counts…", "E-mail addresses…",
+        // "Change UPN suffix…" and "Inactive accounts…" of every container, and "Delegate Control…" and "Delegation review…".
+        Assert.Equal(11, containerMenu.Count(i => Equals(i.CommandParameter, domain.Dn) && i.Command is not null && i.Command.CanExecute(domain.Dn)));
 
         // Selecting the GPO node opens its document in a tab: five tabs, the Scope tab first.
         passwords.IsSelected = true;

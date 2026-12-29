@@ -2,7 +2,7 @@ namespace AdMng.Core.GroupPolicy.Content;
 
 /// <summary>
 /// Parses one classified content file of a GPO folder into normalized settings (stage B design 8.4/8.5 of the Watchdog,
-/// shared by the Watchdog's snapshot builder and the GPO views of AD Manager). Pure and in memory: the content is the
+/// shared by the Watchdog's snapshot builder and the GPO views of Sternik AD). Pure and in memory: the content is the
 /// caller's buffer and nothing touches the disk. A file that cannot be parsed throws <see cref="GpoParseException"/>.
 /// </summary>
 public static class GpoContentParser

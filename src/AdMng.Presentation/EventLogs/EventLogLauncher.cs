@@ -11,13 +11,25 @@ public enum EventLogDocumentKind
 
     /// <summary>"Nieudane logowania": one tab per connection window.</summary>
     FailedLogons,
+
+    /// <summary>"Historia z dzienników DC – &lt;nazwa&gt;": one tab per user or group per connection window.</summary>
+    History,
+
+    /// <summary>"Gotowość na utwardzenie": one tab per connection window.</summary>
+    Hardening,
+
+    /// <summary>"Logowania na komputerze – &lt;nazwa&gt;": one tab per computer per connection window.</summary>
+    ComputerLogons,
 }
 
 /// <summary>A request to open an event log document in the connection window's shell (design note e-event-logs.md 5).</summary>
 /// <param name="Kind">The document.</param>
 public sealed record EventLogDocumentRequest(EventLogDocumentKind Kind)
 {
-    /// <summary><see cref="EventLogDocumentKind.Reader"/>: a computer (DN) whose log the reader shows (its context menu, its "Stan" page).</summary>
+    /// <summary>
+    /// <see cref="EventLogDocumentKind.Reader"/>: a computer (DN) whose log the reader shows (its context menu, its "Stan"
+    /// page); <see cref="EventLogDocumentKind.ComputerLogons"/>: the computer (DN).
+    /// </summary>
     public string? ComputerDn { get; init; }
 
     /// <summary><see cref="EventLogDocumentKind.Reader"/>: a host name to read (an FQDN, e.g. the source of a lockout).</summary>
@@ -25,6 +37,9 @@ public sealed record EventLogDocumentRequest(EventLogDocumentKind Kind)
 
     /// <summary><see cref="EventLogDocumentKind.Lockout"/>: the user account (DN).</summary>
     public string? UserDn { get; init; }
+
+    /// <summary><see cref="EventLogDocumentKind.History"/>: the user or group (DN).</summary>
+    public string? ObjectDn { get; init; }
 
     /// <summary>The name shown until the document has loaded (the account's name).</summary>
     public string? Name { get; init; }
@@ -72,4 +87,21 @@ public sealed class EventLogLauncher
 
     /// <summary>"Nieudane logowania".</summary>
     public bool OpenFailedLogons() => Open(new EventLogDocumentRequest(EventLogDocumentKind.FailedLogons));
+
+    /// <summary>"Gotowość na utwardzenie".</summary>
+    public bool OpenHardening() => Open(new EventLogDocumentRequest(EventLogDocumentKind.Hardening));
+
+    /// <summary>Who logged on to the computer <paramref name="computerDn"/>.</summary>
+    public bool OpenComputerLogons(string computerDn, string? name = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(computerDn);
+        return Open(new EventLogDocumentRequest(EventLogDocumentKind.ComputerLogons) { ComputerDn = computerDn, Name = name });
+    }
+
+    /// <summary>The DC log history of the user or group <paramref name="objectDn"/>.</summary>
+    public bool OpenHistory(string objectDn, string? name = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(objectDn);
+        return Open(new EventLogDocumentRequest(EventLogDocumentKind.History) { ObjectDn = objectDn, Name = name });
+    }
 }

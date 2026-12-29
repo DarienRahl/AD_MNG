@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the AD Manager icon set for WPF from the SVG sources in docs/assets/icons.
+"""Builds the Sternik AD icon set for WPF from the SVG sources in docs/assets/icons.
 
     tools/icon/build-icon-set.py              validate, then write Icons.xaml, AppIcons.cs, the state variants
                                               and the gallery in docs/assets/icons/README.md
@@ -855,7 +855,7 @@ def write_app_icons(icon_set: IconSet) -> str:
         "namespace AdMng.App.Controls;",
         "",
         "/// <summary>",
-        "/// Resource keys of the AD Manager icon set (Themes/Icons.xaml): one <see cref=\"DrawingImage\"/> of "
+        "/// Resource keys of the Sternik AD icon set (Themes/Icons.xaml): one <see cref=\"DrawingImage\"/> of "
         f"{SIZE} x {SIZE} units per icon,",
         "/// drawn in fixed colours that read on the light and on the dark theme surface. Sources, palette and gallery:",
         "/// docs/assets/icons.",
@@ -1225,7 +1225,7 @@ def sheet_html(icon_set: IconSet, dark: bool, columns: int, names: list[str] | N
         ".row img{display:block}",
         f".name{{margin-top:6px;color:{muted};white-space:nowrap}}",
         "</style></head><body>",
-        f"<h1>AD Manager icon set</h1><p>{'Dark' if dark else 'Light'} surface {surface} &middot; "
+        f"<h1>Sternik AD icon set</h1><p>{'Dark' if dark else 'Light'} surface {surface} &middot; "
         f"{', '.join(str(s) for s in PREVIEW_SIZES)} px</p>",
     ]
     for group, title, icons in icon_set.groups:
@@ -1322,7 +1322,7 @@ def roundtrip(icon_set: IconSet) -> bool:
 # ----------------------------------------------------------------------------------------------------------------------
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validates the AD Manager icon set and generates its WPF resources.")
+    parser = argparse.ArgumentParser(description="Validates the Sternik AD icon set and generates its WPF resources.")
     parser.add_argument("--validate", action="store_true", help="validate the sources only")
     parser.add_argument("--check", action="store_true", help="fail when a generated file is out of date (writes nothing)")
     parser.add_argument("--preview", action="store_true", help="render the contact sheets (needs Node with Playwright)")

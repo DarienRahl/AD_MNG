@@ -74,8 +74,9 @@ public enum ChangeAction
 
     /// <summary>
     /// Change the DACL of the object: <see cref="PlannedChange.Acl"/> holds the explicit ACEs to add and to remove. The
-    /// executor reads nTSecurityDescriptor (DACL), applies the delta (<see cref="Security.DaclEditor"/>) and writes the
-    /// result with the SD flags control DACL_SECURITY_INFORMATION – owner, group and SACL are never written.
+    /// executor reads nTSecurityDescriptor (DACL), applies the delta (<see cref="Security.DaclEditor"/>) - computed again
+    /// from that DACL for a permission option (<see cref="PlannedChange.AceRequirements"/>) - and writes the result with the
+    /// SD flags control DACL_SECURITY_INFORMATION – owner, group and SACL are never written.
     /// </summary>
     ModifySecurity,
 
@@ -88,6 +89,44 @@ public enum ChangeAction
 
     /// <summary>SYSVOL (K3): delete one file of the central store (<see cref="PlannedChange.Sysvol"/> carries its old content).</summary>
     DeletePolicyDefinitionsFile,
+
+    /// <summary>
+    /// DNS (track N, docs/dev/n2-dns-writes.md 4): add, change or delete <c>dnsRecord</c> values of the <c>dnsNode</c> at
+    /// <see cref="ObjectPlan.DistinguishedName"/> (<see cref="PlannedChange.Dns"/>): the node is added, or its values are
+    /// checked against those of the preview and then modified in one request. Stays before the CA actions.
+    /// </summary>
+    WriteDnsRecords,
+
+    /// <summary>
+    /// CA (P2a, docs/dev/p-certificate-services.md 3.3, 3.5): issue a certificate on behalf of the object (a user) through an
+    /// enrollment agent and write its key files – <see cref="PlannedChange.CertificateAuthority"/> with
+    /// <see cref="CertificateAuthorityChange.Issuance"/>; a typed password in <see cref="PlannedChange.Password"/>. Not reversible
+    /// (the undo is a revocation); a pending request is a success of the step.
+    /// </summary>
+    IssueCertificate,
+
+    /// <summary>CA (P4a): approve a pending request (<c>ResubmitRequest</c>, <i>Officer</i>; not reversible).</summary>
+    ApproveCertificateRequest,
+
+    /// <summary>CA (P4a): deny a pending request (<c>DenyRequest</c>, <i>Officer</i>; not reversible).</summary>
+    DenyCertificateRequest,
+
+    /// <summary>CA (P4a): revoke a certificate with a reason and a time (<i>Officer</i>; reversible only with <i>certificateHold</i>).</summary>
+    RevokeCertificate,
+
+    /// <summary>CA (P4a): take a <i>certificateHold</i> revocation back (<i>Officer</i>; reversible – hold again).</summary>
+    UnrevokeCertificate,
+
+    /// <summary>CA (P4a): publish the base and/or delta CRL (<c>PublishCRLs</c>, <i>Administrator</i>; not reversible).</summary>
+    PublishCrl,
+
+    /// <summary>
+    /// CA (P2b, docs/dev/p2b-certificate-issuance.md): submit a certificate request to the CA for a chosen template –
+    /// <see cref="PlannedChange.CertificateAuthority"/> with <see cref="CertificateAuthorityChange.Request"/> (a PKCS#10 of a
+    /// file, or a server certificate whose key the program makes); a server certificate's typed <c>.pfx</c> password is in
+    /// <see cref="PlannedChange.Password"/>. Not reversible (the undo is a revocation, or a denial of a pending request).
+    /// </summary>
+    SubmitCertificateRequest,
 }
 
 /// <summary>How <see cref="AttributeChange.NewValues"/> relate to the current values.</summary>
@@ -109,7 +148,10 @@ public enum AttributeChangeKind
 /// <summary>A planned change of one attribute with its value before and after (for the diff preview and rollback).</summary>
 /// <param name="Attribute">LDAP display name.</param>
 /// <param name="Kind">Semantics of <paramref name="NewValues"/>.</param>
-/// <param name="OldValues">Values read from the directory while planning.</param>
+/// <param name="OldValues">
+/// Values read from the directory while planning. A linked DN list with removals and additions has two changes; the
+/// addition, which follows the removal, has here what the removal leaves.
+/// </param>
 /// <param name="NewValues">Values to write (see <paramref name="Kind"/>).</param>
 public sealed record AttributeChange(
     string Attribute,
@@ -261,7 +303,7 @@ public static class IssueCodes
 
     /// <summary>
     /// The GPO holds settings kept as directory objects below CN=Machine/CN=User (software installation, wireless or wired
-    /// network policies) that a copy, backup, restore or import of AD Manager does not carry.
+    /// network policies) that a copy, backup, restore or import of Sternik AD does not carry.
     /// </summary>
     public const string GpoDirectorySettings = "GpoDirectorySettings";
 
@@ -299,7 +341,7 @@ public static class IssueCodes
     /// <summary>Copy/remove (K7): a masked or secret value ({1}, technical key) of GPO {0} – also preference items with cpassword (MS14-025) – is never copied.</summary>
     public const string GpoSettingSecret = "GpoSettingSecret";
 
-    /// <summary>Copy/remove (K7): the unit {1} (technical key) of GPO {0} cannot be copied or removed by AD Manager (scripts, [Registry Keys]/[File Security], audit options, comments, unreadable, truncated, ambiguous items, items of a scoped collection).</summary>
+    /// <summary>Copy/remove (K7): the unit {1} (technical key) of GPO {0} cannot be copied or removed by Sternik AD (scripts, [Registry Keys]/[File Security], audit options, comments, unreadable, truncated, ambiguous items, items of a scoped collection).</summary>
     public const string GpoSettingUnsupported = "GpoSettingUnsupported";
 
     /// <summary>Copy/remove (K7): the selected unit {1} (technical key) is no longer in GPO {0} as it was found (deleted or moved since the search).</summary>
@@ -353,7 +395,7 @@ public static class IssueCodes
     /// <summary>Merge (K7): {1} comments or script files of GPO {0} are not carried over (they are not settings).</summary>
     public const string GpoMergeNotCarried = "GpoMergeNotCarried";
 
-    /// <summary>Merge (K7): GPO {0} holds {1} files below Machine/ or User/ that AD Manager does not read (folder redirection, software installation …), so it cannot be merged.</summary>
+    /// <summary>Merge (K7): GPO {0} holds {1} files below Machine/ or User/ that Sternik AD does not read (folder redirection, software installation …), so it cannot be merged.</summary>
     public const string GpoMergeUnparsedFiles = "GpoMergeUnparsedFiles";
 
     /// <summary>Merge (K7): GPO {0} precedes GPO {1} in some containers and follows it in others; choose the conflict mode explicitly.</summary>
@@ -390,6 +432,137 @@ public static class IssueCodes
 
     /// <summary>The stored value a rewrite swaps is gone: it changed since the source read it.</summary>
     public const string Changed = "Changed";
+
+    /// <summary>
+    /// Pending plan (docs/dev/r2-powershell-writes.md 5.2): the change needs an object that another change of the plan deletes,
+    /// moves or renames.
+    /// </summary>
+    public const string PendingPlanConflict = "PendingPlanConflict";
+
+    /// <summary>
+    /// Pending plan (docs/dev/r2b-powershell-create.md 4): another object of the plan gets the same name in the container or
+    /// the same logon name; the attribute says which.
+    /// </summary>
+    public const string PendingPlanDuplicate = "PendingPlanDuplicate";
+
+    /// <summary>
+    /// Pending plan, a warning: two new objects of the plan have the same values that identify a person (first and last name,
+    /// employee ID or number, e-mail address, mobile phone).
+    /// </summary>
+    public const string PendingPlanSamePerson = "PendingPlanSamePerson";
+
+    /// <summary>Pending plan: the typed password was discarded (the window's session ended), so the step cannot run.</summary>
+    public const string PendingPasswordDiscarded = "PendingPasswordDiscarded";
+
+    // Password replication policy of a read-only domain controller (docs/dev/p6-aduc-tabs.md 3.3).
+
+    /// <summary>The allowed list gets a privileged or very broad principal ({0} its name): its passwords could be cached on the RODC.</summary>
+    public const string RodcCachesPrivileged = "RodcCachesPrivileged";
+
+    /// <summary>A default entry of the deny list ({0} its name) is removed.</summary>
+    public const string RodcDenyRemoved = "RodcDenyRemoved";
+
+    // The permission-based options (docs/dev/p5-acl.md); arguments as documented.
+
+    /// <summary>Protection from accidental deletion does not apply to a domain or directory partition head.</summary>
+    public const string ProtectNotApplicable = "ProtectNotApplicable";
+
+    /// <summary>"User cannot change password" applies to users and inetOrgPerson only.</summary>
+    public const string CannotChangePasswordNotApplicable = "CannotChangePasswordNotApplicable";
+
+    /// <summary>"Manager can update membership list" applies to groups only.</summary>
+    public const string ManagerUpdateNotApplicable = "ManagerUpdateNotApplicable";
+
+    /// <summary>"Manager can update membership list" is turned on for a group without a manager.</summary>
+    public const string GroupWithoutManager = "GroupWithoutManager";
+
+    /// <summary>The manager ({0} its name) cannot be read: deleted, in another domain, or no right.</summary>
+    public const string GroupManagerNotReadable = "GroupManagerNotReadable";
+
+    /// <summary>The manager ({0} its name) has no SID (a contact), so no rights can be given to it.</summary>
+    public const string GroupManagerWithoutSid = "GroupManagerWithoutSid";
+
+    /// <summary>The account may not write the DACL of the object.</summary>
+    public const string SecurityNotWritable = "SecurityNotWritable";
+
+    /// <summary>Protecting: the DACL of the parent container ({0} its name) cannot be read.</summary>
+    public const string ParentSecurityNotReadable = "ParentSecurityNotReadable";
+
+    /// <summary>Protecting: the DACL of the parent container ({0} its name) may not be written.</summary>
+    public const string ParentSecurityNotWritable = "ParentSecurityNotWritable";
+
+    /// <summary>Protecting: the parent container ({0} its name) is part of the plan and has errors, so it is not written.</summary>
+    public const string ParentHasErrors = "ParentHasErrors";
+
+    /// <summary>An entry that also applies to child objects still holds the option, and it is not edited here.</summary>
+    public const string PermissionOptionHeld = "PermissionOptionHeld";
+
+    /// <summary>"User cannot change password" together with "User must change password at next logon".</summary>
+    public const string CannotChangePasswordMustChange = "CannotChangePasswordMustChange";
+
+    /// <summary>Info: protecting also changes the parent container ({0} its name).</summary>
+    public const string ParentProtectionAdded = "ParentProtectionAdded";
+
+    /// <summary>
+    /// A manager ({0} its name) who cannot be read may still hold the entry: nothing tells which entry of the DACL is theirs.
+    /// </summary>
+    public const string GroupManagerEntryMayRemain = "GroupManagerEntryMayRemain";
+
+    // Protection from accidental deletion on delete and move (docs/dev/p5-protection.md 4); all are warnings, names are
+    // arguments only.
+
+    /// <summary>Delete: the object is protected from accidental deletion, so the DC normally refuses it.</summary>
+    public const string ProtectedFromDeletion = "ProtectedFromDeletion";
+
+    /// <summary>Move: the object is protected from accidental deletion, so the DC may refuse it.</summary>
+    public const string ProtectedFromMove = "ProtectedFromMove";
+
+    /// <summary>Delete with the subtree: {0} objects inside are protected ({1} the names of some of them).</summary>
+    public const string ProtectedContent = "ProtectedContent";
+
+    /// <summary>Delete or move: the DACL of the object cannot be read, so it may be protected.</summary>
+    public const string ProtectionUnknown = "ProtectionUnknown";
+
+    /// <summary>Delete with the subtree: the DACL of {0} objects inside cannot be read, so they may be protected.</summary>
+    public const string ContentProtectionUnknown = "ContentProtectionUnknown";
+
+    // Delegation (docs/dev/p6-delegation.md 5); arguments as documented.
+
+    /// <summary>A picked principal ({0} its name) does not exist any more.</summary>
+    public const string DelegationPrincipalNotFound = "DelegationPrincipalNotFound";
+
+    /// <summary>The principal ({0} its name) has no SID (a contact), so no rights can be given to it.</summary>
+    public const string DelegationPrincipalWithoutSid = "DelegationPrincipalWithoutSid";
+
+    /// <summary>The principal ({0} its name) is a distribution group, which cannot hold rights.</summary>
+    public const string DelegationDistributionGroup = "DelegationDistributionGroup";
+
+    /// <summary>The principal ({0} its name) is a user or computer account, not a group.</summary>
+    public const string DelegationAccountPrincipal = "DelegationAccountPrincipal";
+
+    /// <summary>The target ({0} its name) is Tier 0 or holds Tier 0 objects.</summary>
+    public const string DelegationTier0Target = "DelegationTier0Target";
+
+    /// <summary>The principal ({0} its name) is Tier 0 or a member of a Tier 0 group.</summary>
+    public const string DelegationTier0Principal = "DelegationTier0Principal";
+
+    /// <summary>The principal ({0} its name) is one that nearly everybody is (Domain Users, Domain Computers …).</summary>
+    public const string DelegationBroadPrincipal = "DelegationBroadPrincipal";
+
+    /// <summary>The Tier 0 checks could not run.</summary>
+    public const string DelegationTier0NotChecked = "DelegationTier0NotChecked";
+
+    /// <summary>Removal: the entry's trustee ({0} its name or SID) is not a domain SID, so Windows setup or a product may have set it.</summary>
+    public const string DelegationNonDomainTrustee = "DelegationNonDomainTrustee";
+
+    /// <summary>Removal: the object ({0} its name) is Tier 0.</summary>
+    public const string DelegationTier0Object = "DelegationTier0Object";
+
+    /// <summary>
+    /// Removal: the object ({0} its name) is a Group Policy object, whose SYSVOL folder follows its permissions only through
+    /// its own permission tabs.
+    /// </summary>
+    public const string DelegationGroupPolicy = "DelegationGroupPolicy";
 }
 
 /// <summary>One step for one object. Steps of an object run sequentially in list order.</summary>
@@ -403,7 +576,12 @@ public sealed record PlannedChange
     /// <summary>Group DN (membership), new parent DN (move), new RDN (rename) or the full new DN (restore).</summary>
     public string? TargetDn { get; init; }
 
-    /// <summary>New password for <see cref="ChangeAction.ResetPassword"/>. Sensitive: never log, never persist.</summary>
+    /// <summary>
+    /// New password for <see cref="ChangeAction.ResetPassword"/>, or the typed key-file password of a
+    /// <see cref="ChangeAction.IssueCertificate"/> (docs/dev/p-certificate-services.md 3.3) or of the <c>.pfx</c> of a
+    /// <see cref="ChangeAction.SubmitCertificateRequest"/> server certificate (both never exported, never in a script, never
+    /// shown back). Sensitive: never log, never persist.
+    /// </summary>
     public string? Password { get; init; }
 
     /// <summary>SYSVOL step data (<see cref="ChangeAction.CreateGpoFolder"/> … <see cref="ChangeAction.DeleteGpoFolder"/>).</summary>
@@ -417,15 +595,65 @@ public sealed record PlannedChange
     /// <summary>ACEs added and removed by <see cref="ChangeAction.ModifySecurity"/> (a delta on the DACL read at execution).</summary>
     public Security.AclChange? Acl { get; init; }
 
+    /// <summary>
+    /// Rights that must or must not be in the DACL after a <see cref="ChangeAction.ModifySecurity"/> step of a permission
+    /// option (docs/dev/p5-acl.md). When there are any, the executor computes the delta again from the DACL it reads instead
+    /// of applying <see cref="Acl"/> (the delta of plan time, kept for the preview and the export), so what others changed
+    /// meanwhile is kept and the wanted state is reached. Empty for every other step.
+    /// </summary>
+    public IReadOnlyList<Security.AceRequirement> AceRequirements { get; init; } = [];
+
+    /// <summary>
+    /// The <see cref="ChangeAction.ModifySecurity"/> step that writes only the entry of a container which protects objects below
+    /// it (<see cref="ParentProtection.EntryStep"/>).
+    /// </summary>
+    public bool IsParentEntry { get; init; }
+
+    /// <summary>CA step data (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>, <see cref="ChangeAction.SubmitCertificateRequest"/>).</summary>
+    public CertificateAuthorityChange? CertificateAuthority { get; init; }
+
+    /// <summary>The record values of <see cref="ChangeAction.WriteDnsRecords"/>.</summary>
+    public DnsRecordChange? Dns { get; init; }
+
     public IReadOnlyList<ValidationIssue> Issues { get; init; } = [];
 
     public bool HasErrors => Issues.Any(i => i.Severity == IssueSeverity.Error);
 
-    /// <summary>Never print the password, nor SYSVOL content (paths and byte counts only).</summary>
+    /// <summary>
+    /// Never print the password, nor SYSVOL content (paths and byte counts only), nor CA values (kinds only), nor DNS values
+    /// (counts only).
+    /// </summary>
     public override string ToString() =>
         $"{Action} target={TargetDn} attributes=[{string.Join(", ", Attributes.Select(a => a.Attribute))}]"
         + (Sysvol is null ? string.Empty : $" sysvol=[{Sysvol}]")
-        + (GpoVersion is null ? string.Empty : $" version=[{GpoVersion}]");
+        + (GpoVersion is null ? string.Empty : $" version=[{GpoVersion}]")
+        + (CertificateAuthority is null ? string.Empty : $" ca=[{CertificateAuthority}]")
+        + (Dns is null ? string.Empty : $" dns=[{Dns}]");
+}
+
+/// <summary>
+/// The entry of a container that protects objects below it from deletion (the deny of Delete all child objects,
+/// docs/dev/p5-acl.md): the objects it serves, and the step of the container that writes the entry. It is a step of its own,
+/// apart from a security step of the container's own. The preview follows the check boxes of those objects, a retry plans
+/// them again, and an undo takes the entry out only after their protection.
+/// </summary>
+public sealed record ParentProtection
+{
+    /// <summary>The DNs of the objects whose protection the entry serves.</summary>
+    public required IReadOnlyList<string> Children { get; init; }
+
+    /// <summary>
+    /// The security step that writes the entry and nothing else (<see cref="PlannedChange.IsParentEntry"/>), one of the
+    /// object's <see cref="ObjectPlan.Changes"/>. A plan puts it first, so that another change of the container that fails
+    /// does not leave the objects below it half protected; an undo takes it out last.
+    /// </summary>
+    public required PlannedChange EntryStep { get; init; }
+
+    /// <summary>The entry is taken out (an undo): only when the protection of every object it serves is gone.</summary>
+    public bool RemovesEntry => EntryStep.Acl is { Added.Count: 0, Removed.Count: > 0 };
+
+    /// <summary>Counts only (no DNs).</summary>
+    public override string ToString() => $"ParentProtection {{ Children = {Children.Count} }}";
 }
 
 /// <summary>All planned steps for one directory object.</summary>
@@ -459,6 +687,15 @@ public sealed record ObjectPlan
 
     public IReadOnlyList<PlannedChange> Changes { get; init; } = [];
 
+    /// <summary>
+    /// The object is not a target of the request: it is in the plan only for the entry that protects objects below it
+    /// (<see cref="ParentProtection"/>).
+    /// </summary>
+    public bool ForChildrenOnly { get; init; }
+
+    /// <summary>Set when a step of this object writes the entry that protects objects below it.</summary>
+    public ParentProtection? ParentProtection { get; init; }
+
     /// <summary>Object level findings (not found, protected object...).</summary>
     public IReadOnlyList<ValidationIssue> Issues { get; init; } = [];
 
@@ -470,6 +707,28 @@ public sealed record ObjectPlan
 
     /// <summary>Nothing to do (all values already as requested).</summary>
     public bool IsNoOp => Changes.Count == 0 || Changes.All(c => c.Action == ChangeAction.Modify && c.Attributes.Count == 0);
+
+    /// <summary>
+    /// The object without the entry for the objects below it (the same plan without <see cref="ParentProtection"/>); null when
+    /// it is in the plan for that entry only.
+    /// </summary>
+    public ObjectPlan? WithoutParentEntry()
+    {
+        if (ParentProtection is null)
+        {
+            return this;
+        }
+
+        return ForChildrenOnly ? null : this with { Changes = [.. Changes.Where(c => !c.IsParentEntry)], ParentProtection = null };
+    }
+
+    /// <summary>
+    /// The object with the entry for the objects below it and nothing else, so it is in the plan for them only; the object
+    /// itself when it holds no such entry.
+    /// </summary>
+    public ObjectPlan ParentEntryOnly() => ParentProtection is not { } protection
+        ? this
+        : this with { Changes = [protection.EntryStep], Issues = [], ForChildrenOnly = true };
 }
 
 /// <summary>
@@ -505,10 +764,24 @@ public sealed record ChangePlan
     /// <summary>A sequential plan with an error on any object: nothing of it runs.</summary>
     public bool IsBlocked => Sequential && Objects.Any(o => o.HasErrors);
 
+    /// <summary>
+    /// Execute the objects one at a time in plan order (parallelism 1, whatever the batch options say) – without the
+    /// all-or-nothing of <see cref="Sequential"/>: an object with errors is skipped and a failed object does not stop the run
+    /// (the CA plans of docs/dev/p-certificate-services.md 3.3 and 3.5: people are processed one at a time, Stop ends the run
+    /// after the current person).
+    /// </summary>
+    public bool OneAtATime { get; init; }
+
     public int ErrorCount => Objects.Count(o => o.HasErrors);
 
     public int NoOpCount => Objects.Count(o => !o.HasErrors && o.IsNoOp);
 
-    /// <summary>True when the plan contains a password (results export must warn / mask).</summary>
-    public bool ContainsPasswords => Objects.Any(o => o.Changes.Any(c => c.Password is not null));
+    /// <summary>
+    /// True when the plan contains a password that an export could include or a script must prompt for (results export must warn /
+    /// mask). The typed key-file password of a <see cref="ChangeAction.IssueCertificate"/> and the typed <c>.pfx</c> password of
+    /// a <see cref="ChangeAction.SubmitCertificateRequest"/> do not count: no report, export or script ever writes them or asks
+    /// for them (<c>certreq</c> needs none), so they must not raise the export's question or the script's prompt line.
+    /// </summary>
+    public bool ContainsPasswords => Objects.Any(o => o.Changes.Any(c => c.Password is not null
+        && c.Action is not (ChangeAction.IssueCertificate or ChangeAction.SubmitCertificateRequest)));
 }

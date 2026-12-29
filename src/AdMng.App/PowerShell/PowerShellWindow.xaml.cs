@@ -6,13 +6,14 @@ using System.Windows.Input;
 using System.Windows.Media;
 using AdMng.App.Infrastructure;
 using AdMng.App.Services;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.PowerShell;
 
 namespace AdMng.App.PowerShell;
 
 /// <summary>
-/// The PowerShell window of a connection (<see cref="PowerShellWindowViewModel"/>; track R, stage R1): the scrollback, the line editor
-/// and the buttons. It owns one thing the view model cannot: the width of the output in characters (the engine formats tables for it)
+/// The PowerShell window of a connection (<see cref="PowerShellWindowViewModel"/>; track R, stages R1 and R2a): the scrollback, the
+/// pending change plan, the line editor and the buttons. It owns one thing the view model cannot: the width of the output in characters (the engine formats tables for it)
 /// and the follow of the end of the scrollback while the operator has not scrolled up. The window is closed with its connection
 /// window; the runspace is disposed with the view model.
 /// </summary>
@@ -60,6 +61,8 @@ public partial class PowerShellWindow : Window, IDialogResultWindow
     internal PowerShellEditor EditorControl => Editor;
 
     internal ListBox Output => OutputList;
+
+    internal ListView Plan => PlanList;
 
     /// <summary>How many scroll requests the window queued (a test checks that a burst of changes queues one).</summary>
     internal int ScrollRequests { get; private set; }
@@ -127,6 +130,22 @@ public partial class PowerShellWindow : Window, IDialogResultWindow
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (PlanList.IsKeyboardFocusWithin)
+        {
+            // Enter opens the selected object, Esc goes back to the command line, as in the output.
+            if (e.Key is Key.Enter or Key.Return && Keyboard.Modifiers == ModifierKeys.None && OpenPlanItem())
+            {
+                e.Handled = true;
+            }
+            else if (e.Key is Key.Escape)
+            {
+                Editor.FocusInput();
+                e.Handled = true;
+            }
+
+            return;
+        }
+
         if (!OutputList.IsKeyboardFocusWithin)
         {
             return;
@@ -160,6 +179,42 @@ public partial class PowerShellWindow : Window, IDialogResultWindow
         {
             Editor.FocusInput();
             e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Opens the properties of the object selected in the pending plan; false when none is selected. A new object is not in
+    /// the directory yet (<see cref="PendingPlanItem.IsNew"/>): there is nothing to open, and the key or the double click is
+    /// taken all the same, so that it does nothing.
+    /// </summary>
+    private bool OpenPlanItem()
+    {
+        if (PlanList.SelectedItem is not PendingPlanItem item)
+        {
+            return false;
+        }
+
+        if (!item.IsNew)
+        {
+            ViewModel.OpenObjectCommand.Execute(item.DistinguishedName);
+        }
+
+        return true;
+    }
+
+    private void OnPlanItemDoubleClick(object sender, MouseButtonEventArgs e) => e.Handled = OpenPlanItem();
+
+    /// <summary><i>Open in the program</i> is for an object that exists.</summary>
+    private void OnPlanSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        PlanOpenMenu.IsEnabled = PlanList.SelectedItem is not PendingPlanItem { IsNew: true };
+
+    private void OnPlanOpenClick(object sender, RoutedEventArgs e) => OpenPlanItem();
+
+    private void OnPlanCopyDnClick(object sender, RoutedEventArgs e)
+    {
+        if (PlanList.SelectedItem is PendingPlanItem item)
+        {
+            ViewModel.CopyDistinguishedNameCommand.Execute(item.DistinguishedName);
         }
     }
 

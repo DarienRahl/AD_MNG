@@ -1,0 +1,235 @@
+<!--
+  "Tools → Object counts…" (ContainerCountsViewModel, modeless, one per connection window; docs/dev/p4-reports.md 3.2 and 5):
+  users, computers, groups and contacts in each OU and container of the domain (or of a chosen container), directly in it and
+  with all sub-containers, counted on the window's domain controller. Rows come in tree order, indented by level; empty
+  containers can be hidden. The rows are exported to a CSV file the operator chooses, shown in the tree or handed to the
+  value extraction. Nothing is written here and nothing is kept.
+  Feedback (track V): one status line at the top (PageStatus) says the running count (with Stop), how it ended, the summary
+  of the rows shown and that the window has no session. "Read" is an action button: while the count runs it is its Cancel.
+-->
+<Window x:Class="AdMng.App.Reports.ContainerCountsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:r="clr-namespace:AdMng.Presentation.Reports;assembly=AdMng.Presentation"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1220"
+        Height="720"
+        MinWidth="820"
+        MinHeight="440"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- The window's commands for the context menu and the key bindings, independent of their DataContext. -->
+    <c:BindingProxy x:Key="ReportProxy" Data="{Binding}" />
+
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="HeaderText" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Margin" Value="0,0,6,4" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
+
+    <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Path, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick" />
+    </Style>
+  </Window.Resources>
+
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReadCommand}" />
+  </Window.InputBindings>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <Button x:Name="CloseButton"
+              HorizontalAlignment="Right"
+              Command="{Binding CloseCommand}"
+              Content="{l:Tr Common.Close}"
+              IsCancel="True"
+              Style="{StaticResource Ad.DialogButton}" />
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- What is counted: the domain or a container. -->
+    <Grid Margin="16,8,16,0" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Style="{StaticResource Label}" Text="{l:Tr Reports.View.Scope}" />
+      <StackPanel Grid.Column="1" Margin="0,0,12,0" Orientation="Horizontal">
+        <TextBlock x:Name="ScopeText"
+                   MaxWidth="460"
+                   Margin="0,0,10,0"
+                   VerticalAlignment="Center"
+                   Text="{Binding BaseText, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis"
+                   ToolTip="{Binding BaseDn, Mode=OneWay}" />
+        <Button x:Name="PickButton"
+                Margin="0,0,6,0"
+                Command="{Binding PickContainerCommand}"
+                Content="{l:Tr Reports.View.PickContainer}" />
+        <Button x:Name="DomainButton"
+                Command="{Binding UseDomainCommand}"
+                Content="{l:Tr Reports.View.WholeDomain}" />
+      </StackPanel>
+      <c:ActionButton x:Name="ReadButton"
+                      Grid.Column="2"
+                      MinWidth="120"
+                      CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                      Command="{Binding ReadCommand}"
+                      Content="{l:Tr Reports.View.Read}"
+                      IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                      IsRunning="{Binding ReadCommand.IsRunning, Mode=OneWay}"
+                      Style="{StaticResource Ad.AccentDialogActionButton}" />
+    </Grid>
+
+    <!-- The rows shown and what can be done with them. -->
+    <WrapPanel x:Name="Toolbar" Margin="16,8,16,4" DockPanel.Dock="Top">
+      <CheckBox x:Name="HideEmptyBox"
+                Margin="0,0,18,4"
+                Content="{l:Tr Reports.Containers.HideEmpty}"
+                IsChecked="{Binding HideEmpty}" />
+      <Button x:Name="ExportButton"
+              Command="{Binding ExportCsvCommand}"
+              Content="{l:Tr Reports.View.ExportCsv}"
+              Style="{StaticResource ToolButton}" />
+      <Button x:Name="ShowInTreeButton"
+              Command="{Binding ShowInTreeCommand}"
+              Content="{l:Tr Reports.View.ShowInTree}"
+              Style="{StaticResource ToolButton}"
+              Visibility="{Binding CanLocate, Mode=OneTime, Converter={StaticResource Ad.BoolToVisibility}}" />
+      <Button x:Name="ExtractButton"
+              Command="{Binding ExtractValuesCommand}"
+              Content="{l:Tr Extraction.Command}"
+              Style="{StaticResource ToolButton}" />
+    </WrapPanel>
+
+    <Grid Margin="16,0,16,12">
+      <ListView x:Name="ContainerList"
+                AutomationProperties.Name="{Binding WindowTitle, Mode=OneWay}"
+                ItemContainerStyle="{StaticResource RowStyle}"
+                ItemsSource="{Binding Rows, Mode=OneWay}"
+                SelectedItem="{Binding SelectedItem}"
+                SelectionMode="Single"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.InputBindings>
+          <KeyBinding Key="Enter" Command="{Binding Data.ShowInTreeCommand, Source={StaticResource ReportProxy}}" />
+        </ListView.InputBindings>
+        <ListView.ContextMenu>
+          <ContextMenu>
+            <MenuItem Command="{Binding Data.ShowInTreeCommand, Source={StaticResource ReportProxy}}"
+                      FontWeight="SemiBold"
+                      Header="{l:Tr Reports.View.ShowInTree}"
+                      InputGestureText="Enter"
+                      Visibility="{Binding Data.CanLocate, Source={StaticResource ReportProxy}, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <MenuItem Command="{Binding Data.ExtractValuesCommand, Source={StaticResource ReportProxy}}"
+                      Header="{l:Tr Extraction.Command}" />
+          </ContextMenu>
+        </ListView.ContextMenu>
+        <ListView.View>
+          <GridView x:Name="ContainerColumns" AllowsColumnReorder="False">
+            <GridViewColumn Width="320" Header="{l:Tr Common.Name}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type r:ContainerCountRowViewModel}">
+                  <DockPanel ToolTip="{Binding Path, Mode=OneWay}">
+                    <Border Width="{Binding Indent, Mode=OneWay}" DockPanel.Dock="Left" />
+                    <c:ObjectIconView Margin="0,0,6,0"
+                                      VerticalAlignment="Center"
+                                      DockPanel.Dock="Left"
+                                      Icon="{Binding Icon, Mode=OneWay}"
+                                      Size="16" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="150" DisplayMemberBinding="{Binding TypeText, Mode=OneWay}" Header="{l:Tr Columns.Type}" />
+            <GridViewColumn Width="86" DisplayMemberBinding="{Binding Users, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.Users}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="86" DisplayMemberBinding="{Binding Computers, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.Computers}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="70" DisplayMemberBinding="{Binding Groups, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.Groups}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="70" DisplayMemberBinding="{Binding Contacts, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.Contacts}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="70" DisplayMemberBinding="{Binding Total, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.Total}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="110" DisplayMemberBinding="{Binding AllUsers, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.AllUsers}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="110" DisplayMemberBinding="{Binding AllComputers, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.AllComputers}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="110" DisplayMemberBinding="{Binding AllGroups, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.AllGroups}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="110" DisplayMemberBinding="{Binding AllContacts, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.AllContacts}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+            <GridViewColumn Width="110" DisplayMemberBinding="{Binding AllTotal, Mode=OneWay}">
+              <GridViewColumn.Header>
+                <TextBlock Style="{StaticResource HeaderText}" Text="{l:Tr Reports.Containers.Column.AllTotal}" />
+              </GridViewColumn.Header>
+            </GridViewColumn>
+          </GridView>
+        </ListView.View>
+      </ListView>
+      <!-- The first count of what is shown: placeholder rows under the column headers. -->
+      <c:Skeleton x:Name="ListSkeleton" Margin="0,44,0,0" IsActive="{Binding IsBusy, Mode=OneWay}" />
+      <c:EmptyState x:Name="ListEmptyState"
+                    ActionCommand="{Binding ReadCommand}"
+                    ActionText="{Binding EmptyActionText, Mode=OneWay}"
+                    FocusTarget="{Binding ElementName=ContainerList}"
+                    Icon="{x:Static icons:ObjectIcon.OrganizationalUnit}"
+                    Message="{Binding EmptyMessage, Mode=OneWay}" />
+    </Grid>
+  </DockPanel>
+</Window>

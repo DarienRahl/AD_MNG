@@ -18,19 +18,19 @@ namespace AdMng.PowerShell.Guards;
 internal static class InputGuard
 {
     internal const string UsingMessage =
-        "'using module' and 'using assembly' are not available in the AD Manager PowerShell window: it loads no module and no assembly (the list of modules Import-Module may load is empty). Nothing of the command was run.";
+        "'using module' and 'using assembly' are not available in the Sternik AD PowerShell window: it loads no module and no assembly (the list of modules Import-Module may load is empty). Nothing of the command was run.";
 
     internal const string BackgroundMessage =
-        "The background operator '&' at the end of a pipeline is not available in the AD Manager PowerShell window: a background job would keep running after the command ends. Nothing of the command was run.";
+        "The background operator '&' at the end of a pipeline is not available in the Sternik AD PowerShell window: a background job would keep running after the command ends. Nothing of the command was run.";
 
     internal const string ParallelMessage =
-        "ForEach-Object -Parallel and -AsJob are not available in the AD Manager PowerShell window: their script blocks would run in runspaces of their own, outside the window's language mode, and a job would keep running after the command ends. Use ForEach-Object without them. Nothing of the command was run.";
+        "ForEach-Object -Parallel and -AsJob are not available in the Sternik AD PowerShell window: their script blocks would run in runspaces of their own, outside the window's language mode, and a job would keep running after the command ends. Use ForEach-Object without them. Nothing of the command was run.";
 
     internal const string RedirectionMessage =
-        "Redirecting output to a file ('>', '>>') is not available in the AD Manager PowerShell window: it writes a file only through Export-AdmList or Start-Transcript -Path ('> $null' still discards output). Nothing of the command was run.";
+        "Redirecting output to a file ('>', '>>') is not available in the Sternik AD PowerShell window: it writes a file only through Export-AdmList or Start-Transcript -Path ('> $null' still discards output). Nothing of the command was run.";
 
     internal const string TooComplexMessage =
-        "The command is too long (more than 262144 characters) or nested too deeply (parentheses or script blocks within one another, or a chain of hundreds of operators) for the AD Manager PowerShell window: the PowerShell engine could end the whole program on it. Nothing of the command was run.";
+        "The command is too long (more than 262144 characters) or nested too deeply (parentheses or script blocks within one another, or a chain of hundreds of operators) for the Sternik AD PowerShell window: the PowerShell engine could end the whole program on it. Nothing of the command was run.";
 
     /// <summary>The message refusing <paramref name="script"/>, or null when nothing in it is refused.</summary>
     public static string? Refusal(string script)

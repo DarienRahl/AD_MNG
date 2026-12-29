@@ -1,8 +1,8 @@
 **English** · [Polski](../ZASADY-GRUPY.md)
 
-# Group Policy (GPO) in AD Manager
+# Group Policy (GPO) in Sternik AD
 
-From stage **K2**, AD Manager manages Group Policy Objects without the GPMC console: a GPO tree in the main window, a
+From stage **K2**, Sternik AD manages Group Policy Objects without the GPMC console: a GPO tree in the main window, a
 *Group Policy* tab for a domain, OU and site, creating, copying, renaming and deleting GPOs, linking them to containers
 (order, enforcement, disabling links, blocking inheritance), GPO status, security filtering, WMI filters, delegation,
 GPMC-compatible backups (restore and import of settings) and comparison of two GPOs.
@@ -11,7 +11,7 @@ GPMC-compatible backups (restore and import of settings) and comparison of two G
 (attributes, files with differences, GPO versions, folder permissions) and the PowerShell equivalent, then *Execute*, the
 result and *Undo*.
 
-From stage **K3**, **Administrative Templates (ADMX)** settings are edited in AD Manager – like in Microsoft's *Group
+From stage **K3**, **Administrative Templates (ADMX)** settings are edited in Sternik AD – like in Microsoft's *Group
 Policy Management Editor* – and the domain's **central store** of templates is updated from vendor packages (Windows,
 Microsoft 365 Apps, Edge, Chrome, Firefox, custom ADMX) or by downloading the latest Edge, Chrome and Firefox templates
 straight from the vendor (chapters 7 and 8). From stage **K5**, the *"what will the computer get"* model shows which
@@ -34,7 +34,7 @@ and 6 as well as *K2 as built* (15), *K3 as built* (17), K5 (18), K4 (19), K6 (2
 | Place | What it gives |
 |---|---|
 | Tree, under the domain | the nodes **Group Policy Objects** (all GPOs of the domain, alphabetically), **WMI Filters** and **Sites** (with the sites as nodes) – always at the top, before the domain containers |
-| *View → Group Policy in the tree* | hides and shows these nodes (the setting is remembered) |
+| *View → Group Policy in the tree* | hides and shows these nodes (the setting is remembered; the same is in *Settings → Group Policy and certificates*) |
 | *Action → Group Policy* | *Group Policy* of the current container, *Create a GPO in this domain, and Link it here…*, *Link an Existing GPO…*, *Block Inheritance*, *Group Policy Objects*, *WMI Filters* |
 | Context menu of a domain and OU in the tree | the same commands for the clicked container (site: without blocking inheritance) |
 | Context menu of a GPO in the tree | *Open*, *GPO Status*, *Back Up…*, *Copy…*, *Rename*, *Delete…* (unavailable for the two default GPOs), *Compare with…*, *History in the Watchdog* |
@@ -116,7 +116,8 @@ over WinRM, [COMPUTERS.md](COMPUTERS.md)) with WQL queries.
 | Align versions, repair folder permissions | `versionNumber` and `GPT.INI`; permissions of the SYSVOL folder | – |
 
 **Deleting a GPO** requires retyping the GPO name; the message names the domain. First the window offers a backup
-(*Create a backup before deleting* – on by default, the choice is remembered). When the folder could not be deleted, the
+(*Create a backup before deleting* – on by default, the choice is remembered; *Back up before deleting* in *Settings →
+Group Policy and certificates* changes it too). When the folder could not be deleted, the
 status line of the GPO tab offers *Delete the remaining folder* (it refuses when the GPO exists again). *Undo* after deleting a GPO or a WMI
 filter does not restore the links or filters that pointed to the deleted object.
 
@@ -163,14 +164,15 @@ again (e.g. delete the incomplete GPO).
 ## 5. Backups, restore and import
 
 **GPMC-compatible format**: `manifest.xml` (merged with the existing one), in the `{BackupId}` folder the files
-`Backup.xml`, `bkupInfo.xml`, `DomainSysvol\GPO\…` (GPO files byte for byte) and AD Manager's `admng.json` (SHA-256 sums
+`Backup.xml`, `bkupInfo.xml`, `DomainSysvol\GPO\…` (GPO files byte for byte) and Sternik AD's `admng.json` (SHA-256 sums
 of the files, GPO links at the time of the backup, the WMI filter definition). Thanks to this, `Restore-GPO` or GPMC
-can also restore a backup, and AD Manager restores backups made in GPMC (also Microsoft Security Compliance Toolkit
+can also restore a backup, and Sternik AD restores backups made in GPMC (also Microsoft Security Compliance Toolkit
 packages through *Import Settings*). Compatibility in both directions will be confirmed by a pilot on a Windows domain
 controller – the backup window says so explicitly.
 
 - **Backup** – writes only to a folder chosen by the operator (local or UNC; *Browse…*, the folder is remembered), with
-  a comment. Progress and result are visible in the activity center; the window shows the `Backup-GPO` equivalent. The
+  a comment (the proposed comment is set by *Backup comment* in *Settings → Group Policy and certificates*, `{0}` is the
+  date). Progress and result are visible in the activity center; the window shows the `Backup-GPO` equivalent. The
   directory is not changed, and a failed backup deletes whatever it managed to write.
 - **Restore from Backup** – a list of backups in the folder (name, domain, time, comment); an existing GPO gets the
   files, name, status, extension names, WMI filter (if it exists) and explicit permissions from the backup, versions
@@ -268,7 +270,7 @@ rows are already shown while the templates are read), a notification says it.
    (`%WINDIR%\PolicyDefinitions` – this is how a central store is created when the domain has none); **Download
    Microsoft Edge / Google Chrome / Mozilla Firefox** – the latest templates straight from the vendor.
    Windows and Microsoft 365 Apps templates have no fixed address – you download them from Microsoft's site and point to
-   the file. MSI and EXE packages are unpacked by Windows (`msiexec /a`, `/extract`), and a CAB archive – by AD Manager
+   the file. MSI and EXE packages are unpacked by Windows (`msiexec /a`, `/extract`), and a CAB archive – by Sternik AD
    in memory, with the Windows CAB library (`cabinet.dll`), without writing its files to disk. Always from a copy in a
    private temporary folder of the profile – the copy is opened read-only, so nobody can swap it between the signature
    check and unpacking – and the folder is deleted right after the files are loaded. A CAB that would unpack to more
@@ -324,7 +326,7 @@ the central store does not exist yet is said by a note above the files.
 
 ## 9. What the computer will get (Group Policy modeling)
 
-From stage **K5**, AD Manager answers the question *"which GPOs and what settings will this computer (and this user)
+From stage **K5**, Sternik AD answers the question *"which GPOs and what settings will this computer (and this user)
 get?"* – without logging on to the computer and without `gpresult`, like *Group Policy Modeling* in GPMC, but computed
 in the program from what is in AD and SYSVOL of the window's controller (nothing is run on the controller or on the
 computer).
@@ -662,7 +664,7 @@ not stop the others from being copied:
 | audit options and global object access auditing | *Audit options and global object access auditing are not copied – set them in GPMC.* |
 | comments of the GPO and of settings | *Comments are not copied.* |
 | a setting from a file that could not be read; a setting with too long a name | *The file could not be read.* / *The setting's name is too long to be identified exactly.* |
-| a preference item the program cannot identify unambiguously, and settings of other kinds | *AD Manager cannot copy this kind of setting – change it in GPMC.* |
+| a preference item the program cannot identify unambiguously, and settings of other kinds | *Sternik AD cannot copy this kind of setting – change it in GPMC.* |
 | a preference item in a collection with item-level targeting or in a disabled collection (copied outside the collection, it would lose its conditions) | *The item is in a collection with item-level targeting or a disabled collection – copy it in GPMC.* |
 
 Also refused, with a message in the plan preview: an ADMX policy when the administrative templates are not loaded; a
@@ -721,7 +723,7 @@ moved); the forest has other domains (their links to A are not replaced); a part
 preference items of A have the option *Remove this item when it is no longer applied*.
 
 **The merge is refused** when A has settings that cannot be copied (the list *These settings cannot be copied, so the
-GPOs cannot be merged:* with the reasons), settings stored in the directory or files AD Manager does not read (e.g.
+GPOs cannot be merged:* with the reasons), settings stored in the directory or files Sternik AD does not read (e.g.
 folder redirection, software installation), when A or B was read only in part, when A is one of the two default GPOs or
 when A and B are the same GPO. **Undo** restores B's files, the links and A's status.
 
@@ -795,21 +797,21 @@ exporting to CSV or HTML – where the operator points (chapter 14).
   settings, merging GPOs); links, GPO status, rename, WMI filter and block inheritance change only AD and keep working.
   The settings search and the cleanup (chapter 12) then have only directory data.
 
-## 14. What AD Manager writes to disk
+## 14. What Sternik AD writes to disk
 
 Nothing from the directory or SYSVOL (rule 1): GPOs, links, settings, ADMX templates and differences are only in memory
 while they are visible. Only the following are remembered: the visibility of GPO nodes in the tree, the last backup
-folder, the backup comment template and the choice *Create a backup before deleting*. Files are created only where the
-operator points: GPO backups, the copy of the central store before an update, the export of the comparison and the model
-(chapter 9) to CSV, the HTML report of GPO settings, the export of diagnostics (chapter 11), of settings search results
-and of cleanup proposals (chapter 12) to CSV or HTML. The diagnostics results are only in the tab's memory, and the read
-of the settings of all GPOs, the search results and the cleanup proposals only in the memory of the connection window
-(without a search history).
-Security settings (chapter 10) are only in the tab's memory until written to SYSVOL. Vendor template packages (vendor
-files, not directory data) are kept in memory; only MSI and EXE installers and CAB archives are copied to the profile's
-temporary folder (installers are also unpacked there, CAB – in memory), deleted right after loading. The audit log
-contains, for SYSVOL changes, the paths of files in the GPO folder or the central store, sizes and SHA-256 sums – not
-the content of the files.
+folder, the backup comment template and the choice *Create a backup before deleting* (three of them are set in *Settings
+→ Group Policy and certificates*, [SETTINGS.md, chapter 9](SETTINGS.md#9-group-policy-and-certificates)). Files are
+created only where the operator points: GPO backups, the copy of the central store before an update, the export of the
+comparison and the model (chapter 9) to CSV, the HTML report of GPO settings, the export of diagnostics (chapter 11), of
+settings search results and of cleanup proposals (chapter 12) to CSV or HTML. The diagnostics results are only in the
+tab's memory, and the read of the settings of all GPOs, the search results and the cleanup proposals only in the memory
+of the connection window (without a search history). Security settings (chapter 10) are only in the tab's memory until
+written to SYSVOL. Vendor template packages (vendor files, not directory data) are kept in memory; only MSI and EXE
+installers and CAB archives are copied to the profile's temporary folder (installers are also unpacked there, CAB – in
+memory), deleted right after loading. The audit log contains, for SYSVOL changes, the paths of files in the GPO folder
+or the central store, sizes and SHA-256 sums – not the content of the files.
 
 ## 15. Limitations and pilot
 
@@ -821,9 +823,9 @@ the content of the files.
   vendors' formats (the test environment has no access to their servers). Unpacking MSI, EXE and CAB and checking the
   signature work only on Windows: the signature check (on a .NET library signed by Microsoft) and CAB unpacking (on test
   files from `makecab`) are verified by CI on Windows, Microsoft's MSI and EXE installers – the pilot.
-- To be confirmed in the pilot (Windows Server 2025, Windows 11): GPMC restores AD Manager's backups, and AD Manager
-  GPMC's backups (with and without `gpreport.xml`); GPMC does not report inconsistent permissions after AD Manager's
-  changes; GPMC permission level masks and the `msWMI-Parm2` format of WMI filters; a GPO created in AD Manager works
+- To be confirmed in the pilot (Windows Server 2025, Windows 11): GPMC restores Sternik AD's backups, and Sternik AD
+  GPMC's backups (with and without `gpreport.xml`); GPMC does not report inconsistent permissions after Sternik AD's
+  changes; GPMC permission level masks and the `msWMI-Parm2` format of WMI filters; a GPO created in Sternik AD works
   like one created in GPMC (`gpresult /h`); a `Registry.pol` written by the template editor is identical to the file
   from Microsoft's editor for the same settings, and the client applies them as if set in GPMC; updating the central
   store from current Windows 11 / Server 2025, Microsoft 365 Apps, Edge, Chrome and Firefox packages – including that
@@ -835,7 +837,7 @@ the content of the files.
 - Security settings (K4) were verified by tests on a fake directory (writing template rows, `audit.csv` and `Groups.xml`
   while preserving the rest of the file, the plan, a conflict); in the pilot – that GPMC shows the saved settings as its
   own, `secedit /analyze` and `gpresult /h` on the client, and that the client applies advanced auditing and
-  preference groups with the extension names written by AD Manager.
+  preference groups with the extension names written by Sternik AD.
 - Readable settings, editing comfort and diagnostics (K6) were verified by tests on a fake directory (every diagnostics
   rule on examples with Polish data, the texts of all findings in both languages); windows – CI on Windows; in the
   pilot – a comparison of setting names with the GPMC report (`Get-GPOReport`) and of diagnostics findings with

@@ -176,8 +176,35 @@ public sealed record AclChange(IReadOnlyList<AceSpec> Added, IReadOnlyList<AceSp
     /// </summary>
     public bool ReplacesExplicit { get; init; }
 
-    /// <summary>The inverse delta (added ↔ removed) – the rollback.</summary>
-    public AclChange Inverse() => new(Removed, Added);
+    /// <summary>
+    /// <see cref="DaclEditor"/> keeps the existing ACEs in their order instead of sorting them into canonical order: a new
+    /// deny ACE goes after the leading explicit deny ACEs, a new allow ACE before the first inherited ACE. For a canonical
+    /// DACL the result is the same as without the flag. Set by the permission options (docs/dev/p5-acl.md), which must not
+    /// reorder an unrelated ACE.
+    /// </summary>
+    public bool KeepsOrder { get; init; }
+
+    /// <summary>
+    /// The executor writes only while the explicit allow and deny entries it reads are those of <see cref="PlannedFrom"/>
+    /// (compared as a multiset); otherwise the step fails as a conflict and nothing is written. A delta that changes nothing
+    /// succeeds first, so a retry after a time-out whose write went through is no conflict. Set by the delegation plans
+    /// (docs/dev/p6-delegation.md 5.3).
+    /// </summary>
+    public bool ExpectsPlanned { get; init; }
+
+    /// <summary>
+    /// <see cref="DaclEditor"/> leaves an added ACE out only when the very same explicit ACE is there
+    /// (<see cref="AceSpec.SameAce"/>), not when another one with a wider mask covers it. Set by <see cref="Inverse"/>: an
+    /// undo puts back every ACE the step removed, so that removing the wider one later does not take its rights with it.
+    /// </summary>
+    public bool AddsExactEntries { get; init; }
+
+    /// <summary>
+    /// The inverse delta (added ↔ removed) – the rollback. It keeps <see cref="KeepsOrder"/>, sets
+    /// <see cref="AddsExactEntries"/> and drops <see cref="ExpectsPlanned"/>: an undo puts back or takes out exactly what
+    /// the step changed and keeps what others changed.
+    /// </summary>
+    public AclChange Inverse() => new(Removed, Added) { KeepsOrder = KeepsOrder, AddsExactEntries = true };
 
     /// <summary>Counts only (no SIDs).</summary>
     public override string ToString() =>

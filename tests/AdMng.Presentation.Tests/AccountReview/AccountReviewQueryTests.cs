@@ -4,6 +4,7 @@ using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Presentation.AccountReview;
 using AdMng.Presentation.PropertySheets;
+using AdMng.Presentation.Tests.Connection;
 using AdMng.Testing;
 
 namespace AdMng.Presentation.Tests.AccountReview;
@@ -106,7 +107,8 @@ public class AccountReviewQueryTests
     {
         var scenario = await ReviewScenario.CreateAsync();
         var harness = scenario.Harness;
-        var sheet = harness.Factory.CreatePropertySheet(scenario.Company.ZanetaSzymanska);
+        DomainControllerSeed.Add(harness.Session, "dc01.contoso.test");
+        var sheet = scenario.FactoryWithConnector().CreatePropertySheet(scenario.Company.ZanetaSzymanska);
         await sheet.InitializeAsync();
         var page = Assert.IsType<FieldsPageViewModel>(Assert.Single(sheet.Pages, p => p.Key == Presentation.Localization.L.Pages.Account));
         var status = Assert.Single(page.Fields.OfType<AccountStatusFieldViewModel>());

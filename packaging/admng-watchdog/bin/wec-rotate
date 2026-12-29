@@ -1,5 +1,5 @@
 #!/bin/bash
-# AdMng Watchdog: rotation and clean-up of the OpenWEC output files (docs/dev/watchdog-linux-design.md 7.4, 12.4), run
+# Sternik Watchdog: rotation and clean-up of the OpenWEC output files (docs/dev/watchdog-linux-design.md 7.4, 12.4), run
 # hourly as root by admng-wec-rotate.service (capabilities CAP_DAC_OVERRIDE and CAP_DAC_READ_SEARCH only):
 #   1. every non-empty <out>/<client>/security.jsonl is renamed to security.jsonl.<UTC yyyyMMddTHHmmssZ> (same inode);
 #   2. the unit reloads openwecd afterwards (ExecStartPost: SIGHUP – OpenWEC reopens the path on its next write);

@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# Releases of AD Manager (docs/dev/releasing.md). Needs git, sed, awk and python3; run it from any directory.
+# Releases of Sternik AD (docs/dev/releasing.md). Needs git, sed, awk and python3; run it from any directory.
 #
 #   release.sh <version>           one-step release: the version in its four places, release notes from
 #                                  docs/releases/NEXT.md, the checks and one commit "Release <version>".
 #                                  Pushing that commit starts .github/workflows/release.yml.
 #   release.sh prepare <version>   two-step release, step 1: the commit "Prepare <version>" (push it, wait for CI)
 #   release.sh publish             step 2: the notes with the marker of the Prepare commit, "Release notes <version>"
-#   release.sh check               versions, release notes and documentation checks (also the CI job "checks")
+#   release.sh check               versions, release notes, documentation and the pictures of the Microsoft Store
+#                                  package (also the CI job "checks")
 #   release.sh status              version, last tag, state of the draft, what the next push would release
 #
 # Options:
 #   --dry-run                print what would be committed and the result of the checks; change nothing
 #   --watchdog-note <text>   line of the Debian changelog entry of admng-watchdog (repeat it for more lines);
 #                            default: "No change in how the service works and no database migration." and
-#                            "Rebuilt for AD Manager <version>."
+#                            "Rebuilt for Sternik AD <version>."
 #   --commit <rev>           publish only: release this commit instead of the Prepare commit (e.g. a later fix)
 #
 # Lines for the end of the commit message (Co-Authored-By and the like) are taken from the environment variable
@@ -104,7 +105,7 @@ replace_once() {
 watchdog_changelog_lines() {
     if [ "${#watchdog_notes[@]}" -eq 0 ]; then
         printf '  * No change in how the service works and no database migration.\n'
-        printf '  * Rebuilt for AD Manager %s.\n' "$1"
+        printf '  * Rebuilt for Sternik AD %s.\n' "$1"
         return
     fi
     printf '%s\n' "${watchdog_notes[@]}" | python3 -c '
@@ -176,6 +177,8 @@ run_checks() {
     local failed=0
     python3 tools/docs/check_docs.py || failed=1
     python3 tools/release/check_release.py || failed=1
+    python3 tools/packaging/check_msix.py --self-test || failed=1
+    python3 tools/packaging/check_msix.py || failed=1
     return "$failed"
 }
 

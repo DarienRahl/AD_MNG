@@ -158,12 +158,12 @@ public sealed class PowerShellWindowTrustedModeTests
     [Theory]
     [InlineData(
         "en-US",
-        "In trusted mode a script can run any .NET code in the process of AD Manager: it can reach the program's memory, the window's directory session and its credentials included, and change the directory directly, around the change plan – without the preview, the session log and Undo of AD Manager. It is a protection against mistakes, not a security boundary.",
-        "Trusted mode is on: scripts in this window can run any .NET code, reach the window's directory session and its credentials, and change the directory around the change plan, without the preview, the session log and Undo of AD Manager. The switch turns it off.")]
+        "In trusted mode a script can run any .NET code in the process of Sternik AD: it can reach the program's memory, the window's directory session and its credentials included, and change the directory directly, around the change plan – without the preview, the session log and Undo of Sternik AD. It is a protection against mistakes, not a security boundary.",
+        "Trusted mode is on: scripts in this window can run any .NET code, reach the window's directory session and its credentials, and change the directory around the change plan, without the preview, the session log and Undo of Sternik AD. The switch turns it off.")]
     [InlineData(
         "pl-PL",
-        "W trybie zaufanym skrypt może uruchamiać dowolny kod .NET w procesie programu: może sięgnąć do jego pamięci, także do sesji katalogu okna i jej poświadczeń, i zmieniać katalog bezpośrednio, z pominięciem planu zmian – bez podglądu, dziennika sesji i cofania zmian w AD Manager. To zabezpieczenie przed pomyłkami, a nie granica bezpieczeństwa.",
-        "Tryb zaufany jest włączony: skrypty w tym oknie mogą uruchamiać dowolny kod .NET, sięgać do sesji katalogu okna i jej poświadczeń oraz zmieniać katalog z pominięciem planu zmian, bez podglądu, dziennika sesji i cofania zmian w AD Manager. Przełącznik wyłącza ten tryb.")]
+        "W trybie zaufanym skrypt może uruchamiać dowolny kod .NET w procesie programu: może sięgnąć do jego pamięci, także do sesji katalogu okna i jej poświadczeń, i zmieniać katalog bezpośrednio, z pominięciem planu zmian – bez podglądu, dziennika sesji i cofania zmian w programie Sternik AD. To zabezpieczenie przed pomyłkami, a nie granica bezpieczeństwa.",
+        "Tryb zaufany jest włączony: skrypty w tym oknie mogą uruchamiać dowolny kod .NET, sięgać do sesji katalogu okna i jej poświadczeń oraz zmieniać katalog z pominięciem planu zmian, bez podglądu, dziennika sesji i cofania zmian w programie Sternik AD. Przełącznik wyłącza ten tryb.")]
     public async Task TheQuestionAndTheNoteOfTheTrustedMode_SayThatItsCodeReachesTheCredentials_InTheTermsOfTheProgram(string culture, string question, string note)
     {
         var harness = await PowerShellHarness.CreateAsync(CultureInfo.GetCultureInfo(culture));

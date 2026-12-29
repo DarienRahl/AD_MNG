@@ -151,7 +151,7 @@ public sealed class TeamsCardFormatterTests
 
         Assert.Contains("Uzupełnienie: wykonawca ustalony", AllText(followUp), StringComparison.Ordinal);
         Assert.Contains(@"CONTOSO\adm.nowak", AllText(followUp), StringComparison.Ordinal);
-        Assert.Contains("AD Watchdog test message", AllText(test), StringComparison.Ordinal);
+        Assert.Contains("AD Watchdog – test message", AllText(test), StringComparison.Ordinal);
     }
 
     [Fact]

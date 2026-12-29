@@ -1,5 +1,5 @@
 #!/bin/sh
-# AdMng Watchdog command-line wrapper (docs/dev/watchdog-linux-design.md 13.1): runs the service binary as the service
+# Sternik Watchdog command-line wrapper (docs/dev/watchdog-linux-design.md 13.1): runs the service binary as the service
 # user with the environment of admng-watchdog.service for the checks, and the root-only maintenance verbs.
 set -eu
 
@@ -19,9 +19,9 @@ Usage: admng-watchdog COMMAND
                             the OpenWEC subscription admng-dc-security with the configured uuid (stdout); --query-only
                             prints just the QueryList for Get-WinEvent -FilterXml on the DCs
   cert-fingerprint          print the SHA-256 fingerprint of the TLS certificate
-  cert-renew-self-signed    replace the self-signed TLS certificate (root; confirm the new fingerprint in AD Manager)
+  cert-renew-self-signed    replace the self-signed TLS certificate (root; confirm the new fingerprint in Sternik AD)
   reset-secrets-key         new Data Protection key credential after a restore onto another host (root; stored
-                            secrets must be entered again in AD Manager)
+                            secrets must be entered again in Sternik AD)
 USAGE
 }
 
@@ -71,7 +71,7 @@ reset_secrets_key() {
     if admng_systemd_running; then
         systemctl start admng-watchdog.service
     fi
-    echo "admng-watchdog: enter the SMTP password / Teams URL again in AD Manager (Status shows secret.unreadable until then)."
+    echo "admng-watchdog: enter the SMTP password / Teams URL again in Sternik AD (Status shows secret.unreadable until then)."
 }
 
 case "${1:-}" in

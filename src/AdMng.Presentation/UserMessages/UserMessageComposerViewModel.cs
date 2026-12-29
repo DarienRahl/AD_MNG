@@ -61,6 +61,9 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
     private IUserMessageTransport? _transport;
     private Task _currentRun = Task.CompletedTask;
 
+    // What the bindings were last told of RenderedPreviewEnabled (settings renewal N11).
+    private bool _renderedPreviewTold;
+
     // The accounts of the plan made last (Retry in the status line plans the same accounts again), and the running
     // operations of the window: the plan, which ends with the session, and the send, which Stop and closing cancel.
     private IReadOnlyList<string> _lastPlanned = [];
@@ -99,6 +102,8 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
         _loading = false;
         LoadTemplate(template, request.ConditionDays);
         _messages.Templates.Changed += OnTemplatesChanged;
+        _renderedPreviewTold = RenderedPreviewEnabled;
+        services.Settings.Changed += OnSettingsChanged;
         UpdateLasting();
     }
 
@@ -160,7 +165,7 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
 
     // ---- Transport -----------------------------------------------------------------------------------------------
 
-    /// <summary>"Wysyłka bezpośrednio przez SMTP: smtp.contoso.com:587" / "przez AdMng Watchdog" / why none can be used.</summary>
+    /// <summary>"Wysyłka bezpośrednio przez SMTP: smtp.contoso.com:587" / "przez usługę Sternik Watchdog" / why none can be used.</summary>
     [ObservableProperty]
     public partial string? TransportText { get; private set; }
 
@@ -287,6 +292,7 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
     protected override void Dispose(bool disposing)
     {
         _messages.Templates.Changed -= OnTemplatesChanged;
+        Services.Settings.Changed -= OnSettingsChanged;
         _htmlCheck?.Cancel();
         _plans.Cancel();
         if (disposing)
@@ -300,6 +306,20 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
 
         base.Dispose(disposing);
     }
+
+    /// <summary>
+    /// The settings were saved (any window, any value; raised on the thread that saved): the rendered preview follows a
+    /// changed <c>UserMessages.RenderedPreview</c> - the bindings hear about it only when it changed.
+    /// </summary>
+    private void OnSettingsChanged(object? sender, EventArgs e) => _ = Services.Dispatcher.RunAsync(() =>
+    {
+        var enabled = RenderedPreviewEnabled;
+        if (!IsDisposed && enabled != _renderedPreviewTold)
+        {
+            _renderedPreviewTold = enabled;
+            OnPropertyChanged(nameof(RenderedPreviewEnabled));
+        }
+    });
 
     protected override void OnSessionEnded()
     {
@@ -658,10 +678,11 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
         }
 
         var entries = _items.Select(i => i.ReportEntry).ToList();
-        var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => _messages.Reports.Write(writer, entries, delimiter)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _messages.Reports.Write(writer, entries, delimiter)).ConfigureAwait(true);
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, entries.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1094,12 +1115,15 @@ public sealed partial class UserMessageComposerViewModel : WindowViewModelBase, 
     private string OutlookAccountText() =>
         Services.Settings.Current.UserMessages.OutlookAccount is { Length: > 0 } account ? account : Localizer[L.UserMessagesOutlook.DefaultAccount];
 
-    /// <summary>Where the messages go, as the send confirmation names it: the transport's description (a server, a service),
-    /// for Outlook "Outlooka (konto domyślne profilu)" in the UI language – its description is a technical value (U5).</summary>
-    private string ConfirmationTransport(IUserMessageTransport transport) =>
-        transport.Kind == UserMessageTransportKind.Outlook
-            ? Localizer.Format(L.UserMessagesOutlook.Description, OutlookAccountText())
-            : transport.Description;
+    /// <summary>Where the messages go, as the send confirmation names it: the transport's description (a server), for
+    /// Outlook "Outlooka (konto domyślne profilu)" in the UI language – its description is a technical value (U5) –, and for
+    /// the Watchdog "usługę Sternik Watchdog (host)" in Polish, whose head noun carries the case (RN-D3).</summary>
+    private string ConfirmationTransport(IUserMessageTransport transport) => transport.Kind switch
+    {
+        UserMessageTransportKind.Outlook => Localizer.Format(L.UserMessagesOutlook.Description, OutlookAccountText()),
+        UserMessageTransportKind.Watchdog => Localizer.Format(L.UserMessages.WatchdogDescription, transport.Description),
+        _ => transport.Description,
+    };
 
     /// <summary>
     /// The transport for a send; asks the SMTP password from the window's box when needed (kept in memory only - it is

@@ -2,6 +2,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch.Planning;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 
 namespace AdMng.Core.Batch;
@@ -17,7 +18,9 @@ namespace AdMng.Core.Batch;
 /// Cell values are trimmed, and the apostrophe that CSV formula protection puts in front of values such as
 /// <c>+48 22 123</c> is removed (<see cref="CsvCodec.RemoveFormulaProtection"/>). Cells of multi-valued attributes are split on <see cref="CsvImportMapping.MultiValueSeparator"/>
 /// and replace all values. Two rows resolving to the same object are reported as <see cref="IssueCodes.DuplicateInBatch"/>
-/// on the later row. The progress callback of <see cref="PlanAsync"/> receives the number of rows planned so far.
+/// on the later row. With <see cref="PlanningOptions.CheckMailAddresses"/> the address checks of the change planner run too
+/// (docs/dev/p3-exchange-attributes.md 4); they cover <c>mail</c> then. The progress callback of <see cref="PlanAsync"/>
+/// receives the number of rows planned so far.
 /// </remarks>
 public sealed class CsvImportPlanner : ICsvImportPlanner
 {
@@ -47,10 +50,12 @@ public sealed class CsvImportPlanner : ICsvImportPlanner
         var columns = ResolveColumns(table, mapping, out var keyIndex);
         var context = new PlanningContext(session, options ?? new PlanningOptions(), cancellationToken);
         var createdAt = _timeProvider.GetUtcNow();
+        var checkMail = context.Options.CheckMailAddresses;
         var attributes = ChangePlanner.BaseAttributes
             .Concat(columns.Select(c => c.Attribute))
             .Append(mapping.KeyAttribute)
             .Append(Attr.ObjectGuid)
+            .Concat(checkMail ? MailAddressRules.RecipientAttributes : [])
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -99,8 +104,15 @@ public sealed class CsvImportPlanner : ICsvImportPlanner
 
         if (context.Options.CheckUniqueness)
         {
-            await PlanValidation.ValidateUniquenessAsync(context, drafts).ConfigureAwait(false);
+            await PlanValidation.ValidateUniquenessAsync(context, drafts, includeMail: !checkMail).ConfigureAwait(false);
         }
+
+        if (checkMail)
+        {
+            await ChangePlanner.CheckMailAsync(context, drafts).ConfigureAwait(false);
+        }
+
+        await RareTabValidation.ValidateAsync(context, drafts).ConfigureAwait(false);
 
         return new ChangePlan
         {

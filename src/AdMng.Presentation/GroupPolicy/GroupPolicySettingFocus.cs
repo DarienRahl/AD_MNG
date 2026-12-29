@@ -52,7 +52,7 @@ public sealed record GroupPolicySettingFocus(string? SettingKey = null, string? 
     /// rights, account policies, Kerberos, security options, legacy audit, Restricted Groups, services), the advanced audit
     /// policy (<c>Computer/Audit/*</c>) and the computer's GPP local groups (<c>Computer/Preferences/Groups/*</c>, not a
     /// property only a local user has); null for anything else (registry keys and file security, event logs, other template
-    /// sections, scripts, other preferences, user GPP groups: no editor of AD Manager writes them).
+    /// sections, scripts, other preferences, user GPP groups: no editor of Sternik AD writes them).
     /// </summary>
     public GroupPolicyDocumentKind? Editor =>
         PolicyId is { Length: > 0 } ? GroupPolicyDocumentKind.AdministrativeTemplates

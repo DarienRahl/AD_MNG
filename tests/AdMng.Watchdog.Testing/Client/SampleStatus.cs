@@ -335,7 +335,7 @@ public static class SampleStatus
         Item(113, DeliveryChannelType.Email, "email", null, DeliveryKind.Alert, OutboxStatus.Pending, Now.AddMinutes(-1),
             "[AD Watchdog] Blokada konta: Paweł Lewandowski", recipients: 1),
         Item(112, DeliveryChannelType.Webhook, "siem", "SIEM (Splunk)", DeliveryKind.Health, OutboxStatus.Sent, Now.AddMinutes(-15), "watchdog.heartbeat", events: 0),
-        Item(111, DeliveryChannelType.Email, "email", null, DeliveryKind.Test, OutboxStatus.Cancelled, Now.AddDays(-1), "Wiadomość testowa AD Watchdog"),
+        Item(111, DeliveryChannelType.Email, "email", null, DeliveryKind.Test, OutboxStatus.Cancelled, Now.AddDays(-1), "[AD Watchdog] Wiadomość testowa"),
     ];
 
     /// <summary>Saved configuration changes, newest first.</summary>

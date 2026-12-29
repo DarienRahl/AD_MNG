@@ -76,7 +76,7 @@ internal sealed class OutlookHarness : IAsyncDisposable
 
     public static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    /// <summary>The references to the application object AD Manager holds: handed out by the provider, not released yet. An
+    /// <summary>The references to the application object Sternik AD holds: handed out by the provider, not released yet. An
     /// Outlook started by automation exits when this reaches 0.</summary>
     public int ApplicationReferences =>
         Provider.HandedOut - Log.Released.Count(value => ReferenceEquals(value, Application));

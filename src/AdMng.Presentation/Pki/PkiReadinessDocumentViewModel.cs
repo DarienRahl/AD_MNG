@@ -364,10 +364,11 @@ public sealed partial class PkiReadinessDocumentViewModel : PkiDocumentBase
         var rows = Groups.SelectMany(g => g.AllRows.Select(r => (IReadOnlyList<string>)[g.Title, r.StatusText, r.Title, r.Detail, r.Remedy])).ToList();
         var headers = new[] { L.PkiReadiness.ColumnArea, L.PkiReadiness.ColumnStatus, L.PkiReadiness.ColumnItem, L.PkiReadiness.ColumnDetail, L.PkiReadiness.ColumnRemedy }
             .Select(k => Localizer[k]).ToList();
-        var delimiter = CsvFiles.ListSeparator(Pki.Ui.Regional.Culture);
+        var format = Pki.Ui.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => Pki.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => Pki.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
             Pki.Ui.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

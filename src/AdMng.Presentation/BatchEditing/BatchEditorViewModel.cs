@@ -5,6 +5,7 @@ using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Directory;
+using AdMng.Core.MailAddresses;
 using AdMng.Core.Model;
 using AdMng.Core.Templates;
 using AdMng.Presentation.BatchEditing.Cards;
@@ -15,6 +16,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.MailAddresses;
 using AdMng.Presentation.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -87,6 +89,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private readonly BatchEditorRequest _request;
     private readonly OperationEditorContext _editorContext;
     private readonly SerialCancellation _planning = new();
+
+    // The address checks of the window's plans, operations and CSV alike (docs/dev/p3-exchange-attributes.md 4).
+    private readonly AddressChecks _addressChecks;
     private readonly List<PreviewObjectViewModel> _previewObjects = [];
     private readonly List<PreviewRowViewModel> _previewRows = [];
     private readonly List<ResultRowViewModel> _resultRows = [];
@@ -108,6 +113,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     private ChangePlan? _plan;
     private PlanSource _planSource;
     private IReadOnlyList<BatchOperation> _plannedOperations = [];
+
+    // While SetAllIncluded sets the boxes, the entries and counts wait for the last one.
+    private bool _settingIncluded;
     private bool _passwordsExported;
 
     // Cards mode (D14): the rows (CardPersonRowViewModel.Number = ObjectPlan.SourceRow) whose card an execution of this window
@@ -130,8 +138,9 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     /// <param name="engines">The Core engines.</param>
     /// <param name="request">Targets and operations, a CSV import (no targets) or the bulk creation wizard (<see cref="BatchEditorRequest.Create"/>).</param>
     /// <param name="connector">
-    /// The connector of the wizard's read-only global-catalog session in a multi-domain forest (docs/dev/phase3-bulk-create.md
-    /// 2.2); null = uniqueness checked in the domain only there.
+    /// The connector of the read-only global-catalog session in a multi-domain forest, for the wizard
+    /// (docs/dev/phase3-bulk-create.md 2.2) and the address checks (docs/dev/p3-exchange-attributes.md 4); null = uniqueness
+    /// checked in the domain only there.
     /// </param>
     /// <param name="cards">The tones of the card walk (Cards mode, D2); null = none.</param>
     public BatchEditorViewModel(
@@ -140,6 +149,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     {
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
         _request = request ?? throw new ArgumentNullException(nameof(request));
+        _addressChecks = new AddressChecks(connector, services.Time);
         _editorContext = new OperationEditorContext(services, engines.Templates, RenderSampleAsync, () => Session);
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         Mode = request.Create is not null ? BatchSourceMode.Create
@@ -163,7 +173,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         }
         else if (Mode == BatchSourceMode.Csv)
         {
-            CsvImport = new CsvImportViewModel(services, engines, () => Session);
+            CsvImport = new CsvImportViewModel(services, engines, () => Session, _addressChecks);
             CsvImport.Changed += OnCsvImportChanged;
         }
         else
@@ -572,9 +582,29 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     [RelayCommand]
     private void SetAllIncluded(bool included)
     {
-        foreach (var obj in _previewObjects.Where(o => o.CanToggle))
+        // The entries of the containers follow once, after every box is set, not after each one.
+        _settingIncluded = true;
+        try
         {
-            obj.IsIncluded = included;
+            foreach (var obj in _previewObjects.Where(o => o.CanToggle))
+            {
+                obj.IsIncluded = included;
+            }
+        }
+        finally
+        {
+            _settingIncluded = false;
+        }
+
+        FollowEntries();
+        UpdateCounts();
+    }
+
+    private void FollowEntries()
+    {
+        foreach (var entry in _previewObjects.Where(o => o.IsEntry))
+        {
+            entry.Follow();
         }
     }
 
@@ -591,7 +621,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         await ExportAsync(
                 Localizer[L.Batch.ExportPreview],
                 "preview",
-                writer => _engines.Reports.Write(writer, plan, includePasswords: false, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
+                (writer, delimiter) => _engines.Reports.Write(writer, plan, includePasswords: false, delimiter, schema))
             .ConfigureAwait(true);
     }
 
@@ -639,14 +669,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             return;
         }
 
-        var risky = plan.Objects.Where(o => !o.HasErrors && !o.IsNoOp)
-            .SelectMany(o => o.Changes)
-            .Any(c => c.Action is ChangeAction.Delete or ChangeAction.Move or ChangeAction.ResetPassword);
-        if (executable > Services.Settings.Current.ConfirmationThreshold || risky)
+        if (ChangePlanRisk.NeedsTypedConfirmation(plan, Services.Settings.Current.ConfirmationThreshold))
         {
             var expected = executable.ToString(CultureInfo.InvariantCulture);
             var message = Localizer.Format(L.Batch.ConfirmExecute, executable, ChangeTitle, expected, ConfirmationDomain);
-            if (!await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, message, expected).ConfigureAwait(true))
+            if (!await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, WithRecycleBinWarning(plan, message), expected).ConfigureAwait(true))
             {
                 return;
             }
@@ -680,6 +707,10 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         }
     }
 
+    // Deleting without the AD Recycle Bin (also the undo of a bulk creation): the confirmation says so first.
+    private string WithRecycleBinWarning(ChangePlan plan, string message) =>
+        RecycleBinWarning.Deletes(plan) ? RecycleBinWarning.Before(Localizer, Session?.Info, message) : message;
+
     /// <summary>
     /// Create mode (docs/dev/phase3-bulk-create.md 2.7): every execution is merged into the wizard's accumulated results, so
     /// nothing is replaced and the <c>ReplacePasswords</c> prompt never appears; a new create plan is confirmed by typing with
@@ -692,7 +723,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         var expected = executable.ToString(CultureInfo.InvariantCulture);
         var fresh = _planSource == PlanSource.Create && bulk.UsesCanary && !IsRollbackPreview;
         var message = Localizer.Format(fresh ? bulk.ConfirmationKey : L.Batch.ConfirmExecute, executable, title, expected, ConfirmationDomain);
-        if (!await Services.Dialogs.ConfirmTypedAsync(title, message, expected).ConfigureAwait(true))
+        if (!await Services.Dialogs.ConfirmTypedAsync(title, WithRecycleBinWarning(plan, message), expected).ConfigureAwait(true))
         {
             return;
         }
@@ -838,7 +869,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         if (await ExportAsync(
                     Localizer[L.Batch.ExportResults],
                     "results",
-                    writer => _engines.Reports.Write(writer, result, includePasswords, CsvFiles.ListSeparator(Services.Regional.Culture), schema))
+                    (writer, delimiter) => _engines.Reports.Write(writer, result, includePasswords, delimiter, schema))
                 .ConfigureAwait(true) && includePasswords)
         {
             _passwordsExported = true;
@@ -892,7 +923,15 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         // Only the failed and not executed steps run again (steps that succeeded in this or an earlier run are left
         // out): e.g. an object whose password was reset keeps it - a new reset would invalidate the one handed out.
-        var dns = failed.Select(o => o.FinalDn).ToList();
+        // A container that is in the plan for the objects below it only is not a target. Where its entry was not written,
+        // those objects are planned again, and the planner derives the entry (also into a container that is a target).
+        var dns = failed.Where(o => !o.Plan.ForChildrenOnly).Select(o => o.FinalDn).ToList();
+        var retried = dns.Select(DnKey.For).ToHashSet(StringComparer.Ordinal);
+        var entryDns = failed
+            .Where(o => o.Plan.ParentProtection is not null && !o.Changes.Any(c => c.Succeeded && c.Change.IsParentEntry))
+            .SelectMany(o => o.Plan.ParentProtection!.Children)
+            .Where(child => retried.Add(DnKey.For(child)))
+            .ToList();
         var succeeded = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var obj in failed)
         {
@@ -911,7 +950,8 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         var operations = _plannedOperations;
         await RunPlanningAsync(
-            (progress, token) => PlanOperationsAsync(dns, operations, succeeded, progress, token), dns.Count, PlanSource.Operations, CancellationToken.None, RetryFailedCommand)
+            (progress, token) => PlanOperationsAsync(dns, operations, succeeded, progress, token, entryDns),
+            dns.Count + entryDns.Count, PlanSource.Operations, CancellationToken.None, RetryFailedCommand)
             .ConfigureAwait(true);
     }
 
@@ -1034,6 +1074,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         // A running check or read ends without a message; the line says for good that the session of this window
         // ended (an execution still says how it ended - the state is back when that result is closed).
         _planning.Cancel();
+        _addressChecks.Dispose();
         if (!_executing)
         {
             Status.Operation?.Dispose();
@@ -1070,6 +1111,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             // What still runs here ends without a message. An execution is not cancelled by that: the base class let it leave
             // the window, and the connection says how it ended.
             _planning.Cancel();
+            _addressChecks.Dispose();
             Status.Operation?.Dispose();
             Status.Front = null;
             _targetsStatus?.Operation?.Dispose();
@@ -1131,18 +1173,24 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>
     /// Plans <paramref name="operations"/> for <paramref name="targets"/> with fresh values, leaving out the steps listed
-    /// in <paramref name="succeeded"/> (per DnKey, see <see cref="StepKeys"/>) - they already ran.
+    /// in <paramref name="succeeded"/> (per DnKey, see <see cref="StepKeys"/>) - they already ran. The objects of
+    /// <paramref name="entryDns"/> are not changed: only the entry their parent container needs for them is planned.
     /// </summary>
     private async Task<ChangePlan> PlanOperationsAsync(
         IReadOnlyList<string> targets,
         IReadOnlyList<BatchOperation> operations,
         Dictionary<string, HashSet<string>> succeeded,
         IProgress<int> progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? entryDns = null)
     {
         var session = RequireSession();
-        var request = new BatchRequest(targets, operations) { Title = ChangeTitle };
-        var options = new PlanningOptions { MaxDegreeOfParallelism = Services.Settings.Current.BatchMaxParallelism };
+        var request = new BatchRequest(targets, operations) { Title = ChangeTitle, ParentEntryDns = entryDns ?? [] };
+        var options = await _addressChecks.ApplyAsync(
+            new PlanningOptions { MaxDegreeOfParallelism = Services.Settings.Current.BatchMaxParallelism },
+            session,
+            MailAddressRules.NeedsChecks(operations),
+            cancellationToken).ConfigureAwait(true);
         var planner = _engines.Planner;
         var plan = await Task.Run(() => planner.PlanAsync(session, request, options, progress, cancellationToken), cancellationToken)
             .ConfigureAwait(true);
@@ -1166,10 +1214,13 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     /// <summary>
     /// Identifies what a step did, so that a retry can leave it out: one key per attribute of a modify step, the group
-    /// of a membership step, the action otherwise (an object has at most one reset, rename and move).
+    /// of a membership step, the action otherwise (an object has at most one reset, rename, move and security step of its
+    /// own). The entry of a container has no key: it is planned only while its DACL lacks it, so it is never left out, and it
+    /// says nothing about the container's own security step.
     /// </summary>
     private static IEnumerable<string> StepKeys(PlannedChange change) => change.Action switch
     {
+        ChangeAction.ModifySecurity when change.IsParentEntry => [],
         ChangeAction.Modify => change.Attributes.Select(a => AttributeStepKey(a.Attribute)),
         ChangeAction.AddMember or ChangeAction.RemoveMember => [$"{change.Action}:{DnKey.For(change.TargetDn ?? string.Empty)}"],
         _ => [change.Action.ToString()],
@@ -1185,7 +1236,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         {
             if (change.Action != ChangeAction.Modify)
             {
-                if (!StepKeys(change).All(done.Contains))
+                if (change.IsParentEntry || !StepKeys(change).All(done.Contains))
                 {
                     changes.Add(change);
                 }
@@ -1389,7 +1440,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     }
 
     private ChangePlan IncludedPlan(ChangePlan plan) =>
-        plan with { Objects = [.. _previewObjects.Where(o => !o.CanToggle || o.IsIncluded).Select(o => o.Plan)] };
+        plan with { Objects = [.. PreviewObjectViewModel.ByObject(_previewObjects).Select(o => PreviewObjectViewModel.Included(o.Own, o.Entry)).OfType<ObjectPlan>()] };
 
     private void ApplyPreviewFilter()
     {
@@ -1416,19 +1467,38 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
     private void UpdateCounts()
     {
-        ObjectCount = _previewObjects.Count;
-        ChangeCount = _previewObjects.Count(o => o.CanToggle && o.IsIncluded);
-        ExcludedCount = _previewObjects.Count(o => o.CanToggle && !o.IsIncluded);
-        WarningCount = _previewObjects.Count(o => !o.HasErrors && o.HasWarnings);
-        ErrorCount = _previewObjects.Count(o => o.HasErrors);
-        NoChangeCount = _previewObjects.Count(o => o.IsNoOp);
+        // Counted by object: a container with its own changes and an entry has two blocks and counts once.
+        int objects = 0, changes = 0, excluded = 0, warnings = 0, errors = 0, noChange = 0;
+        foreach (var (own, entry) in PreviewObjectViewModel.ByObject(_previewObjects))
+        {
+            var source = (own ?? entry)!.Source;
+            objects++;
+            errors += source.HasErrors ? 1 : 0;
+            warnings += !source.HasErrors && source.HasWarnings ? 1 : 0;
+            noChange += !source.HasErrors && source.IsNoOp ? 1 : 0;
+            if (own is { HasChanges: true, IsIncluded: true } || entry is { HasChanges: true, IsIncluded: true })
+            {
+                changes++;
+            }
+            else if (own is { HasChanges: true } || entry is { HasChanges: true })
+            {
+                excluded++;
+            }
+        }
+
+        (ObjectCount, ChangeCount, ExcludedCount, WarningCount, ErrorCount, NoChangeCount) = (objects, changes, excluded, warnings, errors, noChange);
         PreviewSummary = Localizer.Format(L.Batch.PreviewSummary, ObjectCount, ChangeCount, NoChangeCount, ErrorCount, WarningCount, ExcludedCount);
     }
 
     private void OnPreviewObjectChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PreviewObjectViewModel.IsIncluded))
+        if (e.PropertyName == nameof(PreviewObjectViewModel.IsIncluded) && !_settingIncluded)
         {
+            if (sender is PreviewObjectViewModel { IsEntry: false })
+            {
+                FollowEntries();
+            }
+
             UpdateCounts();
         }
     }
@@ -1455,10 +1525,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
     }
 
     /// <summary>
-    /// Asks for a file and writes it; true when the file was written. The notification names the file, and adds
-    /// <paramref name="note"/> when given (what the file holds).
+    /// Asks for a file and writes it with the separator (the second argument of <paramref name="write"/>) and the encoding of
+    /// the settings; true when the file was written. The notification names the file, and adds <paramref name="note"/> when
+    /// given (what the file holds).
     /// </summary>
-    private async Task<bool> ExportAsync(string title, string kind, Action<TextWriter> write, string? note = null)
+    private async Task<bool> ExportAsync(string title, string kind, Action<TextWriter, char> write, string? note = null)
     {
         var name = $"{kind}-{Services.Time.GetLocalNow():yyyyMMdd-HHmm}.csv";
         var path = await Services.Files.SaveFileAsync(title, name, [new FileFilter(Localizer[L.Files.CsvFilter], "*.csv")]).ConfigureAwait(true);
@@ -1469,7 +1540,8 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
 
         try
         {
-            await CsvFiles.WriteAsync(path, write).ConfigureAwait(true);
+            var format = Services.CsvExport;
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => write(writer, format.Delimiter)).ConfigureAwait(true);
             var saved = Localizer.Format(L.Batch.Exported, Path.GetFileName(path));
             Services.Notifications.Show(NotificationSeverity.Success, note is null ? saved : $"{saved} {note}");
             return true;
@@ -1570,12 +1642,11 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
             Localizer.Format(L.Cards.ExportColumnCard, walk.Attribute),
         ];
         List<IReadOnlyList<string>> lines = [.. rows.Select(r => (IReadOnlyList<string>)[r.Name, r.Login, r.Scan?.Value ?? string.Empty])];
-        var separator = CsvFiles.ListSeparator(Services.Regional.Culture);
         var csv = _engines.Csv;
         return await ExportAsync(
                 Localizer[L.Cards.ExportTitle],
                 "cards",
-                writer => csv.Write(writer, headers, lines, separator, protectFormulas: true),
+                (writer, separator) => csv.Write(writer, headers, lines, separator, protectFormulas: true),
                 Localizer[L.Cards.ExportHoldsValues])
             .ConfigureAwait(true);
     }

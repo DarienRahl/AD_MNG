@@ -226,7 +226,7 @@ public sealed class CorrespondenceJournalTests : IDisposable
         var backup = (await new CorrespondenceJournal(_paths, _protector, _time).LoadAsync(Year, Ct)).ResetBackup!;
         Assert.Equal(2, ReadBackup(backup).Count);
 
-        // A backup of another format (a newer AD Manager), which this version cannot read: by the time it was written.
+        // A backup of another format (a newer Sternik AD), which this version cannot read: by the time it was written.
         var otherFormat = Path.Combine(_journal.Folder, "journal-2025-01-02.old");
         File.WriteAllText(otherFormat, "AdMng.CorrespondenceJournal\t2\nnieznany format\n");
         File.SetLastWriteTimeUtc(otherFormat, _time.GetUtcNow().UtcDateTime);

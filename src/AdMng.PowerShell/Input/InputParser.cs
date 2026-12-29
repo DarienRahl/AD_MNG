@@ -67,7 +67,7 @@ internal static class InputParser
             LargeStack)
         {
             IsBackground = true,
-            Name = "AD Manager PowerShell input parser",
+            Name = "Sternik AD PowerShell input parser",
         };
 
         try

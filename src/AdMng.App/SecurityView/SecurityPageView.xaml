@@ -1,0 +1,356 @@
+<!--
+  The Security tab of a property sheet (SecurityPageViewModel, docs/dev/p5-security-view.md): the owner and whether
+  inheritance is disabled, the notes about what could not be read, the state of the permission options set on the object,
+  the filters (text, allow or deny, principal, inherited, risky only, grouping by principal) and the virtualized list of
+  the access entries, with "Export to CSV" below it. Read only: nothing here writes to the directory. What the page reads,
+  a read that failed, the number of entries and Stop are in the status line of the sheet; "Refresh" reads it again.
+
+  A risk mark is never told by colour alone: a status pill with its word ("High", "Warning") and the reason next to it; the
+  whole entry is the accessible name of its row. Theme brushes are DynamicResource only (light, dark and High Contrast).
+-->
+<UserControl x:Class="AdMng.App.SecurityView.SecurityPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:conv="clr-namespace:AdMng.App.Converters"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:local="clr-namespace:AdMng.App.SecurityView"
+             xmlns:sv="clr-namespace:AdMng.Presentation.SecurityView;assembly=AdMng.Presentation">
+  <UserControl.Resources>
+    <!-- The principal choices are replaced when the page reads or resolves names again: the empty selection in between is
+         not written back, so that the value raised afterwards is applied. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+    <Style x:Key="EntryRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+    </Style>
+
+    <Style x:Key="AccessItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Text, Mode=OneWay}" />
+    </Style>
+
+    <Style x:Key="PrincipalItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+  </UserControl.Resources>
+
+  <!-- The page fills the sheet (the list takes what is left) and scrolls when the sheet is too low: see the code-behind -->
+  <ScrollViewer x:Name="SecurityScroll"
+                Focusable="False"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <Border x:Name="SecurityPage"
+            Padding="12,10,12,12"
+            Height="{Binding ViewportHeight, ElementName=SecurityScroll, Mode=OneWay}">
+      <Grid x:Name="SecurityLayout">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" MinHeight="110" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,6">
+          <Button x:Name="SecurityRefreshButton"
+                  Margin="8,0,0,0"
+                  VerticalAlignment="Top"
+                  AutomationProperties.Name="{l:Tr Commands.Refresh}"
+                  Command="{Binding RefreshCommand}"
+                  Content="{x:Static c:Glyphs.Refresh}"
+                  DockPanel.Dock="Right"
+                  Style="{StaticResource Ad.IconButton}"
+                  ToolTip="{l:Tr Commands.Refresh}" />
+          <TextBlock x:Name="ExplanationText"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding Explanation, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </DockPanel>
+
+        <!-- The owner (with its mark) and the inheritance -->
+        <Grid Grid.Row="1" Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Margin="0,0,12,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{l:Tr SecurityView.Column.Owner}"
+                     Visibility="{Binding OwnerName, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          <TextBox x:Name="OwnerText"
+                   Grid.Column="1"
+                   AutomationProperties.Name="{l:Tr SecurityView.Column.Owner}"
+                   Style="{StaticResource Ad.SelectableText}"
+                   Text="{Binding OwnerName, Mode=OneWay}"
+                   ToolTip="{Binding OwnerSid, Mode=OneWay}"
+                   Visibility="{Binding OwnerName, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          <ContentControl x:Name="OwnerRiskNote"
+                          Grid.Row="1"
+                          Grid.Column="1"
+                          Margin="0,2,0,0"
+                          Style="{StaticResource Ad.Note.Error}"
+                          Visibility="{Binding OwnerRiskText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock AutomationProperties.LiveSetting="Polite"
+                       Text="{Binding OwnerRiskText, Mode=OneWay}"
+                       TextWrapping="Wrap" />
+          </ContentControl>
+          <TextBlock x:Name="InheritanceText"
+                     Grid.Row="2"
+                     Grid.ColumnSpan="2"
+                     Margin="0,2,0,0"
+                     Text="{Binding InheritanceText, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding InheritanceText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        </Grid>
+
+        <!-- What could not be read or does not exist, and the permission options of the object; long content scrolls -->
+        <ScrollViewer Grid.Row="2"
+                      MaxHeight="120"
+                      Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <ItemsControl x:Name="SecurityNotes" Focusable="False" ItemsSource="{Binding Notes, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type sv:SecurityNoteViewModel}">
+                  <ContentControl x:Name="Note" Margin="0,0,0,4" Style="{StaticResource Ad.Note.Attention}">
+                    <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+                  </ContentControl>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsWarning, Mode=OneWay}" Value="False">
+                      <Setter TargetName="Note" Property="Style" Value="{StaticResource Ad.Note.Info}" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="SettingsHeader"
+                       Margin="0,2,0,2"
+                       Style="{StaticResource Ad.SectionHeader}"
+                       Text="{l:Tr SecurityView.SettingsHeader}"
+                       Visibility="{Binding Settings, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <ItemsControl x:Name="SecuritySettings" Focusable="False" ItemsSource="{Binding Settings, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type sv:SecuritySettingViewModel}">
+                  <StackPanel Margin="0,0,0,2">
+                    <TextBlock TextWrapping="Wrap">
+                      <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=": " /><Run FontWeight="SemiBold" Text="{Binding State, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Ad.SecondaryText}"
+                               Text="{Binding Reason, Mode=OneWay}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding Reason, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- Filters: the text (Enter moves to the list), allow or deny, principal and the three switches -->
+        <StackPanel Grid.Row="3" Margin="0,6,0,4">
+          <Grid Margin="0,0,0,4">
+            <TextBox x:Name="SecurityFilterBox"
+                     AutomationProperties.Name="{l:Tr SecurityView.Filter.Prompt}"
+                     KeyDown="OnFilterKeyDown"
+                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+            <TextBlock Style="{StaticResource Ad.HintText}"
+                       Text="{l:Tr SecurityView.Filter.Prompt}"
+                       Visibility="{Binding Text, ElementName=SecurityFilterBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+          </Grid>
+          <WrapPanel>
+            <ComboBox x:Name="AccessBox"
+                      Width="180"
+                      Margin="0,0,8,4"
+                      AutomationProperties.Name="{l:Tr SecurityView.Column.Access}"
+                      DisplayMemberPath="Text"
+                      ItemContainerStyle="{StaticResource AccessItem}"
+                      ItemsSource="{Binding AccessChoices, Mode=OneWay}"
+                      SelectedValue="{Binding AccessFilter}"
+                      SelectedValuePath="Value" />
+            <ComboBox x:Name="PrincipalBox"
+                      Width="230"
+                      Margin="0,0,8,4"
+                      AutomationProperties.Name="{l:Tr SecurityView.Column.Principal}"
+                      DisplayMemberPath="Name"
+                      ItemContainerStyle="{StaticResource PrincipalItem}"
+                      ItemsSource="{Binding PrincipalChoices, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedPrincipal, Converter={StaticResource KeepOnNull}}" />
+            <CheckBox x:Name="ShowInheritedBox"
+                      Margin="0,0,12,4"
+                      Content="{l:Tr SecurityView.Filter.ShowInherited}"
+                      IsChecked="{Binding ShowInherited}" />
+            <CheckBox x:Name="RiskyOnlyBox"
+                      Margin="0,0,12,4"
+                      Content="{l:Tr SecurityView.Filter.RiskyOnly}"
+                      IsChecked="{Binding RiskyOnly}" />
+            <CheckBox x:Name="GroupByPrincipalBox"
+                      Margin="0,0,0,4"
+                      Content="{l:Tr SecurityView.Filter.GroupByPrincipal}"
+                      IsChecked="{Binding IsGroupedByPrincipal}" />
+          </WrapPanel>
+        </StackPanel>
+
+        <Grid x:Name="SecurityListArea" Grid.Row="4">
+          <ListView x:Name="SecurityEntries"
+                    local:SecurityList.Groups="{Binding Groups, Mode=OneWay}"
+                    local:SecurityList.Rows="{Binding Rows, Mode=OneWay}"
+                    AutomationProperties.Name="{Binding Title, Mode=OneWay}"
+                    IsSynchronizedWithCurrentItem="False"
+                    ItemContainerStyle="{StaticResource EntryRow}"
+                    ScrollViewer.CanContentScroll="True"
+                    SelectionMode="Single"
+                    VirtualizingPanel.IsVirtualizing="True"
+                    VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                    VirtualizingPanel.ScrollUnit="Pixel"
+                    VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListView.GroupStyle>
+              <!-- One principal: its name, how many entries allow and deny, and the highest mark -->
+              <GroupStyle>
+                <GroupStyle.ContainerStyle>
+                  <Style TargetType="{x:Type GroupItem}">
+                    <Setter Property="Template">
+                      <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type GroupItem}">
+                          <Expander x:Name="PrincipalExpander"
+                                    Margin="0,4,0,0"
+                                    AutomationProperties.Name="{Binding Name.AccessibleName, Mode=OneWay}"
+                                    IsExpanded="True">
+                            <Expander.Header>
+                              <StackPanel Orientation="Horizontal">
+                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Name.Name, Mode=OneWay}" />
+                                <TextBlock Margin="10,0,0,0"
+                                           Style="{StaticResource Ad.SecondaryText}"
+                                           Text="{Binding Name.Summary, Mode=OneWay}" />
+                                <c:StatusPill Margin="10,0,0,0"
+                                              Kind="{Binding Name.RiskKind, Mode=OneWay}"
+                                              Text="{Binding Name.RiskText, Mode=OneWay}"
+                                              Visibility="{Binding Name.IsRisky, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                              </StackPanel>
+                            </Expander.Header>
+                            <ItemsPresenter />
+                          </Expander>
+                        </ControlTemplate>
+                      </Setter.Value>
+                    </Setter>
+                  </Style>
+                </GroupStyle.ContainerStyle>
+              </GroupStyle>
+            </ListView.GroupStyle>
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="180" Header="{l:Tr SecurityView.Column.Principal}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <TextBlock Text="{Binding Principal, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding PrincipalDetails, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="80" Header="{l:Tr SecurityView.Column.Access}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <TextBlock x:Name="AccessText" Text="{Binding AccessText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsDeny, Mode=OneWay}" Value="True">
+                          <Setter TargetName="AccessText" Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <!-- Third: the mark is in view at the sheet's default width, without scrolling sideways -->
+                <GridViewColumn Width="180" Header="{l:Tr SecurityView.Column.Risk}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <DockPanel>
+                        <c:StatusPill Margin="0,0,6,0"
+                                      DockPanel.Dock="Left"
+                                      Kind="{Binding RiskKind, Mode=OneWay}"
+                                      Text="{Binding RiskLevelText, Mode=OneWay}"
+                                      Visibility="{Binding IsRisky, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                        <TextBlock VerticalAlignment="Center"
+                                   Text="{Binding RiskReasonText, Mode=OneWay}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding RiskText, Mode=OneWay}" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="220" Header="{l:Tr SecurityView.Column.Rights}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <TextBlock Text="{Binding Rights, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding Rights, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="200" Header="{l:Tr SecurityView.Column.AppliesTo}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <TextBlock Text="{Binding AppliesTo, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding AppliesTo, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="80" Header="{l:Tr SecurityView.Column.Inherited}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <TextBlock Text="{Binding InheritedText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="140" Header="{l:Tr SecurityView.Column.InheritedFrom}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <TextBlock Text="{Binding InheritedFrom, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding InheritedFromDn, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="180" Header="{l:Tr SecurityView.Column.Setting}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type sv:PermissionEntryRowViewModel}">
+                      <TextBlock Text="{Binding SettingText, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding SettingText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+          <c:EmptyState x:Name="SecurityEmpty"
+                        ActionCommand="{Binding EmptyState.ActionCommand, Mode=OneWay}"
+                        ActionParameter="{Binding EmptyState.ActionParameter, Mode=OneWay}"
+                        ActionText="{Binding EmptyState.ActionText, Mode=OneWay}"
+                        FocusTarget="{Binding ElementName=SecurityEntries, Mode=OneWay}"
+                        Icon="{Binding EmptyState.Icon, Mode=OneWay}"
+                        Message="{Binding EmptyState.Message, Mode=OneWay}" />
+        </Grid>
+
+        <Button x:Name="SecurityExportButton"
+                Grid.Row="5"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Left"
+                Command="{Binding ExportCommand}"
+                Content="{l:Tr SecurityView.Export}" />
+      </Grid>
+    </Border>
+  </ScrollViewer>
+</UserControl>

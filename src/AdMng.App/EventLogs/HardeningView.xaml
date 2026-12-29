@@ -1,0 +1,811 @@
+<!--
+  "Gotowość na utwardzenie" (HardeningDocumentViewModel, track E, stage E3, docs/dev/e3-hardening-readiness.md 7): who will
+  stop working without RC4, NTLMv1 or unsigned LDAP. The range, the parts and the search at the top, what the read can and
+  cannot show in the notes, then the tabs Kerberos (tickets, accounts), NTLM, LDAP (clients, per DC) and domain controllers
+  (what was read and what is audited); the proposed fix of the selected row of the table on screen (text only) below. The same
+  status line under the header as the other event log documents says the summary, the stage of the read with Stop, the logs
+  that were not read and what lasts. An empty table says why - never that nobody uses anything. The record count of an audit
+  row is not a number of events, so it has no column.
+-->
+<UserControl x:Class="AdMng.App.EventLogs.HardeningView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:conv="clr-namespace:AdMng.App.Converters"
+             xmlns:gp="clr-namespace:AdMng.App.GroupPolicy"
+             xmlns:evt="clr-namespace:AdMng.Presentation.EventLogs;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/EventLogs/EventLogResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- A combo box whose items are replaced (another language) reports no selection for a moment. -->
+      <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+      <Style x:Key="Hardening.Row" TargetType="ListViewItem" BasedOn="{StaticResource EventLog.Row}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName, Mode=OneWay}" />
+      </Style>
+
+      <!-- The text of an empty list, over it. -->
+      <Style x:Key="Hardening.EmptyNote" TargetType="TextBlock" BasedOn="{StaticResource Ad.SecondaryText}">
+        <Setter Property="Margin" Value="16,48,16,0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+
+      <!-- A sentence over a table: what its numbers cannot show. -->
+      <Style x:Key="Hardening.Caveat" TargetType="TextBlock" BasedOn="{StaticResource Ad.SecondaryText}">
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <DockPanel Margin="8,6,8,8">
+    <!-- Header: the title trimmed in its column, the actions in their own -->
+    <Grid Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <c:ObjectIconView Margin="0,0,8,0" VerticalAlignment="Center" Icon="{Binding Icon, Mode=OneWay}" Size="18" />
+      <TextBlock x:Name="TitleText"
+                 Grid.Column="1"
+                 Margin="0,0,12,0"
+                 VerticalAlignment="Center"
+                 FontWeight="SemiBold"
+                 Text="{Binding Title, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding Title, Mode=OneWay}" />
+      <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+        <c:ActionButton x:Name="RunButton"
+                        Margin="0,0,12,0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding RunCommand}"
+                        Content="{l:Tr EvtHard.Run}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentActionButton}" />
+        <!-- The table on screen, with the rows the search shows. -->
+        <Button x:Name="ExportCsvButton" Command="{Binding ExportCsvCommand}" Content="{l:Tr EvtLog.ExportCsv}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Status line: what the last run read, the run with its stage and Stop, the logs that were not read, what lasts. -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="0,0,0,6"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- The range, the parts and the search -->
+    <WrapPanel Margin="0,0,0,2" DockPanel.Dock="Top">
+      <TextBlock Margin="0,0,6,4" VerticalAlignment="Center" Text="{l:Tr EvtHard.RangeLabel}" />
+      <ComboBox x:Name="RangeBox"
+                MinWidth="180"
+                Margin="0,0,8,4"
+                AutomationProperties.Name="{l:Tr EvtHard.RangeLabel}"
+                DisplayMemberPath="Text"
+                ItemsSource="{Binding TimePresetOptions, Mode=OneWay}"
+                SelectedItem="{Binding SelectedTimePreset, Converter={StaticResource KeepOnNull}}" />
+      <StackPanel x:Name="CustomRange"
+                  Margin="0,0,0,4"
+                  Orientation="Horizontal"
+                  Visibility="{Binding IsCustomTime, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="{l:Tr EvtLog.FromLabel}" />
+        <DatePicker Margin="0,0,8,0" AutomationProperties.Name="{l:Tr EvtLog.FromLabel}" SelectedDate="{Binding CustomFrom}" />
+        <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="{l:Tr EvtLog.ToLabel}" />
+        <DatePicker Margin="0,0,8,0" AutomationProperties.Name="{l:Tr EvtLog.ToLabel}" SelectedDate="{Binding CustomTo}" />
+      </StackPanel>
+      <TextBlock Margin="4,0,8,4" VerticalAlignment="Center" Text="{l:Tr EvtHard.PartsLabel}" />
+      <CheckBox x:Name="KerberosBox"
+                Margin="0,0,12,4"
+                VerticalAlignment="Center"
+                Content="{l:Tr EvtHard.CheckKerberos}"
+                IsChecked="{Binding CheckKerberos}" />
+      <CheckBox x:Name="NtlmBox"
+                Margin="0,0,12,4"
+                VerticalAlignment="Center"
+                Content="{l:Tr EvtHard.CheckNtlm}"
+                IsChecked="{Binding CheckNtlm}" />
+      <CheckBox x:Name="LdapBox"
+                Margin="0,0,16,4"
+                VerticalAlignment="Center"
+                Content="{l:Tr EvtHard.CheckLdap}"
+                IsChecked="{Binding CheckLdap}" />
+      <Grid Width="300" Margin="0,0,0,4">
+        <TextBox x:Name="SearchBox"
+                 gp:GroupPolicyUi.IsDocumentSearch="True"
+                 AutomationProperties.Name="{l:Tr EvtHard.SearchPlaceholder}"
+                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr EvtHard.SearchPlaceholder}"
+                   Visibility="{Binding Text, ElementName=SearchBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+    </WrapPanel>
+
+    <WrapPanel DockPanel.Dock="Top">
+      <TextBlock x:Name="WindowText"
+                 Margin="0,0,12,6"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{Binding WindowText, Mode=OneWay}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding WindowText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+      <TextBlock x:Name="ResolvingText"
+                 Margin="0,0,0,6"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{l:Tr EvtHist.ResolvingNames}"
+                 Visibility="{Binding IsResolvingNames, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+    </WrapPanel>
+
+    <!-- What the read cannot show and what has to be logged (warnings first) -->
+    <Expander x:Name="NotesExpander"
+              Margin="0,0,0,6"
+              DockPanel.Dock="Top"
+              Header="{l:Tr EvtHard.NotesHeading}"
+              IsExpanded="True"
+              Visibility="{Binding HasNotes, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <ScrollViewer MaxHeight="120" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="NotesList"
+                      Focusable="False"
+                      ItemTemplate="{StaticResource EventLog.NoteTemplate}"
+                      ItemsSource="{Binding Notes, Mode=OneWay}" />
+      </ScrollViewer>
+    </Expander>
+
+    <!-- The proposed fix of the selected row of the table on screen: text, the program changes nothing. -->
+    <Border x:Name="FixPanel"
+            Margin="0,6,0,0"
+            Padding="12,8"
+            DockPanel.Dock="Bottom"
+            Style="{StaticResource Ad.Card}"
+            Visibility="{Binding HasFix, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <StackPanel>
+        <TextBlock Margin="0,0,0,2" FontWeight="SemiBold" Text="{l:Tr EvtHard.FixHeading}" />
+        <ScrollViewer MaxHeight="90" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <TextBlock x:Name="FixTextBlock" Text="{Binding FixText, Mode=OneWay}" TextWrapping="Wrap" />
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
+
+    <TabControl x:Name="SectionTabs" SelectedIndex="{Binding SelectedSectionIndex}">
+      <TabItem x:Name="KerberosTab" Header="{l:Tr EvtHard.Section.Kerberos}">
+        <TabControl x:Name="KerberosTabs" Margin="0,4,0,0" SelectedIndex="{Binding SelectedKerberosTableIndex}">
+          <TabItem x:Name="TicketsTab" Header="{l:Tr EvtHard.Table.Tickets}">
+            <DockPanel>
+              <WrapPanel Margin="0,4,0,6" DockPanel.Dock="Top">
+                <Button x:Name="TicketAccountButton" Margin="0,0,6,0" Command="{Binding OpenAccountCommand}" Content="{l:Tr EvtHard.OpenAccount}" />
+                <Button x:Name="TicketServiceButton" Command="{Binding OpenServiceCommand}" Content="{l:Tr EvtHard.OpenService}" />
+              </WrapPanel>
+              <Grid>
+                <ListView x:Name="TicketsList"
+                          AutomationProperties.Name="{l:Tr EvtHard.Table.Tickets}"
+                          ItemContainerStyle="{StaticResource Hardening.Row}"
+                          ItemsSource="{Binding Tickets, Mode=OneWay}"
+                          SelectedItem="{Binding SelectedTicket}"
+                          SelectionMode="Single"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling">
+                  <ListView.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding OpenAccountCommand}" />
+                  </ListView.InputBindings>
+                  <ListView.View>
+                    <GridView AllowsColumnReorder="False">
+                      <GridViewColumn Width="170" Header="{l:Tr EvtHard.ColumnAccount}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding AccountText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AccountText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="150" Header="{l:Tr EvtHard.ColumnService}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding ServiceText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ServiceText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="110" Header="{l:Tr EvtHard.ColumnAddress}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding AddressText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="160" Header="{l:Tr EvtHard.ColumnHostName}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding HostName, Mode=OneWay, TargetNullValue=''}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HostName, Mode=OneWay, TargetNullValue=''}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="130" Header="{l:Tr EvtHard.ColumnTicket}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding TicketText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="130" Header="{l:Tr EvtHard.ColumnWhere}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock x:Name="WhereValue" Text="{Binding WhereText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            <DataTemplate.Triggers>
+                              <DataTrigger Binding="{Binding IsRefused, Mode=OneWay}" Value="True">
+                                <Setter TargetName="WhereValue" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                              </DataTrigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="250" Header="{l:Tr EvtHard.ColumnType}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding TypeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TypeText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="70" Header="{l:Tr EvtHard.ColumnCount}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding CountText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="140" Header="{l:Tr EvtHard.ColumnFirst}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding FirstText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="140" Header="{l:Tr EvtHard.ColumnLast}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding LastText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="110" Header="{l:Tr EvtHard.ColumnControllers}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningTicketRow}">
+                            <TextBlock Text="{Binding ControllersText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ControllersText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                    </GridView>
+                  </ListView.View>
+                </ListView>
+                <TextBlock x:Name="TicketsNoteText"
+                           Style="{StaticResource Hardening.EmptyNote}"
+                           Text="{Binding TicketsNote, Mode=OneWay}"
+                           Visibility="{Binding TicketsNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+              </Grid>
+            </DockPanel>
+          </TabItem>
+
+          <TabItem x:Name="AccountsTab" Header="{l:Tr EvtHard.Table.Accounts}">
+            <DockPanel>
+              <WrapPanel Margin="0,4,0,6" DockPanel.Dock="Top">
+                <Button x:Name="AccountButton" Command="{Binding OpenAccountCommand}" Content="{l:Tr EvtHard.OpenAccount}" />
+              </WrapPanel>
+              <Grid>
+                <ListView x:Name="AccountsList"
+                          AutomationProperties.Name="{l:Tr EvtHard.Table.Accounts}"
+                          ItemContainerStyle="{StaticResource Hardening.Row}"
+                          ItemsSource="{Binding Accounts, Mode=OneWay}"
+                          SelectedItem="{Binding SelectedAccount}"
+                          SelectionMode="Single"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling">
+                  <ListView.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding OpenAccountCommand}" />
+                  </ListView.InputBindings>
+                  <ListView.View>
+                    <GridView AllowsColumnReorder="False">
+                      <GridViewColumn Width="160" Header="{l:Tr EvtHard.ColumnAccount}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding AccountText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AccountText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="130" Header="{l:Tr EvtHard.ColumnKind}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock Text="{Binding KindText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding KindText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="220" Header="{l:Tr EvtHard.ColumnReasons}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock x:Name="ReasonsValue" Text="{Binding ReasonsText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ReasonsText, Mode=OneWay}" />
+                            <DataTemplate.Triggers>
+                              <DataTrigger Binding="{Binding HasReason, Mode=OneWay}" Value="True">
+                                <Setter TargetName="ReasonsValue" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                              </DataTrigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="150" Header="{l:Tr EvtHard.ColumnTypesAllowed}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock Text="{Binding TypesText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding TypesText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="150" Header="{l:Tr EvtHard.ColumnPasswordSet}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock Text="{Binding PasswordText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding PasswordText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="190" Header="{l:Tr EvtHard.ColumnLastLogon}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock Text="{Binding LastLogonText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="200" Header="{l:Tr EvtHard.ColumnSeen}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock Text="{Binding SeenText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SeenText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="170" Header="{l:Tr EvtHard.ColumnOperatingSystem}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningAccountRow}">
+                            <TextBlock Text="{Binding OperatingSystemText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OperatingSystemText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                    </GridView>
+                  </ListView.View>
+                </ListView>
+                <TextBlock x:Name="AccountsNoteText"
+                           Style="{StaticResource Hardening.EmptyNote}"
+                           Text="{Binding AccountsNote, Mode=OneWay}"
+                           Visibility="{Binding AccountsNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+              </Grid>
+            </DockPanel>
+          </TabItem>
+        </TabControl>
+      </TabItem>
+
+      <TabItem x:Name="NtlmTab" Header="{l:Tr EvtHard.Section.Ntlm}">
+        <DockPanel>
+          <TextBlock x:Name="NtlmCaveatText" DockPanel.Dock="Top" Style="{StaticResource Hardening.Caveat}" Text="{Binding NtlmCaveat, Mode=OneWay}" />
+          <TextBlock x:Name="AnonymousCaveatText" DockPanel.Dock="Top" Style="{StaticResource Hardening.Caveat}" Text="{Binding AnonymousCaveat, Mode=OneWay}" />
+          <WrapPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+            <Button x:Name="NtlmAccountButton" Command="{Binding OpenAccountCommand}" Content="{l:Tr EvtHard.OpenAccount}" />
+          </WrapPanel>
+          <Grid>
+            <ListView x:Name="NtlmList"
+                      AutomationProperties.Name="{l:Tr EvtHard.Table.Ntlm}"
+                      ItemContainerStyle="{StaticResource Hardening.Row}"
+                      ItemsSource="{Binding NtlmRows, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedNtlm}"
+                      SelectionMode="Single"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling">
+              <ListView.InputBindings>
+                <KeyBinding Key="Return" Command="{Binding OpenAccountCommand}" />
+              </ListView.InputBindings>
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="200" Header="{l:Tr EvtHard.ColumnAccount}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding AccountText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AccountText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="130" Header="{l:Tr EvtHard.ColumnWorkstation}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding WorkstationText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="110" Header="{l:Tr EvtHard.ColumnAddress}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding AddressText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="160" Header="{l:Tr EvtHard.ColumnHostName}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding HostName, Mode=OneWay, TargetNullValue=''}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HostName, Mode=OneWay, TargetNullValue=''}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="110" Header="{l:Tr EvtHard.ColumnVersion}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock x:Name="VersionValue" Text="{Binding VersionText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding IsOldVersion, Mode=OneWay}" Value="True">
+                            <Setter TargetName="VersionValue" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                          </DataTrigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="240" Header="{l:Tr EvtHard.ColumnEvent}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding EventText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EventText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="70" Header="{l:Tr EvtHard.ColumnCount}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding CountText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="140" Header="{l:Tr EvtHard.ColumnFirst}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding FirstText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="140" Header="{l:Tr EvtHard.ColumnLast}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding LastText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="110" Header="{l:Tr EvtHard.ColumnControllers}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:HardeningNtlmRow}">
+                        <TextBlock Text="{Binding ControllersText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ControllersText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <TextBlock x:Name="NtlmNoteText"
+                       Style="{StaticResource Hardening.EmptyNote}"
+                       Text="{Binding NtlmNote, Mode=OneWay}"
+                       Visibility="{Binding NtlmNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          </Grid>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem x:Name="LdapTab" Header="{l:Tr EvtHard.Section.Ldap}">
+        <DockPanel>
+          <TextBlock x:Name="LdapCaveatText" DockPanel.Dock="Top" Style="{StaticResource Hardening.Caveat}" Text="{Binding LdapCaveat, Mode=OneWay}" />
+          <TabControl x:Name="LdapTabs" SelectedIndex="{Binding SelectedLdapTableIndex}">
+            <TabItem x:Name="LdapClientsTab" Header="{l:Tr EvtHard.Table.LdapClients}">
+              <DockPanel>
+                <WrapPanel Margin="0,4,0,6" DockPanel.Dock="Top">
+                  <Button x:Name="LdapAccountButton" Command="{Binding OpenAccountCommand}" Content="{l:Tr EvtHard.OpenAccount}" />
+                </WrapPanel>
+                <Grid>
+                  <ListView x:Name="LdapClientsList"
+                            AutomationProperties.Name="{l:Tr EvtHard.Table.LdapClients}"
+                            ItemContainerStyle="{StaticResource Hardening.Row}"
+                            ItemsSource="{Binding LdapClients, Mode=OneWay}"
+                            SelectedItem="{Binding SelectedLdapClient}"
+                            SelectionMode="Single"
+                            VirtualizingPanel.IsVirtualizing="True"
+                            VirtualizingPanel.VirtualizationMode="Recycling">
+                    <ListView.InputBindings>
+                      <KeyBinding Key="Return" Command="{Binding OpenAccountCommand}" />
+                    </ListView.InputBindings>
+                    <ListView.View>
+                      <GridView AllowsColumnReorder="False">
+                        <GridViewColumn Width="150" Header="{l:Tr EvtHard.ColumnAddress}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock FontWeight="SemiBold" Text="{Binding AddressText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AddressText, Mode=OneWay}" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="170" Header="{l:Tr EvtHard.ColumnHostName}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock Text="{Binding HostName, Mode=OneWay, TargetNullValue=''}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HostName, Mode=OneWay, TargetNullValue=''}" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="260" Header="{l:Tr EvtHard.ColumnIdentity}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock Text="{Binding IdentityText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding IdentityText, Mode=OneWay}" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="210" Header="{l:Tr EvtHard.ColumnBind}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock Text="{Binding BindText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="70" Header="{l:Tr EvtHard.ColumnCount}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock Text="{Binding CountText, Mode=OneWay}" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="140" Header="{l:Tr EvtHard.ColumnFirst}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock Text="{Binding FirstText, Mode=OneWay}" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="140" Header="{l:Tr EvtHard.ColumnLast}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock Text="{Binding LastText, Mode=OneWay}" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="110" Header="{l:Tr EvtHard.ColumnControllers}">
+                          <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type evt:HardeningLdapClientRow}">
+                              <TextBlock Text="{Binding ControllersText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ControllersText, Mode=OneWay}" />
+                            </DataTemplate>
+                          </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                      </GridView>
+                    </ListView.View>
+                  </ListView>
+                  <TextBlock x:Name="LdapClientsNoteText"
+                             Style="{StaticResource Hardening.EmptyNote}"
+                             Text="{Binding LdapClientsNote, Mode=OneWay}"
+                             Visibility="{Binding LdapClientsNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                </Grid>
+              </DockPanel>
+            </TabItem>
+
+            <TabItem x:Name="LdapControllersTab" Header="{l:Tr EvtHard.Table.LdapDomainControllers}">
+              <Grid Margin="0,4,0,0">
+                <ListView x:Name="LdapControllersList"
+                          AutomationProperties.Name="{l:Tr EvtHard.Table.LdapDomainControllers}"
+                          ItemContainerStyle="{StaticResource Hardening.Row}"
+                          ItemsSource="{Binding LdapDomainControllers, Mode=OneWay}"
+                          SelectedItem="{Binding SelectedLdapDomainController}"
+                          SelectionMode="Single">
+                  <ListView.View>
+                    <GridView AllowsColumnReorder="False">
+                      <GridViewColumn Width="100" Header="{l:Tr EvtHard.ColumnDc}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningLdapDcRow}">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding HostText, Mode=OneWay}" ToolTip="{Binding Host, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="150" Header="{l:Tr EvtHard.ColumnState}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningLdapDcRow}">
+                            <TextBlock Text="{Binding StateText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="230" Header="{l:Tr EvtHard.ColumnSigning}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningLdapDcRow}">
+                            <TextBlock x:Name="SigningValue" Text="{Binding SigningText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SigningText, Mode=OneWay}" />
+                            <DataTemplate.Triggers>
+                              <DataTrigger Binding="{Binding IsWarning, Mode=OneWay}" Value="True">
+                                <Setter TargetName="SigningValue" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                              </DataTrigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="250" Header="{l:Tr EvtHard.ColumnSummary}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningLdapDcRow}">
+                            <TextBlock Text="{Binding SummaryText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SummaryText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="200" Header="{l:Tr EvtHard.ColumnRejected}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningLdapDcRow}">
+                            <TextBlock Text="{Binding RejectedText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding RejectedText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="290" Header="{l:Tr EvtHard.ColumnDetails}">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningLdapDcRow}">
+                            <TextBlock Text="{Binding DetailsText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailsText, Mode=OneWay}" />
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Width="170">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate DataType="{x:Type evt:HardeningLdapDcRow}">
+                            <StackPanel Visibility="{Binding DataContext.CanUseGroupPolicy, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Ad.BoolToVisibility}}">
+                              <Button HorizontalAlignment="Left"
+                                      Command="{Binding DataContext.ShowInModelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      CommandParameter="{Binding Mode=OneWay}"
+                                      Content="{l:Tr EvtLock.ShowInModel}"
+                                      Visibility="{Binding IsWarning, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                    </GridView>
+                  </ListView.View>
+                </ListView>
+                <TextBlock x:Name="LdapControllersNoteText"
+                           Style="{StaticResource Hardening.EmptyNote}"
+                           Text="{Binding LdapDomainControllersNote, Mode=OneWay}"
+                           Visibility="{Binding LdapDomainControllersNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+              </Grid>
+            </TabItem>
+          </TabControl>
+        </DockPanel>
+      </TabItem>
+
+      <!-- Which logs were read, and what the DCs prove to log. -->
+      <TabItem x:Name="ControllersTab" Header="{l:Tr EvtHard.Section.Controllers}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" MinHeight="80" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="200" MinHeight="70" />
+          </Grid.RowDefinitions>
+          <Grid Margin="0,6,0,0">
+            <ListView x:Name="HostsList"
+                      AutomationProperties.Name="{l:Tr EvtHard.Table.DomainControllers}"
+                      ItemContainerStyle="{StaticResource Hardening.Row}"
+                      ItemsSource="{Binding Hosts, Mode=OneWay}"
+                      SelectedItem="{Binding SelectedHost}"
+                      SelectionMode="Single"
+                      VirtualizingPanel.IsVirtualizing="True">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="180" Header="{l:Tr EvtHard.ColumnDc}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:EventLogHostRow}">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Host, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Host, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="230" Header="{l:Tr EvtHard.ColumnLog}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:EventLogHostRow}">
+                        <TextBlock Text="{Binding KindText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding KindText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="100" Header="{l:Tr EvtHard.ColumnState}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:EventLogHostRow}">
+                        <TextBlock x:Name="StateValue" Text="{Binding StateText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding HasFailed, Mode=OneWay}" Value="True">
+                            <Setter TargetName="StateValue" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                          </DataTrigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" Header="{l:Tr EvtHard.ColumnRecords}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:EventLogHostRow}">
+                        <TextBlock Text="{Binding RecordsText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="290" Header="{l:Tr EvtHard.ColumnCoverage}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:EventLogHostRow}">
+                        <TextBlock Text="{Binding CoverageText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding CoverageText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="260" Header="{l:Tr EvtHard.ColumnWarning}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:EventLogHostRow}">
+                        <TextBlock Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding Warning, Mode=OneWay, TargetNullValue=''}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Warning, Mode=OneWay, TargetNullValue=''}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="260" Header="{l:Tr EvtHard.ColumnError}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:EventLogHostRow}">
+                        <TextBlock Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding ErrorText, Mode=OneWay, TargetNullValue=''}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ErrorText, Mode=OneWay, TargetNullValue=''}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <TextBlock x:Name="ControllersNoteText"
+                       Style="{StaticResource Hardening.EmptyNote}"
+                       Text="{Binding DomainControllersNote, Mode=OneWay}"
+                       Visibility="{Binding DomainControllersNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          </Grid>
+
+          <gp:PaneSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+          <DockPanel Grid.Row="2">
+            <TextBlock Margin="0,0,0,4" DockPanel.Dock="Top" FontWeight="SemiBold" Text="{l:Tr EvtHard.AuditHeading}" />
+            <ListView x:Name="AuditList"
+                      AutomationProperties.Name="{l:Tr EvtHard.AuditHeading}"
+                      ItemContainerStyle="{StaticResource Hardening.Row}"
+                      ItemsSource="{Binding AuditRows, Mode=OneWay}">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="110" Header="{l:Tr EvtHard.ColumnDc}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock Text="{Binding HostText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="140" Header="{l:Tr EvtLog.ColumnId}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock Text="{Binding EventText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="240" Header="{l:Tr EvtLock.ColumnSubcategory}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock Text="{Binding SubcategoryText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SubcategoryText, Mode=OneWay}" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="300" Header="{l:Tr EvtLog.ColumnState}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <TextBlock x:Name="StateText" Text="{Binding StateText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StateText, Mode=OneWay}" />
+                        <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding IsProbablyNotAudited, Mode=OneWay}" Value="True">
+                            <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                          </DataTrigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="170">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type evt:AuditEvidenceRow}">
+                        <StackPanel Visibility="{Binding DataContext.CanUseGroupPolicy, Mode=OneWay, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Ad.BoolToVisibility}}">
+                          <Button HorizontalAlignment="Left"
+                                  Command="{Binding DataContext.ShowInModelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  CommandParameter="{Binding Mode=OneWay}"
+                                  Content="{l:Tr EvtLock.ShowInModel}"
+                                  Visibility="{Binding IsProbablyNotAudited, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+        </Grid>
+      </TabItem>
+    </TabControl>
+
+  </DockPanel>
+</UserControl>

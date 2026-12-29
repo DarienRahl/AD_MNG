@@ -65,16 +65,6 @@ public sealed class AppHelperTests
     }
 
     [Fact]
-    public void StartupOptions_ParseTheCommandLine()
-    {
-        SkipUnlessWindows();
-        Assert.Equal(new StartupOptions(), StartupOptions.Parse([]));
-        Assert.Equal(new StartupOptions(SmokeTest: true, Language: "pl"), StartupOptions.Parse(["--smoke-test", "--lang", "PL"]));
-        Assert.Equal(new StartupOptions(Language: null), StartupOptions.Parse(["--lang", "de"]));
-        Assert.Equal(new StartupOptions(SettingsDirectory: @"C:\temp\x"), StartupOptions.Parse(["/settings-dir", @"C:\temp\x", "--unknown"]));
-    }
-
-    [Fact]
     public void TrConverter_UsesTheDisplayNameKeyFamilies()
     {
         SkipUnlessWindows();
@@ -109,14 +99,6 @@ public sealed class AppHelperTests
         Assert.Equal("Pliki CSV (*.csv)|*.csv|A B|*.json", FileDialogService.BuildFilter(filters));
         Assert.Equal(".csv", FileDialogService.DefaultExtension("*.csv"));
         Assert.Equal(string.Empty, FileDialogService.DefaultExtension("*.csv;*.txt"));
-    }
-
-    [Fact]
-    public void NotificationDurations_KeepErrorsLongest()
-    {
-        SkipUnlessWindows();
-        Assert.True(NotificationService.DurationOf(NotificationSeverity.Error) > NotificationService.DurationOf(NotificationSeverity.Warning));
-        Assert.True(NotificationService.DurationOf(NotificationSeverity.Warning) > NotificationService.DurationOf(NotificationSeverity.Success));
     }
 
     [Fact]

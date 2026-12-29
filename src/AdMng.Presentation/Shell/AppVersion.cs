@@ -3,7 +3,7 @@ using System.Reflection;
 namespace AdMng.Presentation.Shell;
 
 /// <summary>
-/// The version of AD Manager for the status bar corner and the About box: <c>VersionPrefix</c> of
+/// The version of Sternik AD for the status bar corner and the About box: <c>VersionPrefix</c> of
 /// <c>Directory.Build.props</c> and the commit the build came from (the informational version is "0.4.0+&lt;sha&gt;").
 /// </summary>
 public static class AppVersion

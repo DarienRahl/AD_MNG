@@ -1,6 +1,6 @@
 **English** · [Polski](../ARCHITECTURE.md)
 
-# AD Manager architecture
+# Sternik AD architecture
 
 This document describes how the application is built and the principles that shape it. Decisions with their rationale: [`docs/adr`](adr/).
 
@@ -47,8 +47,8 @@ with `FakeDirectorySession` (an in-memory directory, used only in tests).
 body (`UserMessageMimeBody`: `multipart/alternative` of text and HTML, and with embedded images
 `multipart/related` with `Content-ID`) – the same class is used by the Watchdog service (`AdMng.Watchdog.Service` references
 `AdMng.Mail`), so both sending paths produce the same message structure. `AdMng.Core` uses **AngleSharp**
-(an HTML5 parser, fully managed, runs on Linux) in the message HTML sanitizer (`Messaging/Html`), shared by AD
-Manager and the service validator; CSS (the parser and writing rules into `style`) is our own small piece of code. `AdMng.App` is the only one
+(an HTML5 parser, fully managed, runs on Linux) in the message HTML sanitizer (`Messaging/Html`), shared by Sternik AD
+and the service validator; CSS (the parser and writing rules into `style`) is our own small piece of code. `AdMng.App` is the only one
 to use **WebView2** (`Microsoft.Web.WebView2`, Evergreen runtime) for the formatted message preview – without scripts,
 navigation or network, with content and images from memory, and without the WebView2 runtime it shows the HTML source
 ([docs/dev/u1c-u1d-rich-html-and-salutations.md](../dev/u1c-u1d-rich-html-and-salutations.md) chapters 4 and 10). Since U5
@@ -217,7 +217,7 @@ skipped). The table, the computed rows, plans, results and passwords live only i
 User description: [CREATING-ACCOUNTS.md](CREATING-ACCOUNTS.md); design:
 [dev/phase3-bulk-create.md](../dev/phase3-bulk-create.md).
 
-**Assigning RFID cards (phase 3) in the change pipeline.** Built after 0.16.1 for the next release. *Assign cards…* is
+**Assigning RFID cards (phase 3) in the change pipeline.** Released in 0.17.0. *Assign cards…* is
 the fourth mode of the bulk editor (`BatchSourceMode.Cards`); its first step, *Scan the cards*, is the walk
 (`CardAssignmentViewModel`, `CardWalkView`). `AdMng.Core/Cards` parses, formats and compares card numbers
 (`CardUidParser`, `CardUidFormatter`, `CardUidKeyer` – the same card in any format), and the cards already assigned are
@@ -365,18 +365,19 @@ with the pre-edit content as a precondition (conflict) and `SetGpoVersion` of th
   hardened XML), `EventQueryXml` (a structured query with a safe `XPathLiteral`, the operator's XPath control –
   rule 3), `EventCodes` (NTSTATUS codes, Kerberos, encryption and logon types – keys, texts in resources),
   `EventLogMatcher`; `InsertionStringDecoder`, `XPathLiteral` and `EventHostNames` moved from the Watchdog and now shared.
-  `Analysis`: `LockoutInvestigation`, `FailedLogonAnalysis` and `AuditEvidence` – query plans and pure
-  analysis functions.
+  `Analysis`: `LockoutInvestigation`, `FailedLogonAnalysis`, `DirectoryChangeHistory`, `LogonHistory` and `AuditEvidence` –
+  query plans and pure analysis functions.
 - `AdMng.EventLogs` (application only, Windows at run time – like `AdMng.Remote`): `WindowsEventLogConnector` –
   `EventLogSession` (MS-EVEN6/RPC) with Kerberos and the window's credential (`SessionLogons`, password only in memory),
   a separate session per operation, reading in batches on a separate thread, cancellation through `CancelCurrentOperations`, coverage from
   `GetLogInformation`/`EventLogConfiguration`, `.evtx` files, error classification.
 - `AdMng.Presentation/EventLogs`: `EventLogHostRunner` (at most 4 computers at a time, a limit of 50,000 events in memory),
   the tabs *Event logs*, *Find the lockout source* (account state on each DC through `DomainControllerReader` – rule 4,
-  `lockoutTime` replication metadata, PSOs, the source computer through the K1 remote actions) and *Failed logons*; saved
-  queries in settings (without values from the logs). Events and results exist only in memory; CSV/HTML export goes to an
-  operator's file with a note about personal data (rule 1). Description: [EVENT-LOGS.md](EVENT-LOGS.md),
-  design: [dev/e-event-logs.md](../dev/e-event-logs.md).
+  `lockoutTime` replication metadata, PSOs, the source computer through the K1 remote actions), *Failed logons* and *DC log
+  history* (the changes of a user or group, then the logons, read in two passes); saved queries in settings (without values
+  from the logs). Events and results exist only in memory; CSV/HTML export goes to an operator's file with a note about
+  personal data (rule 1). Description: [EVENT-LOGS.md](EVENT-LOGS.md),
+  design: [dev/e-event-logs.md](../dev/e-event-logs.md), [dev/e2-dc-history.md](../dev/e2-dc-history.md).
 
 ## User interface
 
@@ -457,7 +458,7 @@ Design: [dev/k-computers-and-gpo.md](../dev/k-computers-and-gpo.md), chapters 3.
 
 Design: [dev/u5-outlook-correspondence.md](../dev/u5-outlook-correspondence.md); user description:
 [CORRESPONDENCE.md](CORRESPONDENCE.md). The *Correspondence* window is the *Korespondencja WPiA* program (bulk sending through
-classic Outlook) moved into AD Manager, with recipients from AD and queries to mailbox owners. It writes nothing
+classic Outlook) moved into Sternik AD, with recipients from AD and queries to mailbox owners. It writes nothing
 to the directory (rule 5 does not apply – a message is not an AD change); all reads go through the connection window's
 session (rule 4).
 
@@ -582,15 +583,16 @@ window's session (rule 4); it does not connect to the certification authority.
   by typing the number of objects for large/risky operations.
 - The application is not a security boundary – permissions are decided by ACLs in AD; the UI only reflects them.
 
-## AdMng Watchdog – the monitoring service
+## Sternik Watchdog – the monitoring service
 
-AD_MNG is a console without local data, so detecting changes in the directory (who, what, when, from where) runs in a separate
-process: the **AdMng Watchdog** service (ASP.NET Core + Worker, 24/7). Since version 0.3.0 it runs only on Linux –
-the systemd unit `admng-watchdog.service` on a Debian 12/13 server outside the domain, with the computer account `ADMNG-WD$`
-(keytab, password changed every 30 days) and the OpenWEC event collector; the Windows service with a gMSA was release 0.2.0
-([ADR-0009](adr/0009-watchdog-on-linux.md)). The **Watchdog** tab in AD_MNG is its client. Features:
-[WATCHDOG.md](WATCHDOG.md), deployment: [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md); binding implementation specifications:
-[dev/watchdog-spec.md](../dev/watchdog-spec.md) and [dev/watchdog-linux-design.md](../dev/watchdog-linux-design.md).
+Sternik AD is a console without local data, so detecting changes in the directory (who, what, when, from where) runs in
+a separate process: the **Sternik Watchdog** service (ASP.NET Core + Worker, 24/7). Since version 0.3.0 it runs only on
+Linux – the systemd unit `admng-watchdog.service` on a Debian 12/13 server outside the domain, with the computer account
+`ADMNG-WD$` (keytab, password changed every 30 days) and the OpenWEC event collector; the Windows service with a gMSA
+was release 0.2.0 ([ADR-0009](adr/0009-watchdog-on-linux.md)). The **Watchdog** tab in Sternik AD is its client.
+Features: [WATCHDOG.md](WATCHDOG.md), deployment: [WATCHDOG-LINUX.md](WATCHDOG-LINUX.md); binding implementation
+specifications: [dev/watchdog-spec.md](../dev/watchdog-spec.md) and
+[dev/watchdog-linux-design.md](../dev/watchdog-linux-design.md).
 
 ```text
 Debian 12/13 server outside the domain (Tier 0), computer account CONTOSO\ADMNG-WD$ with a keytab
@@ -607,7 +609,7 @@ Debian 12/13 server outside the domain (Tier 0), computer account CONTOSO\ADMNG-
 ├─ openwecd.service (OpenWEC, account openwec) ◄── WEF from every DC: HTTP 5985 + Kerberos
 └─ admng-watchdog-keytab.timer (password change), admng-wec-rotate.timer (OpenWEC file rotation)
                       ▲ HTTPS 8443, Kerberos
-   AD_MNG – Watchdog tab (IWatchdogClient)
+   Sternik AD – Watchdog tab (IWatchdogClient)
 ```
 
 | Project | Role |
@@ -617,7 +619,7 @@ Debian 12/13 server outside the domain (Tier 0), computer account CONTOSO\ADMNG-
 | `AdMng.Watchdog.Service` | host: API, authorization (roles from `tokenGroups`), SQLite store, Data Protection (key in a systemd credential), transports (MailKit, `HttpClient`; the MIME body of user messages from `AdMng.Mail`), reading OpenWEC files, the SYSVOL reader (smbclient), service account self-check, job hosts; to be removed after 0.3.0 – Windows hosting, HTTP.sys, DPAPI-NG, the RPC log reader, installation scripts |
 | `AdMng.Watchdog.Keytab` | the `admng-watchdog-keytab` tool: changing the `ADMNG-WD$` account password and the keytab (MIT libkrb5) |
 | `packaging/`, `tools/packaging` | Debian packages `admng-watchdog` and `admng-openwec`: systemd units, maintainer scripts, building and install test |
-| `AdMng.Watchdog.Client` | HTTPS/Kerberos API client (`IWatchdogClient`) used by AD_MNG |
+| `AdMng.Watchdog.Client` | HTTPS/Kerberos API client (`IWatchdogClient`) used by Sternik AD |
 | `AdMng.Presentation/Watchdog`, `AdMng.App/Views/Watchdog` | view models and views of the Watchdog tab |
 
 Dependency direction: Contracts ← Core ← Service; Contracts ← Client ← Presentation/App. `AdMng.Watchdog.Core` uses
@@ -629,8 +631,8 @@ Principles that distinguish the service from the rest of the solution:
   ADR-0003; on Linux per [ADR-0009](adr/0009-watchdog-on-linux.md)): snapshots of watched attributes and GPO
   settings, events (3 years), DC log records (logons 48 h) and the send queue live in one SQLite database
   (`secure_delete`, retention, `VACUUM INTO` copies) in `/var/lib/admng-watchdog` (0700, checked at start – the service
-  does not start with broader permissions); raw events from the DCs live in OpenWEC files only until they are read. AD_MNG,
-  Presentation, Core and the client write nothing from the service.
+  does not start with broader permissions); raw events from the DCs live in OpenWEC files only until they are read.
+  Sternik AD (App, Presentation, Core) and the client write nothing from the service.
 - **Channel secrets** (SMTP password, OAuth secret, Teams/webhook addresses, signing keys) only in `ISecretStore` –
   ASP.NET Core Data Protection with keys encrypted by the key from a systemd credential (TPM2 + host key or host
   key) – and **bound to the destination**: changing the
@@ -679,6 +681,7 @@ Principles that distinguish the service from the rest of the solution:
 | PowerShell window (R1) | `AdMng.PowerShell.Tests`, `AdMng.PowerShell.Probe` | the real PowerShell engine on Linux and Windows: session, language mode, guards, completion, history policy, the "no files" test in a child process; `Lab/` – the read commands against the Samba DC |
 | Remote actions, event logs, SMTP | `AdMng.Remote.Tests`, `AdMng.EventLogs.Tests`, `AdMng.Mail.Tests` | CIM mapping and error classification, event log queries and streaming, the SMTP transport against in-process test servers (Mailpit with `ADMNG_TEST_SMTP_*`) |
 | UI smoke | Windows CI | `AdMng.exe --smoke-test` creates all views with test data |
+| Microsoft Store package | CI Windows (`msix`), CI `checks` | `AdMng.Packaging.Tests.ps1` (the shared packaging functions, plain PowerShell), building `AdMng-<version>-win-x64.msix` from the Windows job's program, a test-signed copy installed, the packaged `--smoke-test --expect-packaged` started through `ActivateApplication` and through the alias `AdMng.exe`, the package removed, the Windows App Certification Kit as a report that never fails the job; `check_msix.py` (with `--self-test`) checks the package's sources in `checks` ([design](../dev/microsoft-store.md)) |
 | Watchdog – engine | `AdMng.Watchdog.Core.Tests` | `FakeDirectorySession` with USN, metadata and controller emulation; recorded 47xx/5136 events; a fake clock |
 | Watchdog – service | `AdMng.Watchdog.Service.Tests` | an in-process host (`WebApplicationFactory`), SQLite in a temporary folder, SMTP/HTTP sinks, log hygiene tests, reading OpenWEC files with a failure at every step, parsing the smbclient listing, roles from `tokenGroups`; Windows-only tests in Windows CI |
 | Watchdog – lab | `AdMng.Watchdog.IntegrationTests` | real engines from `AddWatchdogCore()` against a Samba AD DC (read-only account), the scenarios from 22.4 of the specification in a disposable OU, the service end-to-end with Mailpit and a signed webhook, a computer account with a keytab (password change, GSSAPI, Negotiate with roles), OpenWEC, GPO content from SYSVOL |

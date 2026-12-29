@@ -12,7 +12,15 @@ public static partial class L
 
         /// <summary>File → "Zakończ program": closes every connection window (each asks its own questions).</summary>
         public const string ExitAll = "Ui.ExitAll";
+        /// <summary>{0} = the program's name, {1} = its version, {2} = the edition line (<see cref="EditionArchive"/> or
+        /// <see cref="EditionPackaged"/>).</summary>
         public const string AboutText = "Ui.AboutText";
+
+        /// <summary>The About box's edition line of the zip edition (docs/dev/microsoft-store.md D12).</summary>
+        public const string EditionArchive = "Ui.EditionArchive";
+
+        /// <summary>The About box's edition line of the Microsoft Store package (MSIX).</summary>
+        public const string EditionPackaged = "Ui.EditionPackaged";
         public const string Address = "Ui.Address";
         public const string ClipboardBusy = "Ui.ClipboardBusy";
         public const string Confirm = "Ui.Confirm";

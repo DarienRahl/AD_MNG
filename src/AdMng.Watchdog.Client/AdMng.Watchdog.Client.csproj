@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- HTTPS + Kerberos client of the AdMng Watchdog API, used by the WPF app. Keeps nothing on disk. -->
+  <!-- HTTPS + Kerberos client of the Sternik Watchdog API, used by the WPF app. Keeps nothing on disk. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>AdMng.Watchdog.Client</RootNamespace>

@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 using AdMng.App.Connections;
 using AdMng.App.Services;
 using AdMng.Presentation.Localization;
@@ -9,9 +11,11 @@ namespace AdMng.App;
 
 /// <summary>
 /// Application entry: parses the command line, builds the host (<see cref="AppHost"/>), applies settings, language
-/// and theme, installs the global exception handler and opens the connect window of the first connection window.
-/// <c>--smoke-test</c> runs <see cref="SmokeTest"/> instead and exits with its result. The application ends after its
-/// last connection window ended (<see cref="ConnectionWindowManager"/>).
+/// and theme, installs the global exception handler and opens the connect window of the first connection window - which
+/// connects at once when the settings ask for it and Shift is not held (settings renewal N1, docs/dev/v5-settings.md D16).
+/// <c>--smoke-test</c> runs <see cref="SmokeTest"/> instead and exits with its result (it never connects at once), and
+/// <c>--smoke-child</c> (probe P6 of the Store package) writes its file and exits before anything else (<see cref="SmokeChild"/>). The
+/// application ends after its last connection window ended (<see cref="ConnectionWindowManager"/>).
 /// </summary>
 public partial class App : Application
 {
@@ -30,6 +34,21 @@ public partial class App : Application
     /// </summary>
     public bool StartShell { get; init; } = true;
 
+    /// <summary>
+    /// Whether the first window may connect at once (N1): not while Shift is held at program start - the operator wants to
+    /// see the Connect window. Whether it does depends on the settings and the last connection (<c>ConnectAtStartAsync</c>).
+    /// </summary>
+    internal static bool ConnectsAtOnce(ModifierKeys modifiers) => (modifiers & ModifierKeys.Shift) == 0;
+
+    /// <summary>
+    /// The modifiers held right now, for <see cref="ConnectsAtOnce"/> at program start: <see cref="Keyboard.Modifiers"/> plus
+    /// Shift as the keyboard itself reports it. Keyboard.Modifiers asks GetKeyState, the key state of this thread's input
+    /// queue, which a thread that has no window yet and has handled no keyboard message may not know; GetAsyncKeyState reads
+    /// the key itself.
+    /// </summary>
+    private static ModifierKeys ModifiersAtStart() =>
+        Keyboard.Modifiers | (GetAsyncKeyState(VirtualKeyShift) < 0 ? ModifierKeys.Shift : ModifierKeys.None);
+
     protected override void OnStartup(StartupEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
@@ -40,6 +59,14 @@ public partial class App : Application
         }
 
         var options = StartupOptions.Parse(e.Args);
+
+        // Probe P6 of the Store package's smoke test (docs/dev/microsoft-store.md D16): the child writes its file and ends at once.
+        if (options.SmokeChild is { } childFile)
+        {
+            Shutdown(SmokeChild.Run(childFile));
+            return;
+        }
+
         if (options.SmokeTest)
         {
             SmokeTest.Start(this, options);
@@ -89,6 +116,10 @@ public partial class App : Application
 
     private async void Start(StartupOptions options)
     {
+        // Shift is read as the program starts (D16), before the host is built and started, so a Shift held at the double
+        // click counts even when it is let go while the host starts. Only this first window may connect at once: a new window
+        // and Disconnect always show the Connect window.
+        var connectAtOnce = ConnectsAtOnce(ModifiersAtStart());
         try
         {
             _host = AppHost.Build(options);
@@ -98,7 +129,7 @@ public partial class App : Application
             await AppHost.InitializeAsync(_host.Services, options).ConfigureAwait(true);
             _windows = _host.Services.GetRequiredService<ConnectionWindowManager>();
             _windows.Attach(this);
-            _windows.OpenNewConnection();
+            _windows.OpenNewConnection(connectAtOnce: connectAtOnce);
         }
         catch (Exception ex)
         {
@@ -112,4 +143,10 @@ public partial class App : Application
             Shutdown(1);
         }
     }
+
+    private const int VirtualKeyShift = 0x10;
+
+    /// <summary>The state of a key as the keyboard reports it; the high bit (a negative value) means it is down now.</summary>
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
 }

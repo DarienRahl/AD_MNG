@@ -249,6 +249,59 @@ public sealed class HistoryPolicyTests
     }
 
     /// <summary>
+    /// The password commands of the window (R2b): every prefix of the password parameter binds it, one letter too, and a positional
+    /// argument after the name is refused - what is typed there by mistake is a password.
+    /// </summary>
+    [Theory]
+    [InlineData("New-AdmUser jk -A 'Zx9!abc'", "New-AdmUser jk -A ***")]
+    [InlineData("New-AdmUser jk -Acc 'Zx9!abc'", "New-AdmUser jk -Acc ***")]
+    [InlineData("New-AdmUser jk -AccountP 'Zx9!abc'", "New-AdmUser jk -AccountP ***")]
+    [InlineData("New-AdmUser jk -AccountPass:'Zx9!abc'", "New-AdmUser jk -AccountPass:***")]
+    [InlineData("New-AdmUser jk -P 'Zx9!abc'", "New-AdmUser jk -P ***")]
+    [InlineData("AdMng.PowerShell\\New-AdmUser jk -A 'Zx9!abc'", "AdMng.PowerShell\\New-AdmUser jk -A ***")]
+    [InlineData("Set-AdmAccountPassword jk -N 'Zx9!abc'", "Set-AdmAccountPassword jk -N ***")]
+    [InlineData("Set-AdmAccountPassword jk -New 'Zx9!abc'", "Set-AdmAccountPassword jk -New ***")]
+    [InlineData("Set-AdmAccountPassword jk -NewPass 'Zx9!abc'", "Set-AdmAccountPassword jk -NewPass ***")]
+    [InlineData("New-AdmUser jk 'Zx9!abc'", "New-AdmUser jk ***")]
+    [InlineData("New-AdmUser -Name jk 'Zx9!abc'", "New-AdmUser -Name jk ***")]
+    [InlineData("New-AdmUser -N jk 'Zx9!abc'", "New-AdmUser -N jk ***")]
+    [InlineData("New-AdmUser jk -WhatIf 'Zx9!abc'", "New-AdmUser jk -WhatIf ***")]
+    [InlineData("New-AdmUser jk -GeneratePassword 'Zx9!abc'", "New-AdmUser jk -GeneratePassword ***")]
+    [InlineData("Set-AdmAccountPassword jk -Reset 'Zx9!abc' -GeneratePassword", "Set-AdmAccountPassword *** -Reset *** -GeneratePassword")]
+    [InlineData("Set-AdmAccountPassword -Identity jk -GeneratePassword 'Zx9!abc'", "Set-AdmAccountPassword -Identity jk -GeneratePassword ***")]
+    [InlineData("'jk' | Set-AdmAccountPassword -GeneratePassword 'Zx9!abc'", "'jk' | Set-AdmAccountPassword -GeneratePassword ***")]
+    [InlineData("$p = @{ AccountPass = 'Zx9!abc' }; New-AdmUser jk @p", "$p = @{ AccountPass = *** }; New-AdmUser jk @p")]
+    [InlineData("New-ADUser jk -A 'Zx9!abc'", "New-ADUser jk -A ***")]
+    [InlineData("Set-ADAccountPassword -Identity jk -N 'Zx9!abc'", "Set-ADAccountPassword -Identity jk -N ***")]
+    public void An_abbreviated_or_positional_password_is_neither_remembered_nor_echoed(string line, string echo)
+    {
+        Assert.False(PowerShellHistoryPolicy.ShouldRemember(line), line);
+        Assert.Equal(echo, PowerShellHistoryPolicy.HideSecrets(line));
+    }
+
+    [Theory]
+    [InlineData("New-AdmUser 'Jan Nowak' -SamAccountName jnowak -GivenName Jan -Surname Nowak -Enabled $true -GeneratePassword")]
+    [InlineData("New-AdmUser -Name 'Jan Nowak' -Path 'OU=IT,DC=contoso,DC=test' -GeneratePassword")]
+    [InlineData("New-AdmUser -GeneratePassword jnowak")]
+    [InlineData("New-AdmUser -WhatIf jnowak")]
+    [InlineData("New-AdmUser jnowak -ErrorAction Stop -GeneratePassword")]
+    [InlineData("New-AdmUser jnowak -A $p")]
+    [InlineData("New-AdmUser jnowak -A (Read-Host -AsSecureString 'Password')")]
+    [InlineData("New-AdmUser jnowak @extra")]
+    [InlineData("$rows | New-AdmUser -Path 'OU=IT,DC=contoso,DC=test' -GeneratePassword")]
+    [InlineData("Set-AdmAccountPassword jnowak -N $p")]
+    [InlineData("Set-AdmAccountPassword jnowak -G")]
+    [InlineData("Set-AdmAccountPassword jnowak -Password $p -Unlock $false")]
+    [InlineData("Set-AdmAccountPassword -Identity jnowak -GeneratePassword")]
+    [InlineData("Get-AdmUser -Department IT | Set-AdmAccountPassword -GeneratePassword")]
+    [InlineData("Get-Thing -Acc 'x'; Rename-Item a -NewName 'b'; Get-Thing -New 'x'")]
+    public void An_ordinary_line_of_the_password_commands_is_remembered(string line)
+    {
+        Assert.True(PowerShellHistoryPolicy.ShouldRemember(line), line);
+        Assert.Equal(line, PowerShellHistoryPolicy.HideSecrets(line));
+    }
+
+    /// <summary>
     /// The scrollback shows every command it ran (audit PS-13 asked what it shows of a line the history refuses): the secret's literal
     /// is masked there, the rest of the line is as typed.
     /// </summary>

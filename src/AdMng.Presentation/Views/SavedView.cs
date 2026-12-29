@@ -42,6 +42,13 @@ public sealed record SavedView
 
     public string? Description { get; init; }
 
+    /// <summary>
+    /// The place of the view in the tree (docs/dev/p4-saved-queries.md): null = under <em>Views</em>;
+    /// <see cref="Core.SavedQueries.SavedQueryFolders.RootId"/> = directly under <em>Saved queries</em>; else the id of a folder
+    /// there. An unknown id is repaired to the root of <em>Saved queries</em> when the settings are read.
+    /// </summary>
+    public string? QueryFolderId { get; init; }
+
     public static string NewId() => Guid.NewGuid().ToString("N");
 
     /// <summary>Column layout key of a saved view.</summary>

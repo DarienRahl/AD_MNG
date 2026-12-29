@@ -31,23 +31,56 @@ public sealed partial class BulkCreatePlanner
         var input = computation.Input;
         var planIssues = PlanIssues(computation, sharedPassword);
         var objects = new List<ObjectPlan>();
-        foreach (var row in computation.Rows)
+        foreach (var row in computation.Rows.Where(IsPlanned))
         {
-            if (row.Status is BulkRowStatus.Ok or BulkRowStatus.Warning or BulkRowStatus.Error)
-            {
-                objects.Add(PlanObject(input, row, planIssues, sharedPassword));
-            }
+            objects.Add(PlanObject(input, row, planIssues, [], sharedPassword));
         }
 
-        return new ChangePlan
-        {
-            Objects = objects,
-            Title = title,
-            CreatedAt = _time.GetUtcNow(),
-            Server = computation.Server,
-            Sequential = false,
-        };
+        return Plan(computation, objects, title);
     }
+
+    /// <summary>
+    /// <see cref="BuildPlan"/> with a password of its own per row, for the pending plan (docs/dev/r2b-powershell-create.md 4):
+    /// with <see cref="InitialPasswordMode.SameForAll"/> each row gets <paramref name="passwordOf"/> of it and is checked
+    /// against the domain's password policy as the shared password is; the other modes ignore <paramref name="passwordOf"/>.
+    /// </summary>
+    /// <param name="computation">The computation of the rows.</param>
+    /// <param name="passwordOf">The clear text of the row's password; null when it was discarded (the row then has an error).</param>
+    /// <param name="title">The title of the plan.</param>
+    internal ChangePlan BuildPlanWithRowPasswords(BulkCreateComputation computation, Func<BulkCreateRow, string?> passwordOf, string title)
+    {
+        ArgumentNullException.ThrowIfNull(computation);
+        ArgumentNullException.ThrowIfNull(passwordOf);
+        ArgumentNullException.ThrowIfNull(title);
+        var input = computation.Input;
+        var runErrors = RunErrors(computation);
+        var typed = IsUserKind(input.Rules.Kind) && input.Options.PasswordMode == InitialPasswordMode.SameForAll;
+        var objects = new List<ObjectPlan>();
+        foreach (var row in computation.Rows.Where(IsPlanned))
+        {
+            var password = typed ? passwordOf(row) : null;
+            IReadOnlyList<ValidationIssue> rowIssues = !typed
+                ? []
+                : string.IsNullOrEmpty(password)
+                    ? [Error(IssueCodes.PendingPasswordDiscarded, "The password was discarded.")]
+                    : PasswordPolicyIssues(computation, password);
+            objects.Add(PlanObject(input, row, runErrors, rowIssues, password));
+        }
+
+        return Plan(computation, objects, title);
+    }
+
+    private static bool IsPlanned(BulkCreateRow row) =>
+        row.Status is BulkRowStatus.Ok or BulkRowStatus.Warning or BulkRowStatus.Error;
+
+    private ChangePlan Plan(BulkCreateComputation computation, List<ObjectPlan> objects, string title) => new()
+    {
+        Objects = objects,
+        Title = title,
+        CreatedAt = _time.GetUtcNow(),
+        Server = computation.Server,
+        Sequential = false,
+    };
 
     /// <summary>
     /// The errors every object gets: the computation's run errors (a plan built anyway executes nothing) and the checks of a
@@ -55,7 +88,7 @@ public sealed partial class BulkCreatePlanner
     /// </summary>
     private static List<ValidationIssue> PlanIssues(BulkCreateComputation computation, string? sharedPassword)
     {
-        var issues = computation.Issues.Where(i => i.Severity == IssueSeverity.Error).ToList();
+        var issues = RunErrors(computation);
         var input = computation.Input;
         if (!IsUserKind(input.Rules.Kind) || input.Options.PasswordMode != InitialPasswordMode.SameForAll)
         {
@@ -68,6 +101,17 @@ public sealed partial class BulkCreatePlanner
             return issues;
         }
 
+        issues.AddRange(PasswordPolicyIssues(computation, sharedPassword));
+        return issues;
+    }
+
+    private static List<ValidationIssue> RunErrors(BulkCreateComputation computation) =>
+        computation.Issues.Where(i => i.Severity == IssueSeverity.Error).ToList();
+
+    /// <summary>A typed password against the domain's minimum length and complexity and the PSOs of the option groups.</summary>
+    private static List<ValidationIssue> PasswordPolicyIssues(BulkCreateComputation computation, string password)
+    {
+        var issues = new List<ValidationIssue>();
         var minimum = computation.PasswordPolicy?.MinimumLength ?? 0;
         var complexity = computation.PasswordPolicy?.ComplexityRequired == true;
         foreach (var pso in computation.Issues.Where(i => i.Code == BulkCreateIssueCodes.GroupPasswordPolicy && i.Arguments.Count >= PsoArguments))
@@ -80,12 +124,12 @@ public sealed partial class BulkCreatePlanner
             complexity |= pso.Arguments[2] == "1";
         }
 
-        if (sharedPassword.Length < minimum)
+        if (password.Length < minimum)
         {
             issues.Add(Error(BulkCreateIssueCodes.PasswordTooShortForDomain, "The password is shorter than the domain minimum.", null, Text(minimum)));
         }
 
-        if (complexity && Categories(sharedPassword) < 3)
+        if (complexity && Categories(password) < 3)
         {
             issues.Add(Error(BulkCreateIssueCodes.PasswordNotComplex, "The password does not meet the complexity rule."));
         }
@@ -124,17 +168,22 @@ public sealed partial class BulkCreatePlanner
         return (upper ? 1 : 0) + (lower ? 1 : 0) + (digit ? 1 : 0) + (special ? 1 : 0) + (other ? 1 : 0);
     }
 
-    private ObjectPlan PlanObject(BulkCreateInput input, BulkCreateRow row, IReadOnlyList<ValidationIssue> planIssues, string? sharedPassword)
+    private ObjectPlan PlanObject(
+        BulkCreateInput input,
+        BulkCreateRow row,
+        IReadOnlyList<ValidationIssue> planIssues,
+        IReadOnlyList<ValidationIssue> rowIssues,
+        string? password)
     {
         var kind = input.Rules.Kind;
-        var issues = row.Issues.Concat(planIssues).ToList();
+        var issues = row.Issues.Concat(planIssues).Concat(rowIssues).ToList();
         var create = CreateStep(input, row);
         var changes = new List<PlannedChange> { create };
-        if (row.Status != BulkRowStatus.Error && planIssues.Count == 0)
+        if (row.Status != BulkRowStatus.Error && planIssues.Count == 0 && rowIssues.Count == 0)
         {
             changes.AddRange(kind switch
             {
-                ObjectKind.User or ObjectKind.InetOrgPerson => UserSteps(input, row, sharedPassword),
+                ObjectKind.User or ObjectKind.InetOrgPerson => UserSteps(input, row, password),
                 ObjectKind.Computer => ComputerSteps(input, row),
                 _ => [],
             });

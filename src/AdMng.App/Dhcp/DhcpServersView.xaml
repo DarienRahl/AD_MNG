@@ -1,0 +1,242 @@
+<!--
+  "Serwery DHCP" (DhcpServersDocumentViewModel, Track N, stage N4 first part, docs/dev/n4-dhcp-read.md 6): the servers
+  authorised in Active Directory, read from AD only. Header with "Open", "Check servers" (while it runs, its Cancel), Refresh
+  and the CSV export; the status line; notes about what could not be told; the filter (Ctrl+F, Esc); the virtualized list
+  (Enter and double click open a server); the findings. A server is contacted only when it is opened or checked. Read-only.
+-->
+<UserControl x:Class="AdMng.App.Dhcp.DhcpServersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:dhcp="clr-namespace:AdMng.Presentation.Dhcp;assembly=AdMng.Presentation"
+             xmlns:dhcpv="clr-namespace:AdMng.App.Dhcp"
+             xmlns:gp="clr-namespace:AdMng.App.GroupPolicy"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+  <UserControl.Resources>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+    <dhcpv:DhcpPillKindConverter x:Key="PillKind" />
+    <Style x:Key="ServerRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick" />
+    </Style>
+    <Style x:Key="FindingItemStyle" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Text, Mode=OneWay}" />
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel Margin="8,6,8,8">
+    <!-- Header: the title, open, check, refresh, export -->
+    <Grid Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <c:ObjectIconView Margin="0,0,8,0" VerticalAlignment="Center" Icon="{Binding Icon, Mode=OneWay}" Size="18" />
+      <TextBlock x:Name="TitleText"
+                 Grid.Column="1"
+                 Margin="0,0,12,0"
+                 VerticalAlignment="Center"
+                 FontWeight="SemiBold"
+                 Text="{Binding Title, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding Title, Mode=OneWay}" />
+      <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+        <Button x:Name="OpenServerButton" Margin="0,0,6,0" Command="{Binding OpenServerCommand}" Content="{l:Tr Dhcp.OpenServerCommand}" />
+        <c:ActionButton x:Name="CheckServersButton"
+                        Margin="0,0,6,0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding CheckServersCommand}"
+                        Content="{l:Tr Dhcp.CheckServersCommand}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsChecking, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentActionButton}" />
+        <c:ActionButton x:Name="RefreshButton"
+                        Margin="0,0,12,0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding RefreshCommand}"
+                        Content="{l:Tr Dhcp.RefreshCommand}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsLoading, Mode=OneWay}"
+                        Style="{StaticResource Ad.ActionButton}" />
+        <Button x:Name="ExportCsvButton" Command="{Binding ExportCsvCommand}" Content="{l:Tr Dhcp.ExportCsv}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Status line: the read and the check with Stop, the summary, a stopped or failed read. -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="0,0,0,6"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- What could not be told about the list -->
+    <ItemsControl x:Name="NotesList"
+                  AutomationProperties.LiveSetting="Polite"
+                  DockPanel.Dock="Top"
+                  Focusable="False"
+                  ItemsSource="{Binding Notes, Mode=OneWay}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type sys:String}">
+          <ContentControl Margin="0,0,0,4" Style="{StaticResource Ad.Note.Attention}">
+            <TextBlock Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Says what "Check servers" adds while no server has been asked -->
+    <ContentControl x:Name="CheckHintNote"
+                    Margin="0,0,0,6"
+                    DockPanel.Dock="Top"
+                    Style="{StaticResource Ad.Note.Info}"
+                    Visibility="{Binding CheckHintText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+      <TextBlock x:Name="CheckHintText" Text="{Binding CheckHintText, Mode=OneWay}" TextWrapping="Wrap" />
+    </ContentControl>
+
+    <!-- The filter: name, addresses, computer state and status (Ctrl+F, Esc) -->
+    <WrapPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid Width="340" Margin="0,0,16,4">
+        <TextBox x:Name="SearchBox"
+                 gp:GroupPolicyUi.IsDocumentSearch="True"
+                 AutomationProperties.Name="{l:Tr Dhcp.FilterServersPlaceholder}"
+                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                 ToolTip="{l:Tr GpEditing.SearchHint}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr Dhcp.FilterServersPlaceholder}"
+                   Visibility="{Binding Text, ElementName=SearchBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+      <TextBlock x:Name="FilterText"
+                 Margin="0,0,16,4"
+                 VerticalAlignment="Center"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{Binding FilterText, Mode=OneWay}"
+                 Visibility="{Binding FilterText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+      <TextBlock x:Name="OpenHintText"
+                 Margin="0,0,0,4"
+                 VerticalAlignment="Center"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{Binding OpenHintText, Mode=OneWay}"
+                 TextWrapping="Wrap"
+                 Visibility="{Binding OpenHintText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+    </WrapPanel>
+
+    <TextBlock x:Name="ReadOnlyText"
+               Margin="0,6,0,0"
+               DockPanel.Dock="Bottom"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{l:Tr Dhcp.ReadOnlyNote}" />
+
+    <!-- The findings: servers without a computer object, and what the servers asked said -->
+    <Border x:Name="FindingsPanel"
+            Margin="0,6,0,0"
+            Padding="12,8"
+            DockPanel.Dock="Bottom"
+            Style="{StaticResource Ad.Card}"
+            Visibility="{Binding HasFindings, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Dhcp.Findings}" />
+        <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="FindingsList"
+                        Focusable="False"
+                        ItemContainerStyle="{StaticResource FindingItemStyle}"
+                        ItemsSource="{Binding Findings, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dhcp:DhcpFindingRowViewModel}">
+                <DockPanel Margin="0,1">
+                  <c:StatusPill Margin="0,0,8,0"
+                                VerticalAlignment="Top"
+                                DockPanel.Dock="Left"
+                                Kind="{Binding Severity, Mode=OneWay, Converter={StaticResource PillKind}}"
+                                Text="{Binding SeverityText, Mode=OneWay}" />
+                  <TextBlock VerticalAlignment="Center" Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <Grid>
+      <ListView x:Name="ServersList"
+                gp:GroupPolicyUi.KeepsSelectionInView="True"
+                AutomationProperties.Name="{Binding Title, Mode=OneWay}"
+                ItemContainerStyle="{StaticResource ServerRowStyle}"
+                ItemsSource="{Binding Rows, Mode=OneWay}"
+                ScrollViewer.CanContentScroll="True"
+                SelectedItem="{Binding SelectedRow}"
+                SelectionMode="Single"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.InputBindings>
+          <KeyBinding Key="Return" Command="{Binding OpenServerCommand}" />
+        </ListView.InputBindings>
+        <ListView.ContextMenu>
+          <ContextMenu>
+            <MenuItem x:Name="OpenServerMenuItem" Command="{Binding OpenServerCommand}" FontWeight="SemiBold" Header="{l:Tr Dhcp.OpenServerCommand}" />
+            <MenuItem x:Name="CheckServersMenuItem" Command="{Binding CheckServersCommand}" Header="{l:Tr Dhcp.CheckServersCommand}" />
+          </ContextMenu>
+        </ListView.ContextMenu>
+        <ListView.View>
+          <GridView AllowsColumnReorder="True">
+            <GridViewColumn Width="250" Header="{l:Tr Dhcp.Column.Server}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dhcp:DhcpServerRowViewModel}">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding NameToolTip, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="200" DisplayMemberBinding="{Binding AddressesText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Addresses}" />
+            <GridViewColumn Width="180" Header="{l:Tr Dhcp.Column.Computer}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dhcp:DhcpServerRowViewModel}">
+                  <TextBlock Text="{Binding ComputerText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Server.ComputerDn, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="200" Header="{l:Tr Dhcp.Column.ListedIn}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dhcp:DhcpServerRowViewModel}">
+                  <TextBlock Text="{Binding ListedInText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ListedInText, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="260" Header="{l:Tr Dhcp.Column.Status}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dhcp:DhcpServerRowViewModel}">
+                  <TextBlock x:Name="StatusCell" Text="{Binding StatusText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusToolTip, Mode=OneWay}" />
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding HasFailed, Mode=OneWay}" Value="True">
+                      <Setter TargetName="StatusCell" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                      <Setter TargetName="StatusCell" Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="100" DisplayMemberBinding="{Binding ScopeCountText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Scopes}" />
+            <GridViewColumn Width="200" DisplayMemberBinding="{Binding NearlyFullText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.NearlyFull}" />
+          </GridView>
+        </ListView.View>
+      </ListView>
+      <!--
+        A list that was read and has no server says why, with the next step: "no server matches the filter" with "Clear
+        filters", or "no DHCP server is authorised" with Refresh. Not while it is read and not when it could not be read.
+      -->
+      <c:EmptyState x:Name="EmptyList"
+                    ActionCommand="{Binding EmptyState.ActionCommand, Mode=OneWay}"
+                    ActionParameter="{Binding EmptyState.ActionParameter, Mode=OneWay}"
+                    ActionText="{Binding EmptyState.ActionText, Mode=OneWay}"
+                    FocusTarget="{Binding ElementName=ServersList, Mode=OneWay}"
+                    Icon="{Binding EmptyState.Icon, Mode=OneWay}"
+                    Message="{Binding EmptyState.Message, Mode=OneWay}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

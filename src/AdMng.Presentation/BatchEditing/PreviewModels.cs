@@ -1,8 +1,11 @@
 using System.ComponentModel;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
+using AdMng.Core.DnsZones;
 using AdMng.Core.Formatting;
 using AdMng.Core.Ldap;
+using AdMng.Core.Pki.Ca;
+using AdMng.Core.Pki.Requests;
 using AdMng.Core.Schema;
 using AdMng.Presentation.Computers;
 using AdMng.Presentation.Dialogs;
@@ -49,12 +52,21 @@ public enum ResultFilter
     Skipped,
 }
 
-/// <summary>One object of the preview: include check box shared by all its rows.</summary>
+/// <summary>
+/// One block of the preview: an object with the include check box shared by all its rows. A container that is a target and
+/// gets the entry that protects objects below it (<see cref="ObjectPlan.ParentProtection"/>) has two blocks, one after the
+/// other: its own changes, and the entry, which follows the check boxes of the objects it serves.
+/// </summary>
 public sealed partial class PreviewObjectViewModel : ObservableObject
 {
-    internal PreviewObjectViewModel(ObjectPlan plan)
+    private readonly bool _isServed;
+
+    internal PreviewObjectViewModel(ObjectPlan plan, ObjectPlan? source = null, bool isEntry = false, bool isServed = false)
     {
         Plan = plan;
+        Source = source ?? plan;
+        IsEntry = isEntry;
+        _isServed = isServed;
         IsIncluded = CanToggle;
     }
 
@@ -73,14 +85,89 @@ public sealed partial class PreviewObjectViewModel : ObservableObject
 
     public bool IsNoOp => !Plan.HasErrors && Plan.IsNoOp;
 
-    /// <summary>Only objects that would change something can be excluded (others are skipped anyway).</summary>
-    public bool CanToggle => !Plan.HasErrors && !Plan.IsNoOp;
+    /// <summary>
+    /// Only objects that would change something can be excluded (others are skipped anyway) - and an object without a change
+    /// of its own that a container gets an entry for: excluding it takes the entry's reason away. The entry itself is not
+    /// excluded by itself.
+    /// </summary>
+    public bool CanToggle => !IsEntry && !Plan.HasErrors && (!Plan.IsNoOp || _isServed);
 
     /// <summary>Execute this object (excluded objects are removed from the plan before execution).</summary>
     [ObservableProperty]
     public partial bool IsIncluded { get; set; }
 
     public IReadOnlyList<PreviewRowViewModel> Rows { get; internal set; } = [];
+
+    /// <summary>The object of the plan this block belongs to (the same for the two blocks of a container).</summary>
+    internal ObjectPlan Source { get; }
+
+    /// <summary>The entry of a container that protects objects below it.</summary>
+    internal bool IsEntry { get; }
+
+    /// <summary>The blocks of the objects an entry serves that are in this preview.</summary>
+    internal IReadOnlyList<PreviewObjectViewModel> Served { get; set; } = [];
+
+    /// <summary>Writes something when it is included.</summary>
+    internal bool HasChanges => !Plan.HasErrors && !Plan.IsNoOp;
+
+    /// <summary>
+    /// Sets an entry's box by the objects it serves: it is added for any of them, and taken out (an undo) only with all of
+    /// them. Without any of them in the preview it stays.
+    /// </summary>
+    internal void Follow()
+    {
+        if (IsEntry)
+        {
+            IsIncluded = Followed;
+        }
+    }
+
+    private bool Followed =>
+        Served.Count == 0 || (Source.ParentProtection!.RemovesEntry ? Served.All(o => o.IsIncluded) : Served.Any(o => o.IsIncluded));
+
+    // An entry is included by the objects it serves only, whatever sets it.
+    partial void OnIsIncludedChanged(bool value)
+    {
+        if (IsEntry && value != Followed)
+        {
+            IsIncluded = Followed;
+        }
+    }
+
+    /// <summary>The blocks object by object: the object's own block, and its entry's block when it has one.</summary>
+    internal static IEnumerable<(PreviewObjectViewModel? Own, PreviewObjectViewModel? Entry)> ByObject(IReadOnlyList<PreviewObjectViewModel> blocks)
+    {
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            var first = blocks[i];
+            var second = i + 1 < blocks.Count && ReferenceEquals(blocks[i + 1].Source, first.Source) ? blocks[++i] : null;
+            yield return first.IsEntry ? (null, first) : (first, second);
+        }
+    }
+
+    /// <summary>
+    /// What the check boxes of an object's blocks leave of its plan; null when nothing. The entry that stays names the objects
+    /// it serves that are included, so a retry asks for no other.
+    /// </summary>
+    internal static ObjectPlan? Included(PreviewObjectViewModel? own, PreviewObjectViewModel? entry)
+    {
+        var takeOwn = own is not null && (!own.CanToggle || own.IsIncluded);
+        if (entry is null)
+        {
+            return takeOwn ? own!.Source : null;
+        }
+
+        if (!entry.IsIncluded)
+        {
+            return takeOwn ? own!.Plan : null;
+        }
+
+        var plan = own is null || takeOwn ? entry.Source : entry.Plan;
+        var excluded = entry.Served.Where(o => !o.IsIncluded).Select(o => o.Dn).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return excluded.Count == 0 || plan.ParentProtection is not { } protection
+            ? plan
+            : plan with { ParentProtection = protection with { Children = [.. protection.Children.Where(c => !excluded.Contains(c))] } };
+    }
 }
 
 /// <summary>One flattened preview row: object, action, attribute, before → after, finding.</summary>
@@ -176,8 +263,12 @@ public sealed class ResultRowViewModel
 
     public bool IsFailure => Status is ObjectResultStatus.Failed or ObjectResultStatus.PartiallySucceeded or ObjectResultStatus.Cancelled;
 
-    /// <summary>A new password was set (the export can include it after a confirmation).</summary>
-    public bool HasPassword => Result.Changes.Any(c => c.Succeeded && c.Change.Password is not null);
+    /// <summary>
+    /// A new password was set (the export can include it after a confirmation). The typed key-file password of an issuance or of
+    /// a requested server certificate does not count (<see cref="ChangePlan.ContainsPasswords"/>: never exported).
+    /// </summary>
+    public bool HasPassword => Result.Changes.Any(c => c.Succeeded && c.Change.Password is not null
+        && c.Change.Action is not (ChangeAction.IssueCertificate or ChangeAction.SubmitCertificateRequest));
 }
 
 /// <summary>
@@ -188,17 +279,53 @@ public sealed class ResultRowViewModel
 /// </summary>
 internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator errors, IAttributeFormatter formatter, ISchemaCatalog schema, TimeProvider? time = null)
 {
+    /// <summary>
+    /// The names of object types in the entries of permission steps, when the caller has them (the delegation review);
+    /// null: <see cref="AceText"/> names the ones it knows.
+    /// </summary>
+    public Func<Guid, AceObjectTypeUse, string?>? ObjectTypeName { get; init; }
+
     public List<PreviewObjectViewModel> Build(ChangePlan plan)
     {
-        var objects = new List<PreviewObjectViewModel>(plan.Objects.Count);
+        // The objects whose protection an entry of a container serves: the entry follows their check boxes.
+        var served = plan.Objects.SelectMany(o => o.ParentProtection?.Children ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var blocks = new List<PreviewObjectViewModel>(plan.Objects.Count);
+        var own = new Dictionary<string, PreviewObjectViewModel>(StringComparer.OrdinalIgnoreCase);
         foreach (var objectPlan in plan.Objects)
         {
-            var owner = new PreviewObjectViewModel(objectPlan);
-            owner.Rows = Rows(owner);
-            objects.Add(owner);
+            var isServed = served.Contains(objectPlan.DistinguishedName);
+            if (objectPlan.ParentProtection is null)
+            {
+                Add(new PreviewObjectViewModel(objectPlan, isServed: isServed));
+            }
+            else if (objectPlan.WithoutParentEntry() is { } rest && (!rest.IsNoOp || isServed))
+            {
+                Add(new PreviewObjectViewModel(rest, objectPlan, isServed: isServed));
+                Add(new PreviewObjectViewModel(objectPlan.ParentEntryOnly(), objectPlan, isEntry: true));
+            }
+            else
+            {
+                Add(new PreviewObjectViewModel(objectPlan, isEntry: true));
+            }
         }
 
-        return objects;
+        foreach (var entry in blocks.Where(o => o.IsEntry))
+        {
+            entry.Served = [.. entry.Source.ParentProtection!.Children.Where(own.ContainsKey).Select(c => own[c])];
+            entry.Follow();
+        }
+
+        return blocks;
+
+        void Add(PreviewObjectViewModel block)
+        {
+            block.Rows = Rows(block);
+            blocks.Add(block);
+            if (!block.IsEntry)
+            {
+                own.TryAdd(block.Dn, block);
+            }
+        }
     }
 
     public ResultRowViewModel BuildResult(ObjectResult result)
@@ -208,7 +335,10 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
         var failed = result.Changes.FirstOrDefault(c => !c.Succeeded);
         if (failed is not null)
         {
-            message = errors.TranslateFailure(failed.ErrorKind, failed.ErrorMessage);
+            // A CA step (P2a + P4a, docs/dev/p-certificate-services.md 3.5) says what the CA or the issuance did, never its raw text.
+            message = failed.CertificateAuthority is not null || failed.Change.CertificateAuthority is not null
+                ? errors.TranslateCaFailure(failed)
+                : errors.TranslateFailure(failed.ErrorKind, failed.ErrorMessage);
         }
         else if (result.Status == ObjectResultStatus.Skipped)
         {
@@ -302,13 +432,13 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                     var stepIssues = change.Issues;
                     foreach (var ace in acl.Removed)
                     {
-                        Add(action, ace.TrusteeName ?? ace.TrusteeSid, localizer.Format(L.Computers.AclRemoved, AceText.Describe(ace, localizer)), string.Empty, stepIssues, isChange: true);
+                        Add(action, AceText.Trustee(ace, localizer), localizer.Format(L.Computers.AclRemoved, AceText.Describe(ace, localizer, schema, ObjectTypeName)), string.Empty, stepIssues, isChange: true);
                         stepIssues = [];
                     }
 
                     foreach (var ace in acl.Added)
                     {
-                        Add(action, ace.TrusteeName ?? ace.TrusteeSid, string.Empty, localizer.Format(L.Computers.AclAdded, AceText.Describe(ace, localizer)), stepIssues, isChange: true);
+                        Add(action, AceText.Trustee(ace, localizer), string.Empty, localizer.Format(L.Computers.AclAdded, AceText.Describe(ace, localizer, schema, ObjectTypeName)), stepIssues, isChange: true);
                         stepIssues = [];
                     }
 
@@ -338,6 +468,22 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                 case ChangeAction.SyncGpoFolderSecurity or ChangeAction.SetGpoFolderSecurity:
                     Add(action, localizer[L.PlanPreview.FolderSecurity], string.Empty, string.Empty, change.Issues, isChange: true);
                     break;
+                case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl
+                    or ChangeAction.SubmitCertificateRequest
+                    when change.CertificateAuthority is { } ca:
+                    var (subject, before, after) = CertificateAuthorityCells(change, ca);
+                    Add(action, subject, before, after, change.Issues, isChange: true);
+                    break;
+                case ChangeAction.WriteDnsRecords when change.Dns is { } dns:
+                    var dnsIssues = change.Issues;
+                    foreach (var (dnsAttribute, dnsBefore, dnsAfter) in DnsCells(dns))
+                    {
+                        Add(action, dnsAttribute, dnsBefore, dnsAfter, dnsIssues, isChange: true);
+                        dnsIssues = [];
+                    }
+
+                    break;
                 default:
                     Add(action, string.Empty, string.Empty, string.Empty, change.Issues, isChange: true);
                     break;
@@ -346,6 +492,141 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
 
         return rows;
     }
+
+    /// <summary>
+    /// The cells of a CA step (P2a + P4a, docs/dev/p-certificate-services.md 3.5): what it acts on – the request or the serial, the
+    /// CRL, or the new certificate's template – with the requester and the CA's configuration string; the disposition before and
+    /// after (the revocation reason and its effective time; the key files of an issuance and how their password is made – a typed
+    /// one is never shown). The object column names the person (or the CA's enrollment service); the step's issues say what cannot
+    /// be undone.
+    /// </summary>
+    private (string Subject, string Before, string After) CertificateAuthorityCells(PlannedChange change, CertificateAuthorityChange ca)
+    {
+        string Join(params string?[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+        string Disposition(CaRowDisposition disposition) => localizer[L.CertificatesCa.DispositionKey(disposition)];
+        var before = ca.PlannedDisposition is { } planned ? Disposition(planned) : string.Empty;
+        switch (change.Action)
+        {
+            case ChangeAction.IssueCertificate:
+                var issuance = ca.Issuance;
+                var template = ca.TemplateCn ?? issuance?.Template.Cn;
+                var files = issuance is null
+                    ? string.Empty
+                    : string.Join("; ", new[] { issuance.Layout.PfxFileName, issuance.WriteSig ? issuance.Layout.SigFileName : null }.OfType<string>()
+                        .Select(f => issuance.Layout.FolderName + "/" + f));
+                var password = localizer[change.Password is null ? L.CertificatesIssue.PreviewGeneratedPassword : L.CertificatesIssue.PreviewTypedPassword];
+                return (Join(localizer.Format(L.CertificatesIssue.PreviewTemplateOnCa, template ?? string.Empty, ca.Ca.ConfigString), ca.RequesterName ?? issuance?.Person.RequesterName),
+                    string.Empty, Join(localizer[L.CertificatesIssue.PreviewNewCertificate], files, password));
+            case ChangeAction.SubmitCertificateRequest when ca.Request is { } request:
+                var (names, after) = RequestCells(request);
+                return (Join(localizer.Format(L.CertificatesIssue.PreviewTemplateOnCa, request.TemplateCn, ca.Ca.ConfigString), names),
+                    string.Empty, after);
+            case ChangeAction.ApproveCertificateRequest:
+                return (Join(localizer.Format(L.CertificatesCa.PreviewRequest, ca.RequestId ?? 0), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, Disposition(CaRowDisposition.Issued));
+            case ChangeAction.DenyCertificateRequest:
+                return (Join(localizer.Format(L.CertificatesCa.PreviewRequest, ca.RequestId ?? 0), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, Disposition(CaRowDisposition.Denied));
+            case ChangeAction.RevokeCertificate:
+                var reason = localizer[L.CertificatesCa.ReasonKey(ca.Reason ?? CaRevocationReason.Unspecified)];
+                var revoked = ca.EffectiveAt is { } effective
+                    ? localizer.Format(L.CertificatesCa.PreviewRevokedFrom, reason, LocalTime(effective))
+                    : localizer.Format(L.CertificatesCa.PreviewRevoked, reason);
+                return (Join(localizer.Format(L.CertificatesCa.PreviewCertificate, ca.SerialNumber ?? string.Empty), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, revoked);
+            case ChangeAction.UnrevokeCertificate:
+                return (Join(localizer.Format(L.CertificatesCa.PreviewCertificate, ca.SerialNumber ?? string.Empty), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
+                    before, Disposition(CaRowDisposition.Issued));
+            default:
+                var crl = ca.Crl switch
+                {
+                    CaCrlPublish.Delta => L.CertificatesCa.PreviewCrlDelta,
+                    CaCrlPublish.Base | CaCrlPublish.Delta => L.CertificatesCa.PreviewCrlBaseAndDelta,
+                    _ => L.CertificatesCa.PreviewCrlBase,
+                };
+                return (Join(localizer[L.CertificatesCa.PreviewCrl], ca.Ca.ConfigString), string.Empty, localizer[crl]);
+        }
+    }
+
+    /// <summary>
+    /// A requested certificate (P2b, docs/dev/p2b-certificate-issuance.md 6): the names it gets, and the key and file – for a
+    /// request from a file, its key; for a server certificate, the key made in memory, the <c>.pfx</c> and that its password was
+    /// typed (never shown).
+    /// </summary>
+    private (string Names, string After) RequestCells(CertificateRequestStep request)
+    {
+        if (request.Kind == CertificateRequestKind.ServerKey)
+        {
+            var names = request.Names.Select(n => n.Value).Prepend(request.Subject.EffectiveCommonName(request.Names) ?? string.Empty)
+                .Where(n => n.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+            return (string.Join(", ", names), string.Join(" · ",
+                localizer[L.CertificatesRequest.PreviewNewCertificate],
+                localizer.Format(L.CertificatesRequest.PreviewNewKey, request.KeySize.ToString(localizer.Culture)),
+                localizer.Format(L.CertificatesRequest.PreviewPfx, Path.GetFileName(request.PfxPath) ?? string.Empty),
+                localizer[L.CertificatesRequest.PreviewPassword]));
+        }
+
+        var info = CertificateRequestReader.Read(request.Pkcs10 ?? []).Request;
+        if (info is null)
+        {
+            return (string.Empty, localizer[L.CertificatesRequest.PreviewNewCertificate]);
+        }
+
+        var key = info.KeyAlgorithm == RequestKeyAlgorithm.Other
+            ? localizer[L.CertificatesRequest.KeyUnsupported]
+            : localizer.Format(L.Pki.KeyText, info.KeyAlgorithm == RequestKeyAlgorithm.Rsa ? "RSA" : "ECDSA", info.KeySize.ToString(localizer.Culture));
+        return (
+            string.Join(", ", info.CommonNames.Concat(info.Names.Select(n => n.Value)).Distinct(StringComparer.OrdinalIgnoreCase)),
+            string.Join(" · ", localizer[L.CertificatesRequest.PreviewNewCertificate], localizer.Format(L.CertificatesRequest.PreviewKeyFromRequest, key)));
+    }
+
+    /// <summary>
+    /// The cells of a DNS step (docs/dev/n2-dns-writes.md 6): the records removed and added, paired in order (a change is one
+    /// row, before → after), then the state of the name when it changes (new, deleted, in use). The tombstone value itself is
+    /// no row: the state says what it means.
+    /// </summary>
+    private IEnumerable<(string Attribute, string Before, string After)> DnsCells(DnsRecordChange dns)
+    {
+        var removed = dns.Removed.Select(value => DnsRecordParser.Parse(value.Span)).ToList();
+        var added = dns.Added.Select(value => DnsRecordParser.Parse(value.Span)).ToList();
+        var oldRecords = removed.Where(record => record.Type != DnsRecordType.Tombstone).ToList();
+        var newRecords = added.Where(record => record.Type != DnsRecordType.Tombstone).ToList();
+        for (var i = 0; i < Math.Max(oldRecords.Count, newRecords.Count); i++)
+        {
+            var before = i < oldRecords.Count ? oldRecords[i] : null;
+            var after = i < newRecords.Count ? newRecords[i] : null;
+            yield return (localizer.Format(L.DnsZones.PreviewRecord, (after ?? before)!.TypeName), DnsValue(before), DnsValue(after));
+        }
+
+        var wasDeleted = dns.TombstonedBefore == true || (removed.Count > 0 && oldRecords.Count == 0);
+        var isDeleted = dns.TombstonedAfter == true || (added.Count > 0 && newRecords.Count == 0);
+        if (dns.CreatesNode || wasDeleted != isDeleted)
+        {
+            yield return (
+                localizer[L.DnsZones.PreviewName],
+                dns.CreatesNode ? string.Empty : localizer[wasDeleted ? L.DnsZones.PreviewNameDeleted : L.DnsZones.PreviewNameInUse],
+                localizer[dns.CreatesNode ? L.DnsZones.PreviewNameNew : isDeleted ? L.DnsZones.PreviewNameDeleted : L.DnsZones.PreviewNameInUse]);
+        }
+    }
+
+    /// <summary>"192.0.2.10 · TTL 3600 s · static"; empty without a record.</summary>
+    private string DnsValue(DnsRecord? record)
+    {
+        if (record is null)
+        {
+            return string.Empty;
+        }
+
+        var age = record.Timestamp is { } stamp
+            ? localizer.Format(L.DnsZones.PreviewDynamic, LocalTime(stamp))
+            : localizer[L.DnsZones.Static];
+        return localizer.Format(L.DnsZones.PreviewValue, record.Data.Text, record.TtlSeconds.ToString(localizer.Culture), age);
+    }
+
+    /// <summary>A time in the operator's local time (UTC without a clock), as the preview shows times.</summary>
+    private string LocalTime(DateTimeOffset value) =>
+        (time is null ? value.ToUniversalTime() : TimeZoneInfo.ConvertTime(value, time.LocalTimeZone)).ToString("g", localizer.Culture);
 
     /// <summary>
     /// The values of a preview cell. For an existing object (<paramref name="existing"/>) an absent logonHours is shown as

@@ -60,6 +60,92 @@ public interface IDialogService
     /// <summary>Opens the "New object" wizard. Returns the DN of the created object, or null when cancelled.</summary>
     Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn);
 
+    /// <summary>
+    /// "Copy user" (modal; docs/dev/p3-copy-user.md): a new account like <paramref name="templateDn"/>. Returns the DN of the
+    /// created account - also when the window was closed by its title bar - or null when none was created (or its creation was
+    /// undone).
+    /// </summary>
+    Task<string?> ShowCopyUserAsync(string templateDn);
+
+    /// <summary>
+    /// "Surname change" (modal; docs/dev/p3-wizards.md 3, 9): the window reads the user or inetOrgPerson at
+    /// <paramref name="distinguishedName"/> itself and writes through its change plan. Completes when the window closed; the
+    /// lists follow the change notification of what was written.
+    /// </summary>
+    Task ShowSurnameChangeAsync(string distinguishedName);
+
+    /// <summary>
+    /// "Copy memberships" (modal; docs/dev/p3-wizards.md 5, 9): adds other accounts to the groups of the user, inetOrgPerson
+    /// or computer at <paramref name="sourceDn"/>; the window writes through its change plan. Completes when the window
+    /// closed.
+    /// </summary>
+    /// <param name="sourceDn">The account whose groups are copied.</param>
+    /// <param name="targetDns">
+    /// The accounts the window starts with (e.g. the other object of a comparison); null or empty: the operator chooses
+    /// them in the window, which can add more in either case.
+    /// </param>
+    Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null);
+
+    /// <summary>
+    /// "UPN suffix change" (modal; docs/dev/p3-wizards.md 4, 9): the logon name suffix of the users and inetOrgPerson of
+    /// <paramref name="start"/> (a selection, a container or a group); the window reads them itself and writes through its
+    /// change plan. Completes when the window closed.
+    /// </summary>
+    Task ShowUpnSuffixChangeAsync(Wizards.UpnSuffixStart start);
+
+    /// <summary>
+    /// "Inactive accounts" (modal; docs/dev/p3-inactive-wizard.md 9): find the inactive users and computers of the domain or
+    /// of the container of <paramref name="start"/>, then disable, note and move them through a change plan in the window.
+    /// Completes when the window closed; the lists follow the change notification of what was written.
+    /// </summary>
+    Task ShowInactiveAccountsAsync(Wizards.InactiveAccountsStart start);
+
+    /// <summary>
+    /// "Delete quarantined accounts" (modal; docs/dev/p3-inactive-delete.md 8): the accounts of the quarantine OU whose note
+    /// is old enough, deleted through a change plan in the window. Completes when the window closed; the lists follow the
+    /// change notification of what was deleted.
+    /// </summary>
+    Task ShowQuarantineDeleteAsync();
+
+    /// <summary>
+    /// "Extract values" (modeless, one window per call; docs/dev/p4-extract-values.md): values from many objects, with the
+    /// source of <paramref name="start"/> preset.
+    /// </summary>
+    Task ShowExtractValuesAsync(Extraction.ExtractValuesStart start);
+
+    /// <summary>
+    /// "Mail addresses" (modal; docs/dev/p3-mail-addresses.md): the addresses of the recipients of
+    /// <paramref name="start"/> and one change of them through a change plan. Completes when the window closed; the lists
+    /// follow the change notification of what was written.
+    /// </summary>
+    Task ShowMailAddressesAsync(MailAddresses.MailAddressesStart start);
+
+    /// <summary>
+    /// The spreadsheet editor over the selected objects (modal): their attributes edited like a sheet, written through the
+    /// change plan of the window (docs/dev/p3-sheet-editor.md 10).
+    /// </summary>
+    Task ShowSheetEditorAsync(Sheets.SheetStart start);
+
+    /// <summary>
+    /// "Synchronise group members" (modal; docs/dev/p3-group-sync.md): the difference between the members of a group and a
+    /// list or a query, executed as a change plan in the window. <paramref name="groupDn"/>: the group to start with, null
+    /// when the operator chooses it in the window. Completes when the window closed; the lists follow the change notification
+    /// of what was written.
+    /// </summary>
+    Task ShowGroupSyncAsync(string? groupDn);
+
+    /// <summary>
+    /// "Tools → Paste a list…" (docs/dev/p3-paste-list.md): the window that looks a pasted list or a file up and adds what
+    /// was found to the basket (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowPasteListAsync();
+
+    /// <summary>
+    /// "Tools → Basket…" (docs/dev/p3-paste-list.md 6): the basket of this connection window (modeless, one per connection
+    /// window; an open one is activated).
+    /// </summary>
+    Task ShowBasketAsync();
+
     /// <summary>Opens the Find dialog (modeless) starting in <paramref name="startDn"/> (null = entire domain).</summary>
     Task ShowFindAsync(string? startDn);
 
@@ -70,6 +156,31 @@ public interface IDialogService
     /// the window (modeless, one per connection window; an open one is activated).
     /// </summary>
     Task ShowPowerShellAsync();
+
+    /// <summary>
+    /// "Tools → Find card owner…" (design note docs/dev/phase3-card-lookup.md L1, L2): the card owner lookup of this connection
+    /// window (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowCardOwnerAsync();
+
+    /// <summary>
+    /// "Tools → Find BitLocker recovery key…" (design note docs/dev/p5-helpdesk.md): the search of the domain by key ID
+    /// (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowBitLockerSearchAsync();
+
+    /// <summary>
+    /// "Tools → Password policies…" (design note docs/dev/p5-helpdesk.md): the domain policy and the fine-grained
+    /// policies of the connected domain (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowPasswordPoliciesAsync();
+
+    /// <summary>
+    /// The permission options of several objects (docs/dev/p5-acl.md; modeless, a window per call): their state is read
+    /// and counted, one choice per option, and Apply changes them through the change plan - with the preview of the batch
+    /// editor for more than one object.
+    /// </summary>
+    Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames);
 
     /// <summary>
     /// The grid of <c>Out-AdmGrid</c> (track R, stage R1): the objects of a pipeline as rows that can be sorted, filtered, copied,
@@ -98,7 +209,33 @@ public interface IDialogService
     /// <summary>Opens the account review window (modeless, one per application; an open one is activated).</summary>
     Task ShowAccountReviewAsync();
 
-    Task ShowSettingsAsync();
+    /// <summary>
+    /// "Tools → Large groups…" (docs/dev/p4-reports.md): the groups of the domain or of a container by their number of
+    /// direct members (modeless, one per connection window; an open one is activated).
+    /// </summary>
+    Task ShowLargeGroupsAsync();
+
+    /// <summary>
+    /// "Object counts…" (docs/dev/p4-reports.md): users, computers, groups and contacts per OU and container (modeless,
+    /// one per connection window; an open one is activated). <paramref name="containerDn"/>: the container to count (its
+    /// context menu), preset in the window; null keeps the window's choice (the whole domain for a new one). Nothing is
+    /// read until the operator asks for it.
+    /// </summary>
+    Task ShowContainerCountsAsync(string? containerDn);
+
+    /// <summary>
+    /// "Membership of several users…" (docs/dev/p4-reports.md): every group of up to 200 users, as a matrix and a list with
+    /// the path (modeless, one per connection window; an open one is activated). The users of <paramref name="start"/> are
+    /// listed in the window, also in an open one. Nothing is read until the operator asks for it.
+    /// </summary>
+    Task ShowMembershipReportAsync(Reports.MembershipReportStart start);
+
+    /// <summary>
+    /// The settings (modal), open on <paramref name="categoryId"/> (null: <em>General</em>; docs/dev/v5-settings.md D8). Returns the
+    /// palette command a link card of the window asked for (<c>tools.savedFilters</c>, D12) - the connection window runs it when
+    /// it can - or null.
+    /// </summary>
+    Task<string?> ShowSettingsAsync(string? categoryId = null);
 
     /// <summary>Shows the connection window (used after Disconnect).</summary>
     Task ShowConnectAsync();
@@ -108,6 +245,12 @@ public interface IDialogService
     /// was switched.
     /// </summary>
     Task<bool> ShowChangeDomainControllerAsync();
+
+    /// <summary>
+    /// Asks for one line of text, e.g. the name of a folder of saved queries (modal). Returns the text, trimmed, or null when
+    /// cancelled. OK is offered only for a text that is not empty and that <see cref="NamePrompt.Validate"/> accepts.
+    /// </summary>
+    Task<string?> AskNameAsync(NamePrompt prompt);
 
     /// <summary>Shows the saved view editor. Returns true when the operator saved.</summary>
     Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor);
@@ -156,6 +299,13 @@ public enum ConfirmAnswer
     /// <summary>The third, labelled answer.</summary>
     Alternative,
 }
+
+/// <summary>A question for one line of text (<see cref="IDialogService.AskNameAsync"/>).</summary>
+/// <param name="Title">The dialog's title (localized).</param>
+/// <param name="Label">The label of the text box (localized).</param>
+/// <param name="Text">The text the box starts with.</param>
+/// <param name="Validate">The localized reason why a (trimmed) text cannot be used, or null; null = any text that is not empty.</param>
+public sealed record NamePrompt(string Title, string Label, string Text = "", Func<string, string?>? Validate = null);
 
 /// <summary>What the batch editor should open with.</summary>
 /// <param name="TargetDns">Objects the operations apply to.</param>

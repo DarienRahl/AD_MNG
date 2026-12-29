@@ -1,9 +1,11 @@
 <!--
-  The PowerShell window of one connection (PowerShellWindowViewModel, track R, stage R1; modeless, one per connection window): the
-  scrollback with what the commands wrote, the line editor with completion, highlighting and history, Run / Stop, and the
-  switch of the trusted mode. The window is the first one written against the feedback controls of V2: a status line at the top
-  (a command is an operation of it, and Stop is the one of the action button), notes that last (what the policies of this
-  computer record; the trusted mode) and the one place for the plan R2 will keep here (collapsed, empty).
+  The PowerShell window of one connection (PowerShellWindowViewModel, track R, stages R1 and R2a; modeless, one per connection
+  window): the scrollback with what the commands wrote, the line editor with completion, highlighting and history, Run / Stop,
+  the switch of the trusted mode and - while the write commands put something there - the panel of the pending change plan
+  (PendingPlanViewModel: count, objects, warnings, Preview, Clear; nothing is written before Execute in the preview; an object
+  the plan creates cannot be opened from the panel, it does not exist yet). The window
+  is the first one written against the feedback controls of V2: a status line at the top (a command is an operation of it, and
+  Stop is the one of the action button) and notes that last (what the policies of this computer record; the trusted mode).
   Everything is reachable with the keyboard: Enter runs, Shift+Enter adds a line, Tab completes, Esc closes the list, Up and Down
   walk through the lines and then the history, Ctrl+R searches it, Ctrl+C copies a selection or stops the command, Ctrl+L clears
   the window; in the output Enter opens the first distinguished name of the selected line. The colours are the theme's: an error
@@ -12,7 +14,9 @@
 <Window x:Class="AdMng.App.PowerShell.PowerShellWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:b="clr-namespace:AdMng.App.Behaviors"
         xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:changes="clr-namespace:AdMng.Presentation.Changes;assembly=AdMng.Presentation"
         xmlns:l="clr-namespace:AdMng.App.Localization"
         xmlns:ps="clr-namespace:AdMng.App.PowerShell"
         xmlns:vm="clr-namespace:AdMng.Presentation.PowerShell;assembly=AdMng.Presentation"
@@ -63,6 +67,45 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+
+    <!-- A row of the pending plan: what a screen reader hears is the name, the changes and the warning. -->
+    <Style x:Key="PlanRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnPlanItemDoubleClick" />
+    </Style>
+
+    <!-- What the last planning said about a row: a glyph (never the colour alone); the words are the tooltip. -->
+    <DataTemplate x:Key="PlanStateCell" DataType="{x:Type changes:PendingPlanItem}">
+      <TextBlock x:Name="StateGlyph"
+                 FontSize="12"
+                 Style="{StaticResource Ad.GlyphText}"
+                 ToolTip="{Binding Note, Mode=OneWay}" />
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="{x:Static changes:PendingPlanItemState.Warning}">
+          <Setter TargetName="StateGlyph" Property="Text" Value="{x:Static c:Glyphs.Warning}" />
+          <Setter TargetName="StateGlyph" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State, Mode=OneWay}" Value="{x:Static changes:PendingPlanItemState.Error}">
+          <Setter TargetName="StateGlyph" Property="Text" Value="{x:Static c:Glyphs.Error}" />
+          <Setter TargetName="StateGlyph" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="PlanNameCell" DataType="{x:Type changes:PendingPlanItem}">
+      <DockPanel ToolTip="{Binding DistinguishedName, Mode=OneWay}">
+        <c:ObjectIconView Margin="0,0,6,0" DockPanel.Dock="Left" Icon="{Binding Icon, Mode=OneWay}" />
+        <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="PlanChangesCell" DataType="{x:Type changes:PendingPlanItem}">
+      <TextBlock Text="{Binding Changes, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AccessibleName, Mode=OneWay}" />
+    </DataTemplate>
 
     <!-- A line of the scrollback: the glyph of its kind (errors, warnings and notes), then the pieces. -->
     <DataTemplate x:Key="OutputLineTemplate" DataType="{x:Type vm:PowerShellOutputLine}">
@@ -125,7 +168,7 @@
   </Window.InputBindings>
 
   <DockPanel>
-    <!-- The command line: the place for the pending plan of R2 (collapsed), the editor, and the buttons. -->
+    <!-- The command line: the pending plan (while it has something), the editor, and the buttons. -->
     <Border Padding="16,8,16,12"
             Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
             BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
@@ -138,10 +181,94 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- The plan that R2's commands will collect before it is previewed and executed: nothing in R1 shows it. -->
+        <!-- The changes the write commands collected (stage R2a): previewed and executed only from here. -->
         <Border x:Name="PendingPlanArea"
                 Margin="0,0,0,8"
-                Visibility="{Binding PendingPlan.IsVisible, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                Padding="12,8"
+                Style="{StaticResource Ad.Card}"
+                Visibility="{Binding PendingPlan.IsVisible, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top">
+              <Button x:Name="PlanClearButton"
+                      Margin="8,0,0,0"
+                      Command="{Binding PendingPlan.ClearCommand}"
+                      Content="{l:Tr PendingPlan.Clear}"
+                      DockPanel.Dock="Right"
+                      ToolTip="{l:Tr PendingPlan.Clear.Tip}" />
+              <!-- While the plan of the preview is made, the button is its Cancel (nothing opens then). -->
+              <c:ActionButton x:Name="PlanPreviewButton"
+                              MinWidth="104"
+                              CancelCommand="{Binding PendingPlan.CancelPreviewCommand}"
+                              Command="{Binding PendingPlan.PreviewCommand}"
+                              Content="{l:Tr PendingPlan.Preview}"
+                              DockPanel.Dock="Right"
+                              IsRunning="{Binding PendingPlan.IsPlanning, Mode=OneWay}"
+                              ToolTip="{l:Tr PendingPlan.Preview.Tip}" />
+              <TextBlock x:Name="PlanSummaryText"
+                         Margin="0"
+                         VerticalAlignment="Center"
+                         AutomationProperties.LiveSetting="Polite"
+                         Style="{StaticResource Ad.SectionHeader}"
+                         Text="{Binding PendingPlan.Summary, Mode=OneWay}" />
+            </DockPanel>
+            <TextBlock x:Name="PlanNoteText"
+                       Margin="0,2,0,0"
+                       DockPanel.Dock="Top"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Text="{l:Tr PendingPlan.Note}"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="PlanPlanningText"
+                       Margin="0,2,0,0"
+                       AutomationProperties.LiveSetting="Polite"
+                       DockPanel.Dock="Top"
+                       Text="{Binding PendingPlan.PlanningText, Mode=OneWay}"
+                       Visibility="{Binding PendingPlan.PlanningText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+            <ItemsControl x:Name="PlanWarnings"
+                          Margin="0,4,0,0"
+                          DockPanel.Dock="Top"
+                          Focusable="False"
+                          ItemsSource="{Binding PendingPlan.Warnings, Mode=OneWay}"
+                          Visibility="{Binding PendingPlan.HasWarnings, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <ContentControl Style="{StaticResource Ad.Note.Attention}">
+                    <TextBlock Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+                  </ContentControl>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ListView x:Name="PlanList"
+                      MaxHeight="120"
+                      Margin="0,6,0,0"
+                      b:GridViewColumnFit.IsEnabled="True"
+                      AutomationProperties.Name="{l:Tr PendingPlan.List.Name}"
+                      ItemContainerStyle="{StaticResource PlanRowStyle}"
+                      ItemsSource="{Binding PendingPlan.Items, Mode=OneWay}"
+                      SelectionChanged="OnPlanSelectionChanged"
+                      SelectionMode="Single">
+              <ListView.ContextMenu>
+                <ContextMenu>
+                  <MenuItem x:Name="PlanOpenMenu" Click="OnPlanOpenClick" Header="{l:Tr PowerShell.Menu.OpenInProgram}" InputGestureText="Enter" />
+                  <MenuItem x:Name="PlanCopyDnMenu" Click="OnPlanCopyDnClick" Header="{l:Tr PowerShell.Menu.CopyDn}" />
+                </ContextMenu>
+              </ListView.ContextMenu>
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="28" b:GridViewColumnFit.MinWidth="28" CellTemplate="{StaticResource PlanStateCell}" />
+                  <GridViewColumn Width="240"
+                                  b:GridViewColumnFit.MinWidth="140"
+                                  CellTemplate="{StaticResource PlanNameCell}"
+                                  Header="{l:Tr PendingPlan.Column.Object}" />
+                  <GridViewColumn Width="520"
+                                  b:GridViewColumnFit.MinWidth="200"
+                                  b:GridViewColumnFit.Star="1"
+                                  CellTemplate="{StaticResource PlanChangesCell}"
+                                  Header="{l:Tr PendingPlan.Column.Changes}" />
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </DockPanel>
+        </Border>
 
         <ps:PowerShellEditor x:Name="Editor"
                              Grid.Row="1"

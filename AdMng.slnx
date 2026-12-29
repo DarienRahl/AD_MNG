@@ -1,11 +1,13 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AdMng.App/AdMng.App.csproj" />
+    <Project Path="src/AdMng.CertificateAuthority/AdMng.CertificateAuthority.csproj" />
     <Project Path="src/AdMng.Core/AdMng.Core.csproj" />
     <Project Path="src/AdMng.Directory/AdMng.Directory.csproj" />
     <Project Path="src/AdMng.EventLogs/AdMng.EventLogs.csproj" />
     <Project Path="src/AdMng.Mail/AdMng.Mail.csproj" />
     <Project Path="src/AdMng.Outlook/AdMng.Outlook.csproj" />
+    <Project Path="src/AdMng.Pki/AdMng.Pki.csproj" />
     <Project Path="src/AdMng.PowerShell/AdMng.PowerShell.csproj" />
     <Project Path="src/AdMng.Presentation/AdMng.Presentation.csproj" />
     <Project Path="src/AdMng.Remote/AdMng.Remote.csproj" />
@@ -17,12 +19,14 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AdMng.App.UiTests/AdMng.App.UiTests.csproj" />
+    <Project Path="tests/AdMng.CertificateAuthority.Tests/AdMng.CertificateAuthority.Tests.csproj" />
     <Project Path="tests/AdMng.Core.Tests/AdMng.Core.Tests.csproj" />
     <Project Path="tests/AdMng.Directory.DisposeProbe/AdMng.Directory.DisposeProbe.csproj" />
     <Project Path="tests/AdMng.Directory.IntegrationTests/AdMng.Directory.IntegrationTests.csproj" />
     <Project Path="tests/AdMng.EventLogs.Tests/AdMng.EventLogs.Tests.csproj" />
     <Project Path="tests/AdMng.Mail.Tests/AdMng.Mail.Tests.csproj" />
     <Project Path="tests/AdMng.Outlook.Tests/AdMng.Outlook.Tests.csproj" />
+    <Project Path="tests/AdMng.Pki.Tests/AdMng.Pki.Tests.csproj" />
     <Project Path="tests/AdMng.PowerShell.Probe/AdMng.PowerShell.Probe.csproj" />
     <Project Path="tests/AdMng.PowerShell.Tests/AdMng.PowerShell.Tests.csproj" />
     <Project Path="tests/AdMng.Presentation.Tests/AdMng.Presentation.Tests.csproj" />

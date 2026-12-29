@@ -68,7 +68,7 @@ internal static class RemoteCommands
         return $"""
             <?xml version="1.0" encoding="UTF-16"?>
             <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-              <RegistrationInfo><Description>AD Manager: Group Policy refresh of the logged-on users</Description></RegistrationInfo>
+              <RegistrationInfo><Description>Sternik AD: Group Policy refresh of the logged-on users</Description></RegistrationInfo>
               <Triggers><RegistrationTrigger><EndBoundary>{end}</EndBoundary><Enabled>true</Enabled><Delay>PT5S</Delay></RegistrationTrigger></Triggers>
               <Principals><Principal id="Users"><GroupId>S-1-5-4</GroupId><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
               <Settings><DeleteExpiredTaskAfter>PT0S</DeleteExpiredTaskAfter><StartWhenAvailable>false</StartWhenAvailable><ExecutionTimeLimit>PT10M</ExecutionTimeLimit><Hidden>true</Hidden><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries></Settings>

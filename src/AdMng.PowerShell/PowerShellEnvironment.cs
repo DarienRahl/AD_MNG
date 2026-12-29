@@ -43,7 +43,7 @@ public static class PowerShellEnvironment
         // No telemetry identifier file, no telemetry.
         ["POWERSHELL_TELEMETRY_OPTOUT"] = "1",
 
-        // The diagnostics channel (Enter-PSHostProcess): another process of the same user must not attach to AD Manager.
+        // The diagnostics channel (Enter-PSHostProcess): another process of the same user must not attach to Sternik AD.
         ["POWERSHELL_DIAGNOSTICS_OPTOUT"] = "1",
 
         // Nothing ever looks for an update (a console host feature; set so that it never will).

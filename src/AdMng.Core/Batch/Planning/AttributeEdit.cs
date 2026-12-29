@@ -5,7 +5,8 @@ namespace AdMng.Core.Batch.Planning;
 
 /// <summary>
 /// Working state of one attribute of one object while the operations of a batch are applied in order.
-/// Converted to at most one <see cref="AttributeChange"/> by <see cref="ToChange"/>.
+/// Converted to <see cref="AttributeChange"/>s by <see cref="ToChanges"/>: at most one, except for a linked DN list that got
+/// additions and removals (a removal and an addition).
 /// </summary>
 internal sealed class AttributeEdit
 {
@@ -14,6 +15,7 @@ internal sealed class AttributeEdit
     private readonly List<string> _current;
     private readonly List<string> _added = [];
     private readonly List<string> _removed = [];
+    private readonly bool _isLinkedDnList;
     private EditMode _mode;
 
     public AttributeEdit(string attribute, IReadOnlyList<string> original, AttributeDefinition? definition)
@@ -23,6 +25,7 @@ internal sealed class AttributeEdit
         _current = [.. original];
         _matchComparer = ValueComparers.ForMatching(definition);
         _identityComparer = ValueComparers.ForIdentity(definition);
+        _isLinkedDnList = definition is { IsLinked: true, IsSingleValued: false, Syntax: AttributeSyntax.DistinguishedName };
     }
 
     private enum EditMode
@@ -31,6 +34,7 @@ internal sealed class AttributeEdit
         Replace,
         AddValues,
         RemoveValues,
+        AddAndRemove,
     }
 
     /// <summary>LDAP display name (schema spelling when known).</summary>
@@ -63,6 +67,7 @@ internal sealed class AttributeEdit
         _mode = _mode switch
         {
             EditMode.None or EditMode.AddValues => EditMode.AddValues,
+            EditMode.RemoveValues or EditMode.AddAndRemove when _isLinkedDnList => EditMode.AddAndRemove,
             _ => EditMode.Replace,
         };
     }
@@ -77,12 +82,46 @@ internal sealed class AttributeEdit
         _mode = _mode switch
         {
             EditMode.None or EditMode.RemoveValues => EditMode.RemoveValues,
+            EditMode.AddValues or EditMode.AddAndRemove when _isLinkedDnList => EditMode.AddAndRemove,
             _ => EditMode.Replace,
         };
     }
 
-    /// <summary>The resulting change, or null when nothing changes.</summary>
-    public AttributeChange? ToChange()
+    /// <summary>
+    /// The resulting changes, none when nothing changes. A linked DN list (<c>member</c>, the password replication lists …)
+    /// that got additions and removals gives a removal and then an addition, so that only those values are written and never
+    /// the whole list: what somebody else changes meanwhile is kept. Any other mix of operations is a replace.
+    /// </summary>
+    public IEnumerable<AttributeChange> ToChanges()
+    {
+        if (_mode != EditMode.AddAndRemove)
+        {
+            if (ToSingleChange() is { } change)
+            {
+                yield return change;
+            }
+
+            yield break;
+        }
+
+        // Compared as a whole (hash based: group member lists are long), so that what is removed and added back is no change.
+        var removed = Original.Except(_current, _matchComparer).ToArray();
+        var added = _current.Except(Original, _matchComparer).ToArray();
+        var remaining = Original;
+        if (removed.Length > 0)
+        {
+            var removal = new AttributeChange(Attribute, AttributeChangeKind.RemoveValues, Original, removed);
+            yield return removal;
+            remaining = removal.ResultValues;
+        }
+
+        if (added.Length > 0)
+        {
+            yield return new AttributeChange(Attribute, AttributeChangeKind.AddValues, remaining, added);
+        }
+    }
+
+    private AttributeChange? ToSingleChange()
     {
         switch (_mode)
         {

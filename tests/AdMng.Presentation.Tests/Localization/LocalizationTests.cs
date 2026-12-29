@@ -38,9 +38,11 @@ public partial class LocalizationTests
     [Fact]
     public void EveryKeyOfL_ExistsInBothLanguages()
     {
-        var keys = typeof(L).GetNestedTypes()
+        // Nested classes of nested classes too (L.Settings.Search, design note docs/dev/v5-settings.md D19).
+        static IEnumerable<Type> Classes(Type type) => type.GetNestedTypes().SelectMany(t => Classes(t).Prepend(t));
+        var keys = Classes(typeof(L))
             .SelectMany(t => t.GetFields(BindingFlags.Public | BindingFlags.Static))
-            .Where(f => f.IsLiteral)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
             .Select(f => (string)f.GetRawConstantValue()!)
             .ToList();
 
@@ -60,6 +62,18 @@ public partial class LocalizationTests
         keys.AddRange(Enum.GetValues<DirectoryErrorKind>().Select(DisplayNames.ErrorKindKey));
         keys.AddRange(typeof(IssueCodes).GetFields().Where(f => f.IsLiteral).Select(f => DisplayNames.IssueKey((string)f.GetRawConstantValue()!)));
         keys.AddRange(Core.Cards.CardIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.MailAddresses.MailIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.Batch.WizardIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.DnsZones.Changes.DnsIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.Batch.Quarantine.QuarantineIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.Quarantine.QuarantineReasons>()
+            .Where(r => r != Core.Batch.Quarantine.QuarantineReasons.None)
+            .Select(L.Quarantine.ReasonKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.Quarantine.QuarantineDeleteBlocks>()
+            .Where(b => b != Core.Batch.Quarantine.QuarantineDeleteBlocks.None)
+            .Select(L.Quarantine.Delete.BlockKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.UpnSuffixes.UpnAccountState>().Select(L.Wizards.UpnStateKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.Renaming.NameChangeMode>().Select(L.Wizards.ModeKey));
         keys.AddRange(Enum.GetValues<IssueSeverity>().Select(DisplayNames.IssueSeverityKey));
         keys.AddRange(DisplayNames.UacFlags.Select(DisplayNames.UacFlagKey));
         keys.AddRange(Enum.GetValues<GroupScope>().Select(DisplayNames.GroupScopeKey));
@@ -69,11 +83,42 @@ public partial class LocalizationTests
         keys.AddRange(Enum.GetValues<IconStylePreference>().Select(DisplayNames.IconStyleKey));
         keys.AddRange(Enum.GetValues<WindowBackgroundPreference>().Select(DisplayNames.WindowBackgroundKey));
         keys.AddRange(Enum.GetValues<MotionPreference>().Select(DisplayNames.MotionKey));
+        keys.AddRange(Enum.GetValues<StartupChoice>().Select(DisplayNames.StartupKey));
+        keys.AddRange(Enum.GetValues<NotificationDurationChoice>().Select(DisplayNames.NotificationDurationKey));
+        keys.AddRange(Enum.GetValues<StartLocationChoice>().Select(DisplayNames.StartLocationKey));
+        keys.AddRange(Enum.GetValues<CsvSeparatorChoice>().Select(DisplayNames.CsvSeparatorKey));
+        keys.AddRange(Enum.GetValues<CsvEncodingChoice>().Select(DisplayNames.CsvEncodingKey));
+        keys.AddRange(Enum.GetValues<MailSeparatorChoice>().Select(DisplayNames.MailSeparatorKey));
         keys.AddRange(Enum.GetValues<AuthenticationMode>().Select(DisplayNames.AuthenticationKey));
         keys.AddRange(Enum.GetValues<TransportSecurity>().Select(DisplayNames.SecurityKey));
         keys.AddRange(Enum.GetValues<SearchScope>().Select(DisplayNames.ScopeKey));
         keys.AddRange(Enum.GetValues<QuickFilterKind>().Select(DisplayNames.ChipKey));
         keys.AddRange(Enum.GetValues<BuiltInViewKind>().Select(DisplayNames.BuiltInViewKey));
+
+        // P2a + P4a (docs/dev/p-certificate-services.md 3.13 item C): the issue codes of the issuance and CA planners, the CA errors,
+        // roles, client states, reasons, views, dispositions and plan titles, the outcome states and failures, the issue arguments,
+        // the certificate states and the window's pages and commands.
+        keys.AddRange(Core.Pki.Issuance.KeyFileIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(Core.Pki.Ca.CaIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(L.CertificatesIssue.AllKeys());
+        keys.AddRange(L.CertificatesCa.AllKeys());
+        keys.AddRange(L.CertificatesInventory.AllKeys());
+        keys.AddRange(L.CertificatesWindow.AllKeys());
+
+        // Track N, stage N4 (docs/dev/n4-dhcp-read.md 5): the computer states, scope states, findings, severities, option origins
+        // and errors of a server (no hint for a cancellation).
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpComputerState>().Select(L.Dhcp.ComputerKey));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpScopeState>().Select(L.Dhcp.ScopeStateKey));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpFindingKind>().SelectMany(k => new[] { L.Dhcp.FindingKey(k), L.Dhcp.ShortFindingKey(k) }));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpFindingSeverity>().Select(L.Dhcp.SeverityKey));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpOptionOrigin>().Select(L.Dhcp.OriginKey));
+        keys.AddRange(Enum.GetValues<Core.Computers.Remote.RemoteErrorKind>().Select(L.Dhcp.ErrorKey));
+        keys.AddRange(Enum.GetValues<Core.Computers.Remote.RemoteErrorKind>()
+            .Where(k => k != Core.Computers.Remote.RemoteErrorKind.Cancelled)
+            .Select(L.Dhcp.HintKey));
+        // P2b (docs/dev/p2b-certificate-issuance.md): the codes of the certificate request plans and the families of its page.
+        keys.AddRange(Core.Pki.Requests.RequestIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(L.CertificatesRequest.AllKeys());
 
         var en = Neutral;
         var pl = PolishEntries;
@@ -103,7 +148,6 @@ public partial class LocalizationTests
     {
         var l = new ResxLocalizer(Polish);
 
-        Assert.Equal("Użytkownicy i komputery usługi Active Directory", l[L.App.Title]);
         Assert.Equal("Właściwości", l[L.Commands.Properties]);
         Assert.Equal("Resetuj hasło...", l[L.Commands.ResetPassword]);
         Assert.Equal("Przenieś...", l[L.Commands.Move]);

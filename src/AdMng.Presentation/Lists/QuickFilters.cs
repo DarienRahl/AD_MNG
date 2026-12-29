@@ -2,6 +2,7 @@ using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
+using AdMng.Presentation.Settings;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AdMng.Presentation.Lists;
@@ -21,14 +22,28 @@ public enum QuickFilterKind
 }
 
 /// <summary>
+/// The day counts of the date based quick filters (N5 of the settings renewal): <see cref="Inactive"/> days without a
+/// logon (<see cref="AppSettings.InactiveDays"/>) and <see cref="Expiring"/> days ahead (<see cref="AppSettings.ExpiringDays"/>).
+/// </summary>
+public readonly record struct QuickFilterDays(int Inactive, int Expiring)
+{
+    /// <summary>The days of new settings (90 and 30).</summary>
+    public static QuickFilterDays Default { get; } = From(new AppSettings());
+
+    /// <summary>The days the settings hold now.</summary>
+    public static QuickFilterDays From(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new(settings.InactiveDays, settings.ExpiringDays);
+    }
+}
+
+/// <summary>
 /// LDAP filters of the quick filters (Search-ADAccount equivalents). Date based filters are computed from
 /// <c>now</c> at query time, so they are always current.
 /// </summary>
 public static class QuickFilters
 {
-    /// <summary>Days ahead for "expiring accounts".</summary>
-    public const int ExpiringDays = 30;
-
     /// <summary>User accounts (not computers, not contacts) - indexed sAMAccountType.</summary>
     public static string Users => ObjectKind.User.ToLdapFilter();
 
@@ -51,9 +66,9 @@ public static class QuickFilters
 
     /// <param name="kind">The quick filter.</param>
     /// <param name="now">Reference time of the date based filters.</param>
-    /// <param name="inactiveDays">Threshold of <see cref="QuickFilterKind.Inactive"/>.</param>
+    /// <param name="days">Thresholds of <see cref="QuickFilterKind.Inactive"/> and <see cref="QuickFilterKind.Expiring"/>.</param>
     /// <param name="domainSid">SID of the session's domain (refines <see cref="QuickFilterKind.EmptyGroups"/>), null when unknown.</param>
-    public static string Build(QuickFilterKind kind, DateTimeOffset now, int inactiveDays, string? domainSid = null) => kind switch
+    public static string Build(QuickFilterKind kind, DateTimeOffset now, QuickFilterDays days, string? domainSid = null) => kind switch
     {
         QuickFilterKind.Disabled => LdapFilter.BitAnd(Attr.UserAccountControl, (int)UserAccountControl.AccountDisable),
         QuickFilterKind.Enabled => LdapFilter.And(
@@ -62,13 +77,13 @@ public static class QuickFilters
         QuickFilterKind.Locked => LdapFilter.GreaterOrEqual(Attr.LockoutTime, 1),
         QuickFilterKind.PasswordNeverExpires => LdapFilter.BitAnd(Attr.UserAccountControl, (int)UserAccountControl.DontExpirePassword),
         QuickFilterKind.MustChangePassword => LdapFilter.Equal(Attr.PwdLastSet, 0),
-        QuickFilterKind.Inactive => Inactive(now, inactiveDays),
+        QuickFilterKind.Inactive => Inactive(now, days.Inactive),
         QuickFilterKind.Expired => LdapFilter.And(
             LdapFilter.GreaterOrEqual(Attr.AccountExpires, 1),
             LdapFilter.LessOrEqual(Attr.AccountExpires, AdConvert.ToFileTime(now))),
         QuickFilterKind.Expiring => LdapFilter.And(
             LdapFilter.GreaterOrEqual(Attr.AccountExpires, AdConvert.ToFileTime(now)),
-            LdapFilter.LessOrEqual(Attr.AccountExpires, AdConvert.ToFileTime(now.AddDays(ExpiringDays)))),
+            LdapFilter.LessOrEqual(Attr.AccountExpires, AdConvert.ToFileTime(now.AddDays(Math.Max(1, days.Expiring))))),
         QuickFilterKind.EmptyGroups => EmptyGroups(domainSid),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
@@ -114,12 +129,12 @@ public static class QuickFilters
     /// <param name="baseFilter">Filter of the location.</param>
     /// <param name="chips">Active quick filters.</param>
     /// <param name="now">Reference time of the date based filters.</param>
-    /// <param name="inactiveDays">Threshold of <see cref="QuickFilterKind.Inactive"/>.</param>
+    /// <param name="days">Thresholds of <see cref="QuickFilterKind.Inactive"/> and <see cref="QuickFilterKind.Expiring"/>.</param>
     /// <param name="domainSid">SID of the session's domain (refines <see cref="QuickFilterKind.EmptyGroups"/>), null when unknown.</param>
-    public static string Combine(string baseFilter, IEnumerable<QuickFilterKind> chips, DateTimeOffset now, int inactiveDays, string? domainSid = null)
+    public static string Combine(string baseFilter, IEnumerable<QuickFilterKind> chips, DateTimeOffset now, QuickFilterDays days, string? domainSid = null)
     {
         ArgumentNullException.ThrowIfNull(chips);
-        return LdapFilter.And([baseFilter, .. chips.Select(c => Build(c, now, inactiveDays, domainSid))]);
+        return LdapFilter.And([baseFilter, .. chips.Select(c => Build(c, now, days, domainSid))]);
     }
 
     /// <summary>A domain SID in SDDL form: S-1-5-21 and three numeric sub-authorities (nothing else reaches a filter).</summary>

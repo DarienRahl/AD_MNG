@@ -8,6 +8,7 @@ using AdMng.Core.PrivilegedAccess;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Pki;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Session;
 using AdMng.Presentation.Shell;
 using AdMng.Presentation.Tests.Dialogs;
@@ -71,7 +72,7 @@ internal sealed class PkiHarness
     }
 
     /// <summary>The main window's shell over the same services (its tree has the window's <see cref="PkiViewModelFactory"/>).</summary>
-    public ShellViewModel CreateShell() => new(
+    public ShellViewModel CreateShell(IPkiNavigator? navigator = null) => new(
         B2.Lists,
         new NavigationTreeViewModel(B2.Sessions, B2.Settings, B2.Localizer, B2.Dispatcher, B2.Errors, B2.Views, B2.Changes, pki: Factory),
         B2.Activities,
@@ -82,7 +83,8 @@ internal sealed class PkiHarness
         B2.Clipboard,
         B2.Notifications,
         new CsvCodec(),
-        B2.Regional);
+        B2.Regional,
+        pkiNavigator: navigator);
 }
 
 /// <summary>

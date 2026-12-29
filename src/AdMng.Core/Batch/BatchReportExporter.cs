@@ -1,5 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Csv;
+using AdMng.Core.DnsZones;
+using AdMng.Core.DnsZones.Changes;
 using AdMng.Core.Schema;
 
 namespace AdMng.Core.Batch;
@@ -68,6 +70,25 @@ public sealed class BatchReportExporter
     }
 
     /// <summary>
+    /// Writes the outcome of an executed batch with the new passwords of <paramref name="passwordObjects"/> only: the pending
+    /// plan of the PowerShell window hands out the passwords it generated, and never one the operator typed
+    /// (docs/dev/r2b-powershell-create.md 5). Values of secret attributes stay masked.
+    /// </summary>
+    /// <param name="writer">Target.</param>
+    /// <param name="result">The result.</param>
+    /// <param name="passwordObjects">The <see cref="ObjectPlan.ObjectGuid"/>s whose password of a succeeded reset is written.</param>
+    /// <param name="delimiter">CSV delimiter.</param>
+    /// <param name="schema">Schema of the session: its confidential attributes are masked as well.</param>
+    public void WriteWithPasswordsOf(
+        TextWriter writer, BatchResult result, IReadOnlySet<Guid> passwordObjects, char delimiter = ';', ISchemaCatalog? schema = null)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(passwordObjects);
+        _csv.Write(writer, Headers(true), ResultRows(result, new Secrets(false, schema, passwordObjects)), delimiter, protectFormulas: true);
+    }
+
+    /// <summary>
     /// True when exporting the plan with <c>includePasswords</c> would write something the default export hides: a password
     /// or a value of a secret attribute. The caller asks the operator before including them.
     /// </summary>
@@ -97,7 +118,7 @@ public sealed class BatchReportExporter
 
     private static IEnumerable<IReadOnlyList<string>> PlanRows(ChangePlan plan, Secrets secrets)
     {
-        var includePasswords = secrets.Include;
+        var includePasswords = secrets.HasPasswordColumn;
         foreach (var objectPlan in plan.Objects)
         {
             var status = objectPlan.HasErrors ? StatusError : objectPlan.IsNoOp ? StatusNoChange : StatusPlanned;
@@ -120,7 +141,7 @@ public sealed class BatchReportExporter
 
     private static IEnumerable<IReadOnlyList<string>> ResultRows(BatchResult result, Secrets secrets)
     {
-        var includePasswords = secrets.Include;
+        var includePasswords = secrets.HasPasswordColumn;
         foreach (var objectResult in result.Objects)
         {
             var objectPlan = objectResult.Plan;
@@ -159,7 +180,7 @@ public sealed class BatchReportExporter
         Secrets secrets,
         bool passwordSet)
     {
-        var includePasswords = secrets.Include;
+        var includePasswords = secrets.HasPasswordColumn;
         var name = objectPlan.DisplayName;
         var message = Join(objectMessage, Describe(change.Issues), error);
         var action = change.Action.ToString();
@@ -198,7 +219,18 @@ public sealed class BatchReportExporter
             case ChangeAction.ResetPassword:
                 // K1: the machine password of a reset computer account is never written to a report.
                 yield return Row(includePasswords, status, name, dn, action, null, null, null, message,
-                    passwordSet && objectPlan.Kind != Model.ObjectKind.Computer ? change.Password : null);
+                    passwordSet && objectPlan.Kind != Model.ObjectKind.Computer && secrets.WritesPasswordOf(objectPlan) ? change.Password : null);
+                break;
+            case ChangeAction.WriteDnsRecords when change.Dns is { } dns:
+                // The records as readable text (removed -> added), never the bytes in hex.
+                yield return Row(includePasswords, status, name, dn, action, DnsAttributes.DnsRecord,
+                    DnsRecordText.Describe(dns.Removed), DnsRecordText.Describe(dns.Added), message, null);
+                if (dns.TombstonedBefore != dns.TombstonedAfter)
+                {
+                    yield return Row(includePasswords, status, name, dn, action, DnsAttributes.DnsTombstoned,
+                        Flag(dns.TombstonedBefore), Flag(dns.TombstonedAfter), message, null);
+                }
+
                 break;
             default:
                 yield return Row(includePasswords, status, name, dn, action, null, null, null, message, null);
@@ -224,9 +256,21 @@ public sealed class BatchReportExporter
 
     private static string JoinValues(IReadOnlyList<string> values) => string.Join("; ", values);
 
-    /// <summary>Whether secrets are written in plain text, and which attributes are secret.</summary>
-    private readonly record struct Secrets(bool Include, ISchemaCatalog? Schema)
+    private static string? Flag(bool? value) => value is null ? null : value.Value ? "TRUE" : "FALSE";
+
+    /// <summary>
+    /// Whether secrets are written in plain text, and which attributes are secret. <paramref name="PasswordsOf"/>: the
+    /// passwords of these objects only (the values of secret attributes then stay as <paramref name="Include"/> says).
+    /// </summary>
+    private readonly record struct Secrets(bool Include, ISchemaCatalog? Schema, IReadOnlySet<Guid>? PasswordsOf = null)
     {
+        /// <summary>The report has a password column.</summary>
+        public bool HasPasswordColumn => Include || PasswordsOf is not null;
+
+        /// <summary>The password of this object is written (when the column is there).</summary>
+        public bool WritesPasswordOf(ObjectPlan plan) =>
+            PasswordsOf is null || (plan.ObjectGuid is { } guid && PasswordsOf.Contains(guid));
+
         /// <summary>The joined values, or the mask for (non-empty) values of a secret attribute that are not included.</summary>
         public string Values(string attribute, IReadOnlyList<string> values) =>
             values.Count == 0 ? string.Empty

@@ -498,9 +498,13 @@ public class BulkCreateBatchEditorTests
         Assert.True(editor.IsRollbackPreview);
         Assert.Equal(wizard.Harness.Localizer.Format(L.BulkCreateCheck.UndoNote, 5), editor.UndoNote);
         Assert.All(editor.PreviewObjects, o => Assert.Equal([ChangeAction.Delete], o.Plan.Changes.Select(c => c.Action)));
+        // The undo deletes: without the AD Recycle Bin its confirmation says so first.
+        wizard.Harness.Session.Info = wizard.Harness.Session.Info with { RecycleBinEnabled = false };
         wizard.Harness.Dialogs.TypedConfirmAnswers.Enqueue(true);
         await editor.ExecuteCommand.ExecuteAsync(null);
 
+        var typed = wizard.Harness.Dialogs.TypedConfirmations[^1];
+        Assert.StartsWith(wizard.Harness.Localizer[L.Quarantine.Delete.RecycleBinOff], typed.Message, StringComparison.Ordinal);
         Assert.True(editor.IsResultsStep, editor.Error);
         Assert.All(created, dn => Assert.Null(wizard.Harness.Session.GetValues(dn, Attr.SamAccountName).FirstOrDefault()));
         Assert.Empty(wizard.Bulk.CreatedRows);

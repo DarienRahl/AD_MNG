@@ -35,7 +35,7 @@ public static class LockoutInvestigation
             throw new ArgumentException("The window ends before it starts.", nameof(to));
         }
 
-        var names = QueryNames(account);
+        var names = AccountEventNames.Query(account.SamAccountName, account.UserPrincipalName);
         var byName = names.Count > 0 ? new EventDataCondition("TargetUserName", names) : null;
         var queries = new List<EventLogQuery>();
         // A SID is "S-" and digits; the log writes the upper-case form and compares case-sensitively.
@@ -167,7 +167,7 @@ public static class LockoutInvestigation
             return [];
         }
 
-        var matcher = new AccountMatcher(input.Account);
+        var matcher = Matcher(input.Account);
         var dcNames = new DomainControllerNames(states.SelectMany(s => s.Addresses.Prepend(s.Server)));
         var sources = new Dictionary<SourceKey, (int Failures, List<string> Logged)>();
         void Seen(AttemptSource source, int failures, params string?[] logged)
@@ -244,7 +244,7 @@ public static class LockoutInvestigation
 
         var options = input.Options ?? LockoutInvestigationOptions.Default;
         var states = input.DomainControllers ?? [];
-        var matcher = new AccountMatcher(input.Account);
+        var matcher = Matcher(input.Account);
         var dcNames = new DomainControllerNames(states.SelectMany(s => s.Addresses.Prepend(s.Server)));
         var pdcHosts = states.Where(s => s.IsPdcEmulator).Select(s => AnalysisValues.Host(s.Server)).ToHashSet(StringComparer.Ordinal);
         var observation = input.Policy.ObservationWindow is { } window && window > TimeSpan.Zero ? window : options.DefaultObservationWindow;
@@ -343,51 +343,6 @@ public static class LockoutInvestigation
         Outcome = outcome,
         Data = [condition],
     };
-
-    private static List<string> QueryNames(LockoutAccount account)
-    {
-        var names = new List<string>();
-        void Add(string? value)
-        {
-            var text = value?.Trim();
-            if (!string.IsNullOrEmpty(text) && AnalysisValues.IsQueryable(text) && !names.Contains(text, StringComparer.Ordinal))
-            {
-                names.Add(text);
-            }
-        }
-
-        var sam = account.SamAccountName.Trim();
-        Add(sam);
-        Add(sam.ToLowerInvariant());
-        Add(sam.ToUpperInvariant());
-        Add(Capitalized(sam));
-        Add(account.UserPrincipalName);
-        Add(account.UserPrincipalName?.Trim().ToLowerInvariant());
-        if (account.UserPrincipalName?.Trim() is { } upn && upn.IndexOf('@', StringComparison.Ordinal) is > 0 and var at)
-        {
-            Add(Capitalized(upn[..at]) + upn[at..]);
-        }
-
-        return names;
-    }
-
-    /// <summary>Lower case with the first letter of every part between non-alphanumeric characters upper case ("Jan.Kowalski").</summary>
-    private static string Capitalized(string name)
-    {
-        var chars = name.ToLowerInvariant().ToCharArray();
-        var start = true;
-        for (var i = 0; i < chars.Length; i++)
-        {
-            if (start && char.IsLetter(chars[i]))
-            {
-                chars[i] = char.ToUpperInvariant(chars[i]);
-            }
-
-            start = !char.IsLetterOrDigit(chars[i]);
-        }
-
-        return new string(chars);
-    }
 
     private static List<LockoutSource> BuildSources(List<(EventLogRecord Record, ParsedSource Source)> lockouts, List<Failure> failures,
         Dictionary<SourceKey, HashSet<string>> otherAccounts, List<DateTimeOffset> lockoutTimes, TimeSpan observation,
@@ -713,6 +668,9 @@ public static class LockoutInvestigation
         return [.. notes.OrderByDescending(n => n.Severity)];
     }
 
+    private static AccountEventNames.Matcher Matcher(LockoutAccount account) =>
+        new(account.SamAccountName, account.Sid, account.UserPrincipalName);
+
     /// <summary>One failed attempt of the account.</summary>
     private sealed record Failure(EventLogRecord Record, ParsedSource Source, LogonFailureKind Kind, string? Code)
     {
@@ -785,41 +743,5 @@ public static class LockoutInvestigation
         };
 
         public override string ToString() => "source accumulator";
-    }
-
-    /// <summary>
-    /// The account in records: by SID when both sides have one (4625's NULL SID does not count), else by
-    /// <c>TargetUserName</c> case-insensitively – the sAMAccountName, also after a <c>DOMAIN\</c> prefix, the UPN, or
-    /// <c>sam@realm</c>.
-    /// </summary>
-    private sealed class AccountMatcher(LockoutAccount account)
-    {
-        private readonly string _sam = account.SamAccountName.Trim();
-        private readonly string? _sid = string.IsNullOrWhiteSpace(account.Sid) ? null : account.Sid.Trim();
-        private readonly string? _upn = string.IsNullOrWhiteSpace(account.UserPrincipalName) ? null : account.UserPrincipalName.Trim();
-
-        public bool Matches(EventLogRecord record)
-        {
-            var recordSid = record.Get("TargetSid") ?? record.Get("TargetUserSid");
-            if (_sid is not null && recordSid is not null && !string.Equals(recordSid, AnalysisCodes.NullSid, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Equals(recordSid.Trim(), _sid, StringComparison.OrdinalIgnoreCase);
-            }
-
-            if (AnalysisValues.AccountDisplay(record.Get("TargetUserName")) is not { } name)
-            {
-                return false;
-            }
-
-            if (string.Equals(name, _sam, StringComparison.OrdinalIgnoreCase) || string.Equals(name, _upn, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            var at = name.IndexOf('@', StringComparison.Ordinal);
-            return at > 0 && string.Equals(name[..at], _sam, StringComparison.OrdinalIgnoreCase);
-        }
-
-        public override string ToString() => "account matcher";
     }
 }

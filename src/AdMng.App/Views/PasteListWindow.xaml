@@ -1,0 +1,66 @@
+<!--
+  "Tools → Paste a list…" (PasteListViewModel, modeless, one per connection window; docs/dev/p3-paste-list.md 8): a text,
+  the clipboard or a file of logon names, UPNs, e-mail addresses, employee IDs, names or DNs. Left: the list, the column of
+  a table and what to look for. Right: one row per entry - found, several matches (check boxes, none chosen), not found,
+  not valid, of another domain or not checked. Nothing is read until "Find" is pressed; nothing is written - the chosen
+  objects go to the basket, in memory only.
+  Feedback (track V): one status line at the top (PageStatus) says the file read and the lookup (each with Stop), how they
+  ended, what was added, and that the window has no session; "Find" is an action button.
+-->
+<Window x:Class="AdMng.App.Views.PasteListWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:views="clr-namespace:AdMng.App.Views"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1160"
+        Height="760"
+        MinWidth="900"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Button x:Name="BasketButton"
+                Command="{Binding ShowBasketCommand}"
+                Content="{Binding BasketText, Mode=OneWay}" />
+        <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
+          <c:ActionButton x:Name="FindButton"
+                          CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                          Command="{Binding FindCommand}"
+                          Content="{l:Tr PasteList.Find}"
+                          IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                          IsDefault="True"
+                          IsRunning="{Binding IsFinding, Mode=OneWay}"
+                          Style="{StaticResource Ad.AccentDialogActionButton}" />
+          <Button x:Name="AddButton"
+                  Command="{Binding AddToBasketCommand}"
+                  Content="{l:Tr PasteList.AddToBasket}"
+                  Style="{StaticResource Ad.DialogButton}" />
+          <Button x:Name="CopyNotFoundButton"
+                  Command="{Binding CopyNotFoundCommand}"
+                  Content="{l:Tr PasteList.View.CopyNotFound}"
+                  Style="{StaticResource Ad.DialogButton}" />
+          <Button x:Name="CloseButton"
+                  Command="{Binding CloseCommand}"
+                  Content="{l:Tr Common.Close}"
+                  IsCancel="True"
+                  Style="{StaticResource Ad.DialogButton}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <views:PasteListBody x:Name="Body" />
+  </DockPanel>
+</Window>

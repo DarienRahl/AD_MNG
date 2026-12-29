@@ -17,6 +17,7 @@ internal static class AnalysisCodes
     public const int AccountLockedOut = 4740;
     public const int AccountUnlocked = 4767;
     public const int TicketGrantingTicket = 4768;
+    public const int ServiceTicket = 4769;
     public const int PreAuthenticationFailed = 4771;
     public const int CredentialValidation = 4776;
 
@@ -45,23 +46,23 @@ internal static class AnalysisCodes
     }
 
     /// <summary>
-    /// The record is a failed attempt: 4625 and 4771 always; 4768/4776 by the audit keyword, else by a non-zero status;
+    /// The record is a failed attempt: 4625 and 4771 always; 4768/4769/4776 by the audit keyword, else by a non-zero status;
     /// any other event by the audit failure keyword.
     /// </summary>
     public static bool IsFailure(EventLogRecord record) => record.EventId switch
     {
         LogonFailed or PreAuthenticationFailed => true,
         LogonSucceeded => false,
-        TicketGrantingTicket or CredentialValidation => record.IsAuditFailure
+        TicketGrantingTicket or ServiceTicket or CredentialValidation => record.IsAuditFailure
             || (!record.IsAuditSuccess && EventCodes.ResultOf(record) is { IsFailure: true }),
         _ => record.IsAuditFailure,
     };
 
-    /// <summary>The record is a successful logon or ticket (4624; 4768/4776 that are not failures).</summary>
+    /// <summary>The record is a successful logon or ticket (4624; 4768/4769/4776 that are not failures).</summary>
     public static bool IsSuccess(EventLogRecord record) => record.EventId switch
     {
         LogonSucceeded => true,
-        TicketGrantingTicket or CredentialValidation => !IsFailure(record),
+        TicketGrantingTicket or ServiceTicket or CredentialValidation => !IsFailure(record),
         LogonFailed or PreAuthenticationFailed => false,
         _ => record.IsAuditSuccess,
     };
@@ -182,7 +183,7 @@ internal static class AnalysisValues
 internal readonly record struct ParsedSource(AttemptSource Source, string? Address, string? Workstation)
 {
     /// <summary>
-    /// 4740: the caller computer; 4771/4768: the address (loopback → local); 4776: the workstation; 4625/4624 and others:
+    /// 4740: the caller computer; 4771/4768/4769: the address (loopback → local); 4776: the workstation; 4625/4624 and others:
     /// a non-loopback address, else the workstation, else local (a loopback address always means local).
     /// </summary>
     public static ParsedSource Of(EventLogRecord record)
@@ -193,7 +194,7 @@ internal readonly record struct ParsedSource(AttemptSource Source, string? Addre
                 return AnalysisValues.Computer(record.Get("TargetDomainName")) is { } caller
                     ? new ParsedSource(new AttemptSource(AttemptSourceKind.CallerComputer, caller), null, caller)
                     : new ParsedSource(new AttemptSource(AttemptSourceKind.Unknown, string.Empty), null, null);
-            case AnalysisCodes.TicketGrantingTicket or AnalysisCodes.PreAuthenticationFailed:
+            case AnalysisCodes.TicketGrantingTicket or AnalysisCodes.ServiceTicket or AnalysisCodes.PreAuthenticationFailed:
             {
                 var address = AnalysisValues.Address(record.Get("IpAddress"));
                 if (address is null)

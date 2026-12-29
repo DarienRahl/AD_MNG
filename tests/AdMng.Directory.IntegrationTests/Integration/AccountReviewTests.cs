@@ -152,7 +152,9 @@ public sealed class AccountReviewTests(LabFixture lab)
         // session's own) and reads lastLogon there. Samba does not record a simple LDAP bind as a logon, so the value
         // may be missing; when it is there, it is the logon above.
         var reader = new DomainControllerReader(new LdapDirectoryConnector(), new ErrorTranslator(new ResxLocalizer(CultureInfo.GetCultureInfo("en-US"))));
-        var reads = await reader.ReadAsync(admin, [regular.Dn, locked.Dn], [Attr.LastLogon], Ct);
+        var everyDc = await reader.ReadWithListAsync(admin, [regular.Dn, locked.Dn], [Attr.LastLogon], Ct);
+        Assert.True(everyDc.ListRead);
+        var reads = everyDc.Reads;
         var read = Assert.Single(reads);
         Assert.True(read.Succeeded, read.Error);
         Assert.Equal(admin.Info.Server, read.Server);

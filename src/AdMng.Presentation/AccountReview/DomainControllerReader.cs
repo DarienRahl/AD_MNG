@@ -7,7 +7,7 @@ using AdMng.Presentation.Lists;
 
 namespace AdMng.Presentation.AccountReview;
 
-/// <summary>What one domain controller returned for <see cref="DomainControllerReader.ReadAsync"/>.</summary>
+/// <summary>What one domain controller returned for <see cref="DomainControllerReader.ReadWithListAsync"/>.</summary>
 /// <param name="Server">DNS host name of the DC.</param>
 /// <param name="Objects">The objects found, keyed by DnKey (empty when the DC failed).</param>
 /// <param name="Error">Localized reason when the DC could not be read, else null.</param>
@@ -34,6 +34,18 @@ public sealed record DomainControllerRead(string Server, IReadOnlyDictionary<str
     }
 }
 
+/// <summary>What <see cref="DomainControllerReader.ReadWithListAsync"/> returns.</summary>
+/// <param name="Reads">One entry per domain controller asked, the current one first.</param>
+/// <param name="ListRead">
+/// The domain controllers were listed. False: the list could not be read, so only the current DC was asked and what it
+/// returned is a lower bound.
+/// </param>
+public sealed record DomainControllerReads(IReadOnlyList<DomainControllerRead> Reads, bool ListRead)
+{
+    /// <summary>The one DC that was asked because the list was not read (the session's); null when it was read.</summary>
+    public string? OnlyServer => ListRead ? null : Reads[0].Server;
+}
+
 /// <summary>
 /// Reads non-replicated values (lastLogon, the lock state of a DC) on every domain controller of the domain. The DC of
 /// <c>session</c> is read through it; every other DC through its own short-lived session opened with
@@ -52,10 +64,12 @@ public sealed class DomainControllerReader(IDirectoryConnector? connector, Error
 
     /// <summary>
     /// Reads <paramref name="attributes"/> of <paramref name="distinguishedNames"/> on every DC of the domain (the current
-    /// one first). A DC that cannot be listed, reached or read is reported with its error; the others still answer.
+    /// one first). A DC that cannot be reached or read is reported with its error; the others still answer. When the DCs
+    /// cannot be listed, only the current one answers and <see cref="DomainControllerReads.ListRead"/> is false: the caller
+    /// must say so and claim nothing about the other DCs.
     /// </summary>
     /// <exception cref="OperationCanceledException">Cancelled.</exception>
-    public async Task<IReadOnlyList<DomainControllerRead>> ReadAsync(
+    public async Task<DomainControllerReads> ReadWithListAsync(
         IDirectorySession session,
         IReadOnlyCollection<string> distinguishedNames,
         IReadOnlyList<string> attributes,
@@ -66,11 +80,15 @@ public sealed class DomainControllerReader(IDirectoryConnector? connector, Error
         ArgumentNullException.ThrowIfNull(attributes);
         var current = session.Info.Server;
         IReadOnlyList<string> others = [];
+        var listRead = false;
         if (connector is not null)
         {
             try
             {
                 var controllers = await DomainControllerCatalog.ReadAsync(session, cancellationToken).ConfigureAwait(false);
+
+                // A domain has the DC of the session at least: an empty list means that the configuration cannot be seen.
+                listRead = controllers.Count > 0;
                 others = [.. controllers
                     .Select(c => c.HostName)
                     .Where(h => !string.IsNullOrWhiteSpace(h) && !DomainControllerCatalog.IsSameHost(h, current))
@@ -99,7 +117,7 @@ public sealed class DomainControllerReader(IDirectoryConnector? connector, Error
                 gate.Release();
             }
         })).ConfigureAwait(false);
-        return results;
+        return new DomainControllerReads(results, listRead);
 
         async Task<DomainControllerRead> ReadOneAsync(string server, Func<Task<IDirectorySession>> open, bool dispose)
         {

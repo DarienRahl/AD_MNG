@@ -110,7 +110,7 @@ internal sealed class WindowHostUserInterface : PSHostUserInterface
 
     /// <summary>R1 creates no <c>PSCredential</c> (CLAUDE.md rule 2): a credential prompt is refused.</summary>
     public override PSCredential PromptForCredential(string caption, string message, string userName, string targetName) =>
-        throw new PSNotSupportedException("The AD Manager PowerShell window does not ask for credentials: it works with the credentials of the connection it belongs to.");
+        throw new PSNotSupportedException("The Sternik AD PowerShell window does not ask for credentials: it works with the credentials of the connection it belongs to.");
 
     public override PSCredential PromptForCredential(
         string caption,

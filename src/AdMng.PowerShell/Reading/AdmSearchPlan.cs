@@ -39,6 +39,22 @@ internal static class AdmSearchPlan
         };
     }
 
+    /// <summary>The first <paramref name="count"/> objects of a search at most; the search is abandoned after them.</summary>
+    public static async Task<List<DirectoryObject>> TakeAsync(IAsyncEnumerable<DirectoryObject> source, int count, CancellationToken cancellationToken)
+    {
+        var taken = new List<DirectoryObject>(count);
+        await foreach (var item in source.WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            taken.Add(item);
+            if (taken.Count >= count)
+            {
+                break;
+            }
+        }
+
+        return taken;
+    }
+
     /// <summary>The first object of a search, or null; the search is abandoned after it.</summary>
     public static async Task<DirectoryObject?> FirstAsync(IAsyncEnumerable<DirectoryObject> source, CancellationToken cancellationToken)
     {

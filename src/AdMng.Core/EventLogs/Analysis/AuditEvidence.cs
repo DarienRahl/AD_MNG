@@ -279,6 +279,7 @@ public static class AuditEvidence
         return (counts, hosts);
     }
 
-    private static AuditSubcategoryDefinition Subcategory(string id) =>
+    /// <summary>The catalog entry of an advanced audit subcategory.</summary>
+    internal static AuditSubcategoryDefinition Subcategory(string id) =>
         SecuritySettingsCatalog.AuditSubcategories.Single(s => s.Id == id);
 }

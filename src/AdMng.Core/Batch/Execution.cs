@@ -7,6 +7,12 @@ namespace AdMng.Core.Batch;
 public sealed record BatchRequest(IReadOnlyList<string> TargetDns, IReadOnlyList<BatchOperation> Operations)
 {
     public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Objects that get no change of their own, only the entry their parent container needs to protect them from deletion:
+    /// the retry of a container whose write failed. Used only when the operations turn that protection on.
+    /// </summary>
+    public IReadOnlyList<string> ParentEntryDns { get; init; } = [];
 }
 
 /// <summary>Options of the planning step.</summary>
@@ -20,6 +26,36 @@ public sealed record PlanningOptions
 
     /// <summary>Parallel reads while planning.</summary>
     public int MaxDegreeOfParallelism { get; init; } = 4;
+
+    /// <summary>
+    /// A delete or move step warns when its object, or an object deleted with its content, is protected from accidental
+    /// deletion (docs/dev/p5-protection.md 4): the DACL of each target, and of everything below a deleted subtree, is read. A
+    /// caller that has already checked and told the operator sets it to false.
+    /// </summary>
+    public bool CheckDeletionProtection { get; init; } = true;
+
+    /// <summary>
+    /// The address checks (docs/dev/p3-mail-addresses.md 7, p3-exchange-attributes.md 4) of the values a plan writes: one
+    /// primary address, valid addresses, uniqueness of new addresses and aliases in the forest (with
+    /// <see cref="CheckUniqueness"/>) and the warnings. The change planner always runs them for a request with a mail
+    /// operation; this turns them on for every other operation, for the sheet and for CSV import. A caller sets it when
+    /// <see cref="MailAddresses.MailAddressRules.NeedsChecks(IEnumerable{BatchOperation})"/> is true.
+    /// </summary>
+    public bool CheckMailAddresses { get; init; }
+
+    /// <summary>
+    /// The new <c>userPrincipalName</c> values of a plan are also searched in the whole forest through <see cref="ForestReader"/>
+    /// (with <see cref="CheckUniqueness"/>; docs/dev/p3-wizards.md 7). With several domains and no reader the objects get the
+    /// finding <see cref="WizardIssueCodes.UpnCheckedInDomainOnly"/>. Off: the UPN is checked in this domain only, as before.
+    /// </summary>
+    public bool CheckUpnForest { get; init; }
+
+    /// <summary>
+    /// The global catalog of the window's DC (<see cref="IDirectoryConnector.ConnectGlobalCatalogAsync"/>), read only: the
+    /// address checks (and with <see cref="CheckUpnForest"/> the UPN check) search the whole forest through it when the
+    /// forest has several domains. Null: this domain only.
+    /// </summary>
+    public IDirectoryReader? ForestReader { get; init; }
 }
 
 /// <summary>Turns a <see cref="BatchRequest"/> into a <see cref="ChangePlan"/> (reads current values live, computes diffs, validates).</summary>
@@ -29,7 +65,10 @@ public interface IChangePlanner
     /// Builds the plan. For every target the current values of all involved attributes are read from the
     /// session's DC (never from a cache), templates are rendered, unchanged values are dropped (no-op) and
     /// every change is validated against the schema and the operator's effective permissions.
-    /// Steps per object are ordered: ResetPassword, Modify, AddMember/RemoveMember, Rename, Move (Delete alone).
+    /// Steps per object are ordered: ResetPassword, Modify, AddMember/RemoveMember, ModifySecurity (permission options),
+    /// Rename, Move (Delete alone). Protecting from deletion adds the parent containers as objects of the plan, before the
+    /// targets: the entry a container gets is a ModifySecurity step of its own and its first one, also when the container is a
+    /// target too (<see cref="PlannedChange.IsParentEntry"/>).
     /// </summary>
     Task<ChangePlan> PlanAsync(
         IDirectorySession session,
@@ -100,6 +139,15 @@ public sealed record ChangeResult(
     /// administrator added meanwhile is neither claimed nor removed. Null for other steps.
     /// </summary>
     public Security.AclChange? AppliedAcl { get; init; }
+
+    /// <summary>
+    /// A CA step (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>, and
+    /// <see cref="ChangeAction.SubmitCertificateRequest"/>): what the CA answered – the request ID, the disposition, the serial,
+    /// the CA error kind and, for an issuance, the <see cref="CaStepOutcome.Issuance"/> with the generated password and a held
+    /// key (the caller owns them); for a submitted request its certificate or <see cref="CaStepOutcome.ServerCertificate"/>.
+    /// Null for other steps.
+    /// </summary>
+    public CaStepOutcome? CertificateAuthority { get; init; }
 }
 
 /// <summary>Outcome of one object.</summary>

@@ -49,11 +49,42 @@ application uses Negotiate (Kerberos) with signing and encryption, or LDAPS.
 If the lab does not respond on port 389 (e.g. after a container restart), start it again with the command
 `samba -D` and wait until port 389 accepts connections.
 
+### ServerUnavailable (LDAP 81) in the tests
+
+The occasional CI failures "Add failed: ServerUnavailable (LDAP 81)" during the bulk creation of contacts did not come
+from Samba. The CI failures that had the error log showed the system error 4 (an interrupted call) on the first failed
+request of the connection. In the lab the same error appeared during parallel writes whenever child processes of the
+test process ended, while Samba closed no connection (in a traffic capture every FIN/RST came from the client, its log
+at level 3 shows only disconnects the client started), and every "failed" object existed after the test. The cause was
+in the client: the end of a child process (`ldapsearch`, `samba-tool`, `smbclient` and the probe processes the tests
+start) sends the test process the signal `SIGCHLD`, which interrupts libldap's `poll()` while it waits for an answer,
+and libldap without the option `LDAP_OPT_RESTART` reports that as "server down". The option is now switched on for the
+whole process before the first connection (`OpenLdapTls.EnableRestartOnSignals` in `src/AdMng.Directory/OpenLdapTls.cs`,
+called by `LdapConnectionFactory`); test `tests/AdMng.Directory.IntegrationTests/Integration/SignalTests.cs`, details
+in `tests/AdMng.Directory.IntegrationTests/README.md`. The earlier LDAP 81 while `samba-tool` ran, for which the
+`SambaTool` test collection runs alone, likely had the same cause (the exit of `samba-tool` sends the same signal); that
+case was inferred, not reproduced.
+
+If LDAP 81 comes back, first check who closes the connections. The lab job of CI sets the lab up with
+`LAB_SAMBA_LOG_LEVEL=3` and prints the reasons next to the errors the tests recorded (`ADMNG_TEST_LDAP_ERROR_LOG`:
+libldap's message and the system error, 4 = an interrupted call). In a running lab, switch Samba's LDAP server processes
+to log level 3 (afterwards back to the previous level, which `smbcontrol <pid> debuglevel` shows) and count the reasons
+why connections ended:
+
+```bash
+for pid in $(pgrep -f 'task\[ldap\]'); do sudo smbcontrol "$pid" debug 3; done
+sudo grep -o "Terminating connection - .*" /var/log/samba/log.samba | sort | uniq -c
+```
+
+`NT_STATUS_LOCAL_DISCONNECT` (after an unbind request), `NT_STATUS_CONNECTION_DISCONNECTED`, `NT_STATUS_END_OF_FILE`,
+`NT_STATUS_CONNECTION_RESET` (the client closed TCP) and `tstream_tls_accept_recv` (the client gave up a TLS handshake)
+are disconnects the client started; any other reason means that Samba ended the connection.
+
 ### Kerberos (SASL GSSAPI) over LDAP
 
-AdMng Watchdog on Linux connects to the DC over LDAP 389 with Kerberos and SASL encryption (GSSAPI, SSF ≥ 56). For that,
-the DC account must have the SPNs `ldap/<DC name>` (e.g. `ldap/vm.contoso.test`), and the full DC name must resolve.
-Earlier the lab had only `HOST/…` SPNs and GSSAPI failed with `Server not found in Kerberos
+Sternik Watchdog on Linux connects to the DC over LDAP 389 with Kerberos and SASL encryption (GSSAPI, SSF ≥ 56). For
+that, the DC account must have the SPNs `ldap/<DC name>` (e.g. `ldap/vm.contoso.test`), and the full DC name must
+resolve. Earlier the lab had only `HOST/…` SPNs and GSSAPI failed with `Server not found in Kerberos
 database`. The cause: Samba adds the `ldap/` SPNs with the `dnsupdate` task, which runs `samba_spnupdate` through
 `#!/usr/bin/python3`; when `/usr/bin/python3` is a different version than the one the Samba modules were built for (here
 3.13 instead of 3.12), the script silently fails with `No module named 'ldb'`. In addition, `--dns-backend=NONE` produces
@@ -122,7 +153,7 @@ attribute name of a response entry (`ldap_memfree`) and then calls `ldap_next_at
 when the connection was disposed meanwhile, that call throws and the method's `finally` frees the same name again
 ([dotnet/runtime#35189](https://github.com/dotnet/runtime/issues/35189), open since 2020). glibc aborts (`free(): double
 free detected in tcache 2`, `corrupted double-linked list`), or the heap is corrupted and the process dies later with
-SIGSEGV (exit code 139) or hangs in `malloc`. AD Manager disposed pooled connections while a search on them was still
+SIGSEGV (exit code 139) or hangs in `malloc`. Sternik AD disposed pooled connections while a search on them was still
 building its response: on Linux a search runs the blocking `SendRequest` on a worker thread, which goes on after its
 caller was cancelled, and closing a session disposed every connection at once – a Watchdog host that stops (every test
 host, `systemctl stop` or `restart`, a package upgrade), a session the service drops after a transient error while
@@ -144,7 +175,7 @@ control disposes plain S.DS.P connections the same way, and that child must die.
 case: before the fix all 60 child processes died (dispose during the search 6 × 134, 10 × 139 and 4 × a request on a
 disposed connection; cancel, then dispose 6 × 134 and 14 × 139; cancelled connect 16 × 134 and 4 × 139), after it
 all 60 ended with exit code 0 (1,200 closes). With System.DirectoryServices.Protocols 10.0.13, which the Watchdog
-ships and which this test project has used since 0.16.1 (until then it got 10.0.15, AD Manager's version, through the
+ships and which this test project has used since 0.16.1 (until then it got 10.0.15, Sternik AD's version, through the
 PowerShell SDK), the result is the same: 15 of 15 runs of the three cases survived, 5 of 5 runs of the positive control
 died. The Watchdog integration tests themselves did not crash in
 20 local runs before the fix – the abort needs a close to land in the entry loop of a large response, which only the
@@ -160,9 +191,65 @@ dotnet AdMng.Directory.DisposeProbe.dll raw 60                     # positive co
 Should a run end with exit code 134 again, the CI job "Integration tests" prints the crash report of the dead process
 (step "Crash reports", `crash-report-summary.py`: the crashed thread with its native and managed frames).
 
-## AdMng Watchdog
+### Card schema (Find card owner)
 
-The **AdMng Watchdog** monitoring service is run against this lab with the scripts from
+The lab tests of *Find card owner* (`tests/AdMng.Directory.IntegrationTests/Integration/CardOwnerLookupLabTests.cs`,
+`docs/dev/phase3-card-lookup.md` unit 1) need custom card attributes. `add-card-schema.sh` adds them from
+`card-schema.ldf` with `samba-tool domain schemaupgrade --ldf-file`: the auxiliary class `admngTestCardHolder` with
+`admngTestCsnText` (Unicode String, single-valued) and `admngTestCsnPrintable` (Printable String, multi-valued), both
+1–64 characters and not indexed, attached to the class `user` (so to inetOrgPersons and computers too, not to contacts).
+
+```bash
+sudo tools/testlab/add-card-schema.sh
+ADMNG_TEST_CARD_SCHEMA=required dotnet test tests/AdMng.Directory.IntegrationTests \
+  --filter "FullyQualifiedName~CardOwnerLookupLabTests" -- xUnit.DiagnosticMessages=true
+```
+
+- Lab only: a schema change cannot be undone, and the class `user` keeps the new auxiliary class for good. The script is
+  idempotent – a lab that has the class attached to `user` is only checked – and refuses a lab that has only part of it.
+- No restart is needed: the running Samba (4.19 in the lab) serves the new schema at once. The script checks it – every
+  one of 12 fresh connections must list the new attributes in an existing user's `allowedAttributes` (each LDAP worker
+  process of Samba has its own copy of the schema) – and restarts `samba` only when that has not happened within
+  `LAB_SCHEMA_WAIT` seconds (default 180).
+- Samba rewrites the index of its whole database when the schema changes, so the step takes as long as the database is
+  big: 1–2 s on the default lab (26 MB), about 25 s on a lab set up with `LAB_BULK_USERS=20000` (860 MB). On a lab that
+  the test suites had used for weeks (1.6 GB, mostly deleted objects, 270,000 records) it ran for more than 9 minutes
+  and was stopped; set such a lab up again first (`setup-samba-dc.sh`).
+- Without the schema the tests skip (with a message naming the script); with `ADMNG_TEST_CARD_SCHEMA=required` they fail
+  instead. CI runs them in a job of their own ("Card lookup lab tests") on a lab set up for it, so the schema never
+  reaches the lab of the other suites.
+- What the tests record (diagnostic messages): equality matching of the other case – Unicode String finds it
+  (case-insensitive, as in AD), Printable String does not (case-exact, as `serialNumber`, so the lookup always sends
+  both cases); and the lookup time. On a lab with `LAB_BULK_USERS=20000` (20,444 persons, three unindexed card
+  attributes, 66–69 equality terms) the quick search took 680–720 ms and the thorough read 820–930 ms (three runs); the
+  note's target of 1 s on 20,000 persons remains a pilot measurement against AD (A20).
+
+### DNS zones
+
+The lab tests of the DNS zone readers (`tests/AdMng.Directory.IntegrationTests/Integration/DnsZoneLabTests.cs`,
+`docs/dev/n-dns-dhcp.md`, stage N1) need the DNS partitions, which the lab does not have (`setup-samba-dc.sh` provisions
+with `--dns-backend=NONE`). `add-dns-zones.sh` creates `DomainDnsZones` and `ForestDnsZones` with the zones of the lab
+domain and the root hints (`samba_upgradedns --dns-backend=SAMBA_INTERNAL`, after adding the DNS accounts that the tool
+needs to read the provision).
+
+```bash
+sudo tools/testlab/add-dns-zones.sh
+ADMNG_TEST_DNS_ZONES=required dotnet test tests/AdMng.Directory.IntegrationTests \
+  --filter "FullyQualifiedName~DnsZoneLabTests" -- xUnit.DiagnosticMessages=true
+```
+
+- Lab only. The script stops `samba` for the upgrade and starts it again; a lab that already has the zones is only
+  checked. The DC still answers no DNS queries (`smb.conf` keeps no `dns` in `server services`): the program reads the
+  zones over LDAP, and `samba-tool dns`, which the tests use, works over RPC.
+- The upgrade needs an IPv4 address other than `127.x` for the DC's `A` records: the first of `hostname -I`, or
+  `LAB_DNS_IPV4`. The `interfaces = lo` of the lab is overridden for that run only.
+- The tests make zones called `admngit-…` (with `samba-tool dns`, a tombstoned node and a conditional forwarder over
+  LDAP) and remove them again. Without the partitions they skip; with `ADMNG_TEST_DNS_ZONES=required` they fail instead.
+  CI runs them in the job "Card lookup lab tests", whose lab is set up for it.
+
+## Sternik Watchdog
+
+The **Sternik Watchdog** monitoring service is run against this lab with the scripts from
 [`watchdog/`](watchdog/README.md): Mailpit as an SMTP server with a message preview, a receiver of webhooks and Teams cards,
 a change scenario in the disposable `OU=WatchdogDemo` and optional real Kerberos.
 

@@ -1,6 +1,6 @@
 **English** · [Polski](../KOMPUTERY.md)
 
-# Computers in AD Manager (stage K1)
+# Computers in Sternik AD (stage K1)
 
 This document describes working with computer accounts: **Computer review** (inventory and reports), the **Status** tab in
 computer properties, the **account lifecycle** (preparing an account before joining, reset, disabling, moving, deleting)
@@ -42,7 +42,7 @@ lasts: the session of the window ended, or the check failed (with *Retry*).
 | *Disabled* | disabled computer accounts (informational) |
 | *Without operating system* | accounts without `operatingSystem` (prepared ones or non-Windows systems) |
 
-**Inactive computers are only a report.** AD Manager never disables or deletes anything by itself. The operator selects
+**Inactive computers are only a report.** Sternik AD never disables or deletes anything by itself. The operator selects
 rows and chooses *Disable…*, *Move…* or *Delete…*. Each of these actions shows a change plan and requires confirmation.
 
 **The Windows release catalog.** The release is determined by the **build number**, not by the name of the system. Early
@@ -56,15 +56,19 @@ warns when it is more than 9 months old. Your own dates, for example after buyin
 
 **Columns and details.** Each tile has its own columns: the name with a type icon (workstation, server, domain controller,
 disabled), DNS name, type, system, release, support status with the date, last logon, exact last logon, site and subnet,
-creator (`mS-DS-CreatorSID`), owner (`managedBy`), location, description and OU. The details panel shows all facts about
+creator (`mS-DS-CreatorSID`), owner (`managedBy`), location, description and OU. Every list has the *Owner* column (saying
+when the owner is disabled or deleted), in the CSV export too. The details panel shows all facts about
 the selected computer, the report findings and the catalog row. Clicking a header sorts the list.
 
 **Actions** (for the selection, and where it makes sense – for the whole list):
 
-- *Properties*, *Batch edit…*, *Export CSV…* (a file chosen by the operator, the separator from regional settings,
-  protection against formulas, a DN column).
+- *Properties*, *Batch edit…*, *Export CSV…* (a file chosen by the operator, the separator and the encoding from the
+  program's settings – by default the separator of the regional settings, protection against formulas, a DN column).
 - *Exact last logon* – `lastLogon` from every domain controller (up to 500 computers, at most 4 controllers at a time). A
-  computer that turns out to be active disappears from the inactivity reports. When the selection or the list has more
+  computer that turns out to be active disappears from the inactivity reports. When the list of domain controllers cannot
+  be read, only the window's controller is asked (also by *Check on all DCs* on the *Status* page): the column then says
+  *other DCs not asked* and the status line names that controller. With no answer at all, the list and the page keep what
+  they showed. When the selection or the list has more
   than 500 computers, the window first asks whether to check only the first 500 in the current order, and the result says
   how many computers were checked out of how many. A domain controller that could not be read is named in the result with
   the reason (e.g. *Could not read from: dc02.contoso.test (Access is denied).*), because a controller that refused is not
@@ -74,6 +78,8 @@ the selected computer, the report findings and the catalog row. Clicking a heade
   controller is the site of its server object. With more than 500 computers the window first asks for consent. Messages:
   *no subnet*, *not resolved*.
 - *Remote actions…*, *Remote Desktop*, *Ping* – chapter 4.
+- *Logons on this computer…* (one selected computer) – the list of logons on it (account, time, type) from its event
+  logs, in a tab of the main window: [EVENT-LOGS.md, chapter 7](EVENT-LOGS.md#7-logons-on-a-computer).
 - *Set owner…* (`managedBy` from the picker), *Disable…*, *Move…*, *Reset Account…*, *Delete…* – chapter 3.
 
 After each published change, the changed rows are read again.
@@ -110,7 +116,7 @@ only when:
 - the account's owner belongs to these groups,
 - the owner is designated by the policy *Domain controller: Allow computer account re-use during domain join*.
 
-The owner of a prepared account is the account of the AD Manager window. If that account is not an administrator and
+The owner of a prepared account is the account of the Sternik AD window. If that account is not an administrator and
 someone else is to do the joining, the wizard summary warns that without this policy the join will fail.
 
 ### Reset Account
@@ -174,7 +180,7 @@ Important rules:
 
 - **Ping** – inside the program itself, without credentials.
 - **Remote Desktop** – `mstsc /v:<DNS name>`. **It gets no credentials:** mstsc uses the operator's saved credentials or
-  asks for them. AD Manager stores nothing in Credential Manager.
+  asks for them. Sternik AD stores nothing in Credential Manager.
 - **Computer Management** and **Event Viewer** – `compmgmt.msc /computer:` and `eventvwr`. A window logged on with a
   different account launches them like `runas /netonly`: locally the operator's Windows account runs, and on the network –
   the window's credentials. The window asks about this before launching. The credentials then live in the memory of the
@@ -209,22 +215,25 @@ Test-WSMan -ComputerName pc01.contoso.test -Authentication Kerberos
 ```
 
 HTTPS (5986) requires a certificate on each computer and an HTTPS listener. You switch it on in *Settings → Computers*
-(*Use HTTPS*). Kerberos encrypts the traffic over HTTP as well.
+(*Use HTTPS for remote actions*). Kerberos encrypts the traffic over HTTP as well.
 
-## 6. Settings (the "Computers" tab)
+## 6. Settings (the "Computers" category)
 
-*Settings → Computers*:
+*Tools → Settings → Computers* – expandable cards (the whole category: [SETTINGS.md, chapter
+8](SETTINGS.md#8-computers)):
 
-- **WinRM:** time limit (5–300 s), HTTPS instead of HTTP, own port (empty: 5985 or 5986) and refreshing the policy of
-  logged-on users (off by default until the pilot).
-- **Restart:** the default delay and the default message (empty: the text built into the interface language).
+- **Remote actions (WinRM, Kerberos):** time limit (5–300 s, 30 by default), own port (empty: 5985 or 5986), HTTPS
+  instead of HTTP and refreshing the policy of logged-on users (off by default until the pilot).
+- **Restart:** the default delay (0–1440 min, 10 by default) and the default message (empty: the text built into the
+  interface language).
 - **Own end-of-support dates:** build, release class and date. They take precedence over the catalog. This is also where
-  you set the warning horizon (days ahead).
+  you set the warning horizon – *Warn about the end of support (days ahead)*, 90 by default, also in the review window.
 - **Expected containers** of workstations and servers: one container per line (with its subtree), `{domain}` stands for the
   connection's domain, e.g. `OU=Stacje robocze,{domain}`. An empty field switches off the check for that type.
 
 The settings contain no computer names or results. The report parameters, the selected reports and the scope of the last
-review are remembered by the review window itself.
+review are remembered by the review window itself – the card *Reports of the computer review* has the button *Open
+computer review*.
 
 ## 7. Limitations and pilot
 

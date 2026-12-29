@@ -388,6 +388,10 @@
             <MenuItem Command="{Binding Data.RemoteActionsCommand, Source={StaticResource ReviewProxy}}" Header="{l:Tr Computers.RemoteActionsCommand}" />
             <MenuItem Command="{Binding Data.RemoteDesktopCommand, Source={StaticResource ReviewProxy}}" Header="{l:Tr Computers.RemoteDesktop}" />
             <MenuItem Command="{Binding Data.PingCommand, Source={StaticResource ReviewProxy}}" Header="{l:Tr Computers.Ping}" />
+            <!-- Track E: who logged on to the computer, in a tab of the main window. -->
+            <MenuItem Command="{Binding Data.ShowLogonsCommand, Source={StaticResource ReviewProxy}}"
+                      Header="{l:Tr EvtLogons.Command}"
+                      Visibility="{Binding Data.IsLogonsAvailable, Source={StaticResource ReviewProxy}, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
             <Separator />
             <MenuItem Command="{Binding Data.BatchEditCommand, Source={StaticResource ReviewProxy}}" Header="{l:Tr Commands.BatchEdit}" />
             <MenuItem Command="{Binding Data.ExportCsvCommand, Source={StaticResource ReviewProxy}}" Header="{l:Tr ComputerReview.ExportCsv}" />

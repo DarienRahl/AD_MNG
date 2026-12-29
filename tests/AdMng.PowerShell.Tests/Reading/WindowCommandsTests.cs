@@ -180,7 +180,7 @@ public sealed class WindowCommandsTests
         Assert.Contains("program did not give it the means", grid.Errors, StringComparison.Ordinal);
         Assert.Contains("program did not give it the means", export.Errors, StringComparison.Ordinal);
         Assert.Contains("program did not give it the means", open.Errors, StringComparison.Ordinal);
-        Assert.Contains("only in an AD Manager PowerShell window", noWindow, StringComparison.Ordinal);
+        Assert.Contains("only in a Sternik AD PowerShell window", noWindow, StringComparison.Ordinal);
     }
 
     // ---- Open-AdmObject ----------------------------------------------------------------------------------------

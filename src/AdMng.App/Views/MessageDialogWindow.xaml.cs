@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using AdMng.App.Services;
@@ -6,7 +7,7 @@ using AdMng.Presentation.Services;
 
 namespace AdMng.App.Views;
 
-/// <summary>Info / error / confirmation dialog (see <see cref="MessageDialogViewModel"/>). Ctrl+C copies title and message.</summary>
+/// <summary>Info / error / confirmation / text dialog (see <see cref="MessageDialogViewModel"/>). Ctrl+C copies title and message.</summary>
 public partial class MessageDialogWindow : Window, IDialogResultWindow
 {
     private readonly MessageDialogViewModel _viewModel;
@@ -18,6 +19,11 @@ public partial class MessageDialogWindow : Window, IDialogResultWindow
         InitializeComponent();
         DataContext = viewModel;
         ConfigureButtons();
+        if (viewModel.IsTextPrompt)
+        {
+            // The text box of a prompt is named by the prompt's label, not as a confirmation text.
+            AutomationProperties.SetName(TypedInput, viewModel.Message);
+        }
         KindGlyph.SetResourceReference(TextBlock.ForegroundProperty, viewModel.Kind switch
         {
             MessageKind.Error => "SystemFillColorCriticalBrush",
@@ -78,9 +84,10 @@ public partial class MessageDialogWindow : Window, IDialogResultWindow
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (_viewModel.RequiresTypedConfirmation)
+        if (_viewModel.HasTextBox)
         {
             TypedInput.Focus();
+            TypedInput.SelectAll();
         }
         else if (CancelButton.IsDefault)
         {
@@ -91,6 +98,10 @@ public partial class MessageDialogWindow : Window, IDialogResultWindow
             ConfirmButton.Focus();
         }
     }
+
+    /// <summary>Only a message that scrolls is a stop for Tab (the arrow keys then scroll it).</summary>
+    private void OnMessageScrollChanged(object sender, ScrollChangedEventArgs e) =>
+        MessageScroll.Focusable = MessageScroll.ScrollableHeight > 0;
 
     private void OnCloseRequested(object? sender, bool confirmed)
     {

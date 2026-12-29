@@ -5,10 +5,13 @@
   Feedback (track V, stage V2): one status line at the top (PageStatus) says what to do, what the search is doing and
   how it ended - also that the session of the window ended - and "Find Now" is an action button: while the search
   runs it is the Cancel of that search. The results list does not show a status line of its own here.
+
+  The quick filter row of the results follows the setting of every connection window (settings renewal N6).
 -->
 <Window x:Class="AdMng.App.Views.FindWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:b="clr-namespace:AdMng.App.Behaviors"
         xmlns:c="clr-namespace:AdMng.App.Controls"
         xmlns:dlg="clr-namespace:AdMng.Presentation.Dialogs;assembly=AdMng.Presentation"
         xmlns:l="clr-namespace:AdMng.App.Localization"
@@ -19,6 +22,7 @@
         Height="716"
         MinWidth="620"
         MinHeight="460"
+        b:ViewState.ShowFilterChips="{Binding ShowFilterChips, Mode=OneWay}"
         WindowStartupLocation="CenterOwner">
   <Window.Resources>
     <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>

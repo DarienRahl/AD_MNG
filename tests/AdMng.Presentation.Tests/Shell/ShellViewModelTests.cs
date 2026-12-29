@@ -1,4 +1,3 @@
-using System.Globalization;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Csv;
@@ -7,6 +6,7 @@ using AdMng.Core.Model;
 using AdMng.Core.Schema;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Lists;
+using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Shell;
@@ -14,6 +14,7 @@ using AdMng.Presentation.Tests.Dialogs;
 using AdMng.Presentation.Tests.Lists;
 using AdMng.Presentation.Tests.TestDoubles;
 using AdMng.Presentation.Views;
+using System.Globalization;
 using static AdMng.Presentation.Tests.TestDoubles.TestDirectory;
 
 namespace AdMng.Presentation.Tests.Shell;
@@ -25,7 +26,7 @@ public class ShellViewModelTests
     {
         var (shell, _) = await CreateShellAsync();
 
-        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Active Directory Users and Computers", shell.WindowTitle);
+        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Sternik AD", shell.WindowTitle);
         Assert.Equal("dc01.contoso.test", shell.ServerText);
         Assert.Equal(@"CONTOSO\helpdesk", shell.IdentityText);
         Assert.Equal("Sign and seal (Kerberos, port 389)", shell.SecurityText);
@@ -42,7 +43,7 @@ public class ShellViewModelTests
     {
         var harness = await TestHarness.ConnectedAsync();
         var domainAdmins = AdConvert.SidToBytes("S-1-5-21-1004336348-1177238915-682003330-512");
-        harness.Directory.Put(WithAttribute(harness.Directory.Find(Helpdesk)!, Attr.TokenGroups, domainAdmins));
+        harness.Directory.Put(WithAttribute(harness.Directory.Find(TestDirectory.Helpdesk)!, Attr.TokenGroups, domainAdmins));
         var shell = harness.CreateShell();
 
         await shell.InitializeAsync();
@@ -420,6 +421,36 @@ public class ShellViewModelTests
         Assert.Empty(harness.Dialogs.Errors);
         Assert.False(harness.Session.Exists(recovery));
         Assert.False(harness.Session.Exists(laptop));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Delete_WithoutTheRecycleBin_TheConfirmationWarnsFirst(bool recycleBin)
+    {
+        var harness = await B2Harness.CreateAsync();
+        harness.Session.Info = harness.Session.Info with { RecycleBinEnabled = recycleBin };
+        var laptop = harness.Company.Laptop;
+        harness.Session.Seed(
+            $"CN=2026-10-01T08:00:00-00:00{{6E1B0C8F-7A43-4C3E-9B54-0D7C3F1E2A10}},{laptop}",
+            new Dictionary<string, object?> { [Attr.ObjectClass] = new[] { "top", "msFVE-RecoveryInformation" } });
+        using var shell = CreateShell(harness);
+        await shell.InitializeAsync();
+        await shell.NavigateAsync(ListLocation.ForContainer(harness.Company.ComputersOu));
+        Select(shell, "KRK-LT001");
+        harness.Dialogs.TypedConfirmAnswers.Enqueue(false);
+        await shell.DeleteCommand.ExecuteAsync(null);
+        await shell.NavigateAsync(ListLocation.ForContainer(harness.Company.ItOu));
+        Select(shell, "Jan Kowalski");
+        harness.Dialogs.ConfirmAnswers.Enqueue(false);
+        await shell.DeleteCommand.ExecuteAsync(null);
+
+        var warning = harness.Localizer[L.Quarantine.Delete.RecycleBinOff] + Environment.NewLine + Environment.NewLine;
+        var subtree = Assert.Single(harness.Dialogs.TypedConfirmations).Message;
+        var simple = Assert.Single(harness.Dialogs.Shown, s => s.StartsWith("confirm:", StringComparison.Ordinal));
+        Assert.Equal(!recycleBin, subtree.StartsWith(warning, StringComparison.Ordinal));
+        Assert.Equal(!recycleBin, simple.StartsWith("confirm:" + warning, StringComparison.Ordinal));
+        Assert.Contains("Jan Kowalski", simple, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1071,7 +1102,7 @@ public class ShellViewModelTests
         Assert.Contains("connect", harness.Dialogs.Shown);
         Assert.False(shell.IsConnected);
         Assert.Null(shell.Tree.DomainNode);
-        Assert.Equal([shell.Tree.ViewsNode], shell.Tree.Roots);
+        Assert.Equal<object>([shell.Tree.ViewsNode, shell.Tree.SavedQueriesNode], shell.Tree.Roots);
 
         // The connect window reconnects: the shell rebuilds itself for the new session.
         await harness.Sessions.ConnectAsync(new ConnectionOptions(), null, TestContext.Current.CancellationToken);
@@ -1086,8 +1117,8 @@ public class ShellViewModelTests
         var shell = harness.CreateShell();
         await shell.InitializeAsync();
 
-        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Użytkownicy i komputery usługi Active Directory", shell.WindowTitle);
-        Assert.Equal(["Widoki", "contoso.test"], shell.Tree.Roots.Select(r => r.Name));
+        Assert.Equal(@"contoso.test – CONTOSO\helpdesk – Sternik AD", shell.WindowTitle);
+        Assert.Equal(["Widoki", "Zapisane zapytania", "contoso.test"], shell.Tree.Roots.Select(r => r.Name));
         Assert.StartsWith("Obiektów: 5", shell.StatusText, StringComparison.Ordinal);
     }
 

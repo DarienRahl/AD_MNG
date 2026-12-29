@@ -393,7 +393,7 @@
     <value>Follow-up: severity raised</value>
   </data>
   <data name="Card.OpenInWatchdog" xml:space="preserve">
-    <value>Open in AD Watchdog</value>
+    <value>Open in the browser</value>
   </data>
   <data name="Card.Rule" xml:space="preserve">
     <value>rule: {0}</value>
@@ -408,7 +408,7 @@
     <value>If you can see this card, the Teams workflow works.</value>
   </data>
   <data name="Card.TestTitle" xml:space="preserve">
-    <value>AD Watchdog test message</value>
+    <value>{0} – test message</value>
   </data>
   <data name="Confidence.High" xml:space="preserve">
     <value>high</value>
@@ -780,16 +780,16 @@
     <value>Service {0} · automated message, do not reply</value>
   </data>
   <data name="Email.InAdMng" xml:space="preserve">
-    <value>In AD_MNG: Tools → Watchdog → event no. {0}</value>
+    <value>In Sternik AD: Tools → Watchdog → event no. {0}</value>
   </data>
   <data name="Email.InAdMngList" xml:space="preserve">
-    <value>In AD_MNG: Tools → Watchdog</value>
+    <value>In Sternik AD: Tools → Watchdog</value>
   </data>
   <data name="Email.OpenInBrowser" xml:space="preserve">
     <value>Open in the browser</value>
   </data>
   <data name="Email.ServiceStopped" xml:space="preserve">
-    <value>AdMng Watchdog stopped – check systemctl status admng-watchdog</value>
+    <value>Sternik Watchdog stopped – check systemctl status admng-watchdog</value>
   </data>
   <data name="Email.TestBody" xml:space="preserve">
     <value>This is a test message of {0}. Sent: {1}. If you can read it, e-mail delivery works.</value>
@@ -1506,7 +1506,7 @@
     <value>SID history changes</value>
   </data>
   <data name="Kind.Test.Sentence" xml:space="preserve">
-    <value>This is a test message of AD Watchdog.</value>
+    <value>This is a test message of {0}.</value>
   </data>
   <data name="Kind.Test.Title" xml:space="preserve">
     <value>Test message</value>
@@ -1926,7 +1926,7 @@
     <value>Events</value>
   </data>
   <data name="Subject.ServiceStopped" xml:space="preserve">
-    <value>AdMng Watchdog stopped</value>
+    <value>Sternik Watchdog stopped</value>
   </data>
   <data name="Subject.Test" xml:space="preserve">
     <value>Test message</value>

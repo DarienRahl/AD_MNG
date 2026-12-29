@@ -13,7 +13,7 @@ using EventAttribution = AdMng.Watchdog.Contracts.Events.Attribution;
 namespace AdMng.Presentation.Tests.Watchdog;
 
 /// <summary>
-/// AD Manager side of the Linux service (stage B design 18 items 2–5): the Status sections „Konto usługi”, „Kolektor WEF”,
+/// Sternik AD side of the Linux service (stage B design 18 items 2–5): the Status sections „Konto usługi”, „Kolektor WEF”,
 /// „Zawartość GPO” and „Host”, GPO setting rows "ustawienie: było → jest", the collector texts of reasons, the "Źródła i
 /// retencja" configuration and a localized text for every contract value.
 /// </summary>

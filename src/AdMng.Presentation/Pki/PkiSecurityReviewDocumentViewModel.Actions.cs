@@ -9,7 +9,7 @@ namespace AdMng.Presentation.Pki;
 
 /// <summary>
 /// The actions of a finding (<i>Otwórz szablon</i>, <i>Otwórz urząd</i>, <i>Otwórz konto / komputer / obiekt</i>,
-/// <i>Kopiuj</i>) and the exports of the AD CS security review. No <i>Napraw</i> in P1 (rule 5; repairs are P3).
+/// <i>Kopiuj</i>) and the exports of the AD CS security review (<i>Napraw…</i> is in the <c>Repair</c> part).
 /// </summary>
 public sealed partial class PkiSecurityReviewDocumentViewModel
 {
@@ -87,8 +87,9 @@ public sealed partial class PkiSecurityReviewDocumentViewModel
             L.PkiSecurity.ConditionHeading, L.PkiSecurity.AttackPathHeading, L.PkiSecurity.WhatHeading, L.PkiSecurity.PrincipalsHeading,
             L.PkiSecurity.NotesHeading, L.PkiSecurity.RelatedHeading,
         }.Select(k => Localizer[k]).Concat(["Certipy", "Locksmith", "MDI", "Code"]).ToList();
-        var delimiter = CsvFiles.ListSeparator(Pki.Ui.Regional.Culture);
-        await WriteAsync(title, path, rows.Count, writer => Pki.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+        var format = Pki.Ui.CsvExport;
+        var delimiter = format.Delimiter;
+        await WriteAsync(title, path, rows.Count, format.Encoding, writer => Pki.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
     }
 
     /// <summary><i>Eksportuj do HTML…</i>: a self-contained report (every value escaped, no scripts, no external resources).</summary>
@@ -104,16 +105,16 @@ public sealed partial class PkiSecurityReviewDocumentViewModel
         }
 
         var html = HtmlReport(review, Rows);
-        await WriteAsync(title, path, Rows.Count, writer => writer.Write(html)).ConfigureAwait(true);
+        await WriteAsync(title, path, Rows.Count, CsvFiles.Utf8WithBom, writer => writer.Write(html)).ConfigureAwait(true);
     }
 
     private bool CanExport() => _review is not null && Rows.Count > 0 && !IsLoading;
 
-    private async Task WriteAsync(string title, string path, int count, Action<TextWriter> write)
+    private async Task WriteAsync(string title, string path, int count, Encoding encoding, Action<TextWriter> write)
     {
         try
         {
-            await CsvFiles.WriteAsync(path, write).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, encoding, write).ConfigureAwait(true);
             Pki.Ui.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

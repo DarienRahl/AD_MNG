@@ -6,7 +6,7 @@ namespace AdMng.Presentation.Settings;
 /// <summary>Which transport sends messages to users.</summary>
 public enum UserMessageTransportChoice
 {
-    /// <summary>Through AdMng Watchdog when it is configured and supports it, else direct SMTP.</summary>
+    /// <summary>Through Sternik Watchdog when it is configured and supports it, else direct SMTP.</summary>
     Automatic,
 
     DirectSmtp,
@@ -17,7 +17,7 @@ public enum UserMessageTransportChoice
     Outlook,
 }
 
-/// <summary>The direct SMTP connection of AD Manager. Never a password (it is asked when needed and kept in memory).</summary>
+/// <summary>The direct SMTP connection of Sternik AD. Never a password (it is asked when needed and kept in memory).</summary>
 public sealed class SmtpConnectionSettings
 {
     public string? Host { get; set; }

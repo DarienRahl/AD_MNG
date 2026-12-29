@@ -13,7 +13,7 @@ using static AdMng.Presentation.Tests.UserMessages.MessageScenario;
 namespace AdMng.Presentation.Tests.UserMessages;
 
 /// <summary>
-/// Inline images through AdMng Watchdog (U1c, design note section 9.6): the status mapped to capabilities (an older
+/// Inline images through Sternik Watchdog (U1c, design note section 9.6): the status mapped to capabilities (an older
 /// service: no images, HTML 100 000), images sent only to a service that takes them, a service downgraded between status
 /// and send (<c>invalidJson</c> → <c>watchdog.imagesNotSupported</c>), the stored-image cap; in the window the transport bar
 /// with "send directly through SMTP" (this run only, the setting unchanged) and "send without images" (re-planned).
@@ -133,7 +133,7 @@ public sealed class WatchdogUserMessageTransportImagesTests
         await composer.SendCommand.ExecuteAsync(null);
 
         Assert.True(composer.IsTransportFitVisible);
-        Assert.StartsWith("AdMng Watchdog does not take images", composer.TransportFitText, StringComparison.Ordinal);
+        Assert.StartsWith("Sternik Watchdog does not take images", composer.TransportFitText, StringComparison.Ordinal);
         Assert.True(composer.CanSendDirectForRun);
         Assert.True(composer.CanSendWithoutImages);
         Assert.Empty(scenario.Watchdog.UserMessages);
@@ -153,7 +153,7 @@ public sealed class WatchdogUserMessageTransportImagesTests
 
         // A new plan ends the choice: the Watchdog is the transport again.
         await composer.RetryFailedCommand.ExecuteAsync(null);
-        Assert.StartsWith("Sending through AdMng Watchdog", composer.TransportText, StringComparison.Ordinal);
+        Assert.StartsWith("Sending through Sternik Watchdog", composer.TransportText, StringComparison.Ordinal);
     }
 
     [Fact]

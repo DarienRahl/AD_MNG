@@ -9,6 +9,7 @@ using AdMng.App.Views;
 using AdMng.Core.Messaging;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings;
 using AdMng.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,8 +19,9 @@ namespace AdMng.App.UiTests;
 
 /// <summary>
 /// The status line of the settings window (track V, stage V2b; docs/dev/v-interface-renewal.md "V2b-2 as built"),
-/// through the real window with a fake SMTP transport: one line above the tabs - empty at rest and on the tabs that
-/// have nothing to say, the tests of the "E-mail messages" tab with Stop and how they ended while that tab is shown -
+/// through the real window with a fake SMTP transport: one line above both columns - empty at rest and on the categories that
+/// have nothing to say, the tests of "E-mail messages" with Stop and how they ended while that category is shown (selected by
+/// id, docs/dev/v5-settings.md D2) -
 /// and the two banners of before as notes: why Save is not possible, what sending without TLS means. A slow mail
 /// server is a test the test holds and releases; every state that is asserted lasts until the test changes it. The
 /// SMTP password is never in the line. What the tabs hold is covered by <see cref="UserMessagesWindowTests"/> and
@@ -56,13 +58,16 @@ public sealed class SettingsStatusUiTests
         Assert.False(line.HasAction);
         Assert.False(line.CanClose);
 
-        // The view tells the view model which tab is shown: the "E-mail messages" tab is the page in front while it is.
-        Assert.Equal(SettingsViewModel.MessagesTab, window.SettingsTabs.Items.IndexOf(window.MessagesTab));
-        Assert.Equal(0, settings.SelectedTabIndex);
+        // The view tells the view model which category is shown, by id (docs/dev/v5-settings.md D2): "E-mail messages" is the
+        // page in front while it is.
+        Assert.Equal(SettingsViewModel.MessagesCategory, window.MessagesTab.Tag);
+        Assert.Equal(SettingsViewModel.GeneralCategory, settings.SelectedCategoryId);
+        Assert.Same(window.GeneralTab, window.SettingsTabs.SelectedItem);
         Assert.Null(settings.Status.Front);
-        window.SettingsTabs.SelectedItem = window.MessagesTab;
+        window.CategoryList.SelectedValue = SettingsViewModel.MessagesCategory;
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
-        Assert.Equal(SettingsViewModel.MessagesTab, settings.SelectedTabIndex);
+        Assert.Equal(SettingsViewModel.MessagesCategory, settings.SelectedCategoryId);
+        Assert.Same(window.MessagesTab, window.SettingsTabs.SelectedItem);
         Assert.Same(messages.Status, settings.Status.Front);
         Assert.Equal(PageStatusKind.Idle, line.Kind);
 
@@ -124,7 +129,7 @@ public sealed class SettingsStatusUiTests
         var action = ControlHost.Part<Button>(line, "PART_ActionButton");
         var close = ControlHost.Part<Button>(line, "PART_CloseButton");
         var ring = ControlHost.Part<ProgressRing>(line, "PART_Ring");
-        window.SettingsTabs.SelectedItem = window.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.True(window.TestConnectionButton.IsEnabled);
         var tabsTop = TopOf(window.SettingsTabs, window);
@@ -210,10 +215,10 @@ public sealed class SettingsStatusUiTests
         Assert.Equal(messages.TestDetails, window.TestDetailsText.Text);
 
         // Another tab has nothing to say: the line is empty there; back on the tab, its result is still said.
-        window.SettingsTabs.SelectedItem = window.GeneralTab;
+        settings.SelectedCategoryId = SettingsViewModel.GeneralCategory;
         await UiWait.UntilAsync(() => settings.Status.Front is null && line.Kind == PageStatusKind.Idle, "the line of the General tab");
         Assert.Equal(string.Empty, line.Message);
-        window.SettingsTabs.SelectedItem = window.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         await UiWait.UntilAsync(() => line.Kind == PageStatusKind.Done, "the result of the tab is back");
         Assert.Equal("The connection to smtp.contoso.test:587 works: encrypted (Tls13), authentication: USER.", line.Message);
 
@@ -235,7 +240,7 @@ public sealed class SettingsStatusUiTests
         var line = window.PageStatus;
         var action = ControlHost.Part<Button>(line, "PART_ActionButton");
         var close = ControlHost.Part<Button>(line, "PART_CloseButton");
-        window.SettingsTabs.SelectedItem = window.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
 
         // The server does not offer STARTTLS: an error with the stage and the reason of the transport.
@@ -264,7 +269,7 @@ public sealed class SettingsStatusUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         ControlHost.Press(window.TestConnectionButton);
         await UiWait.UntilAsync(() => line.Kind == PageStatusKind.Attention, "what is missing in the status line");
-        Assert.Equal("The connection was not tested: Enter the SMTP password (kept in memory only until AD Manager closes).", line.Message);
+        Assert.Equal("The connection was not tested: Enter the SMTP password (kept in memory only until Sternik AD closes).", line.Message);
         Assert.Equal(AppIcons.StatusWarning, line.IconKey);
         Assert.Equal(Visibility.Visible, close.Visibility);
 
@@ -288,8 +293,13 @@ public sealed class SettingsStatusUiTests
     private static async Task<(UiTestContext Context, FakeUserMessageTransport Transport)> CreateAsync()
     {
         var transport = new FakeUserMessageTransport();
+
+        // The windows are left with unsaved settings: their close question (docs/dev/v5-settings.md D10) is answered, never shown.
         var context = await UiTestContext.CreateAsync(configure: services =>
-            services.Replace(ServiceDescriptor.Singleton<IDirectSmtpTransportFactory>(transport)));
+        {
+            services.Replace(ServiceDescriptor.Singleton<IDirectSmtpTransportFactory>(transport));
+            services.Replace(ServiceDescriptor.Singleton<IDialogService>(new ScriptedDialogService { ConfirmAnswer = true }));
+        });
         await context.Services.GetRequiredService<ISettingsStore>().UpdateAsync(s =>
         {
             s.UserMessages.Smtp.Host = "smtp.contoso.test";

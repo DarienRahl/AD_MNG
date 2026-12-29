@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
@@ -136,8 +137,14 @@ internal sealed class FakeNameLookup : IHostNameLookup
 {
     public Dictionary<string, string> Names { get; } = new(StringComparer.Ordinal);
 
-    public Task<string?> LookupAsync(IPAddress address, CancellationToken cancellationToken) =>
-        Task.FromResult(Names.TryGetValue(address.ToString(), out var name) ? name : null);
+    /// <summary>The addresses asked for.</summary>
+    public ConcurrentQueue<string> Asked { get; } = new();
+
+    public Task<string?> LookupAsync(IPAddress address, CancellationToken cancellationToken)
+    {
+        Asked.Enqueue(address.ToString());
+        return Task.FromResult(Names.TryGetValue(address.ToString(), out var name) ? name : null);
+    }
 }
 
 /// <summary>A session of another DC whose searches return per-DC values (badPwdCount, lockoutTime … are not replicated).</summary>

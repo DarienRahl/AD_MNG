@@ -27,6 +27,8 @@ public sealed partial class FailedLogonsDocumentViewModel : EventLogDocumentBase
     private DateTimeOffset _from;
     private DateTimeOffset _to;
     private bool _successesRead;
+    private string? _onlyServer;
+    private bool _anyRead;
 
     public FailedLogonsDocumentViewModel(EventLogServices services)
         : base(services)
@@ -183,7 +185,8 @@ public sealed partial class FailedLogonsDocumentViewModel : EventLogDocumentBase
         var now = Services.Ui.Time.GetUtcNow();
         (_from, _to) = EventLogTimeWindows.Of(SelectedTimePreset.Value, now) ?? (now - EventLogLimits.DefaultWindow, now);
         ReportStage(L.EventLogsStatus.StageDomainControllers);
-        var controllers = await Task.Run(() => Services.ReadDomainControllersAsync(session, token), token).ConfigureAwait(true);
+        var list = await Task.Run(() => Services.ReadDomainControllerListAsync(session, token), token).ConfigureAwait(true);
+        var controllers = list.Controllers;
         var hosts = controllers.Select(c => c.Host).ToList();
         var addresses = await Task.Run(() => Services.ResolveAddressesAsync(hosts, token), token).ConfigureAwait(true);
         var options = Options([.. hosts, .. addresses.Values.SelectMany(a => a)], [.. controllers.Where(c => c.IsPdcEmulator).Select(c => c.Host)]);
@@ -240,6 +243,13 @@ public sealed partial class FailedLogonsDocumentViewModel : EventLogDocumentBase
         }
 
         _records = records;
+        _onlyServer = list.OnlyServer;
+        _anyRead = completed.Count > 0;
+        if (list.OnlyServer is { } only)
+        {
+            MarkControllerListUnread(only);
+        }
+
         _report = report;
         _evidence = evidence;
         _dropped = dropped;
@@ -295,8 +305,9 @@ public sealed partial class FailedLogonsDocumentViewModel : EventLogDocumentBase
 
         var zone = Zone;
         var culture = Localizer.Culture;
-        SummaryText = Localizer.Format(L.EventLogsFailedLogons.Summary, report.FailureCount.ToString("N0", culture), report.SuccessCount.ToString("N0", culture),
+        var summary = Localizer.Format(L.EventLogsFailedLogons.Summary, report.FailureCount.ToString("N0", culture), report.SuccessCount.ToString("N0", culture),
             report.Findings.Count, EventLogText.Moment(Localizer, _from, zone), EventLogText.Moment(Localizer, _to, zone));
+        SummaryText = _onlyServer is { } onlyIn ? summary + " · " + Localizer.Format(L.EventLogs.DcListUnreadSummary, onlyIn) : summary;
         _all = [.. report.Findings.Select(f => new FailedLogonFindingRow(f, Localizer, zone))];
         TopAccounts = [.. report.TopAccounts.Select(a => FailedLogonFindingRow.AccountText(Localizer, a, revealed: false))];
         TopSources = [.. report.TopSources.Select(s => Localizer.Format(s.IsDomainController ? L.EventLogsFailedLogons.TopSourceRelayed : L.EventLogsFailedLogons.TopSource,
@@ -306,6 +317,11 @@ public sealed partial class FailedLogonsDocumentViewModel : EventLogDocumentBase
         if (_dropped > 0)
         {
             notes.Insert(0, new AnalysisNoteRow(Localizer.Format(L.EventLogsFailedLogons.RecordsDropped, _dropped.ToString("N0", culture)), true));
+        }
+
+        if (_onlyServer is { } only)
+        {
+            notes.InsertRange(0, ControllerListWarnings(only));
         }
 
         Notes = notes;
@@ -363,12 +379,17 @@ public sealed partial class FailedLogonsDocumentViewModel : EventLogDocumentBase
             && (text.Length == 0 || Matches(f, text)))];
         ListNote = _report is null
             ? string.Empty
-            : _all.Count == 0 ? Localizer[L.EventLogsFailedLogons.NoFindings] : Findings.Count == 0 ? Localizer[L.EventLogsFailedLogons.NoMatches] : string.Empty;
+            : _all.Count == 0 ? NoFindingsText() : Findings.Count == 0 ? Localizer[L.EventLogsFailedLogons.NoMatches] : string.Empty;
         SelectedFinding = selected is not null && Findings.Contains(selected) ? selected : Findings.FirstOrDefault();
         OnPropertyChanged(nameof(IsFiltered));
         ClearFiltersCommand.NotifyCanExecuteChanged();
         RefreshCommands();
     }
+
+    /// <summary>Why the list is empty: with the DC list unread never "no findings" for the domain.</summary>
+    private string NoFindingsText() => _onlyServer is not { } only
+        ? Localizer[L.EventLogsFailedLogons.NoFindings]
+        : _anyRead ? Localizer.Format(L.EventLogsFailedLogons.NoFindingsListUnknown, only) : Localizer[L.EventLogs.DcListUnreadNothing];
 
     private static bool Matches(FailedLogonFindingRow row, string text) =>
         new[] { row.KindText, row.SourceText, row.SeverityText, row.CodesText, row.RelatedText }
@@ -517,7 +538,8 @@ public sealed partial class FailedLogonsDocumentViewModel : EventLogDocumentBase
 
     [RelayCommand(CanExecute = nameof(HasReport))]
     private Task ExportCsvAsync() =>
-        EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv], Title, FindingsTable(null));
+        EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv], Title, FindingsTable(null),
+            _onlyServer is { } only ? [.. ControllerListWarnings(only).Select(w => w.Text)] : null);
 
     [RelayCommand(CanExecute = nameof(HasReport))]
     private Task ExportHtmlAsync()

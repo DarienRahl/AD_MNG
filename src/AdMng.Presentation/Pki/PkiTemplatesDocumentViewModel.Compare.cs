@@ -259,8 +259,9 @@ public sealed partial class PkiTemplatesDocumentViewModel
 
         var rows = Rows.Select(r => (IReadOnlyList<string>)[.. ExportValues(r)]).ToList();
         var headers = ExportHeaders().Select(k => Localizer[k]).ToList();
-        var delimiter = CsvFiles.ListSeparator(Pki.Ui.Regional.Culture);
-        await WriteAsync(title, path, rows.Count, writer => Pki.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+        var format = Pki.Ui.CsvExport;
+        var delimiter = format.Delimiter;
+        await WriteAsync(title, path, rows.Count, format.Encoding, writer => Pki.Csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
     }
 
     /// <summary><i>Eksportuj do HTML…</i>: a self-contained page (CSP <c>default-src 'none'</c>, every value escaped, a privacy footer).</summary>
@@ -276,7 +277,7 @@ public sealed partial class PkiTemplatesDocumentViewModel
         }
 
         var html = HtmlReport(Rows);
-        await WriteAsync(title, path, Rows.Count, writer => writer.Write(html)).ConfigureAwait(true);
+        await WriteAsync(title, path, Rows.Count, CsvFiles.Utf8WithBom, writer => writer.Write(html)).ConfigureAwait(true);
     }
 
     private bool CanExport() => _snapshot is not null && Rows.Count > 0;
@@ -301,11 +302,11 @@ public sealed partial class PkiTemplatesDocumentViewModel
         r.SignaturesText, r.PublishText, r.SupersededText, r.IssuancePoliciesText, r.CasText, r.EnrollText,
     ];
 
-    private async Task WriteAsync(string title, string path, int count, Action<TextWriter> write)
+    private async Task WriteAsync(string title, string path, int count, Encoding encoding, Action<TextWriter> write)
     {
         try
         {
-            await CsvFiles.WriteAsync(path, write).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, encoding, write).ConfigureAwait(true);
             Pki.Ui.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

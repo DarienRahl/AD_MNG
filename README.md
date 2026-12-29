@@ -5,13 +5,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
-  <img alt="AD Manager – a modern Active Directory console" src="docs/assets/banner-light.svg" width="100%">
+  <img alt="Sternik AD – a modern Active Directory console" src="docs/assets/banner-light.svg" width="100%">
 </picture>
 
-**A fast, modern successor to the `dsa.msc` snap-in – with bulk editing, the AD Recycle Bin and a directory change monitor**
+**Sternik AD** – a fast, modern successor to the `dsa.msc` snap-in, with bulk editing, the AD Recycle Bin and a directory change monitor
 
 [![CI](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml/badge.svg)](https://github.com/DarienRahl/AD_MNG/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.16.1-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
+[![Version](https://img.shields.io/badge/version-1.4.0-2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
 [![Downloads](https://img.shields.io/github/downloads/DarienRahl/AD_MNG/total?label=downloads&color=2ea44f)](https://github.com/DarienRahl/AD_MNG/releases)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![WPF Fluent](https://img.shields.io/badge/WPF-Fluent-0078D4)
@@ -27,21 +27,21 @@
 </div>
 
 > [!WARNING]
-> **Development version.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap)
-> are implemented, as are creating multiple accounts and assigning RFID cards (next release) from phase 3, the AD
-> Recycle Bin from phase 4, the first stages of the parallel tracks – account review and messages (U), computers and
-> Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1) and the interface renewal
-> (V1–V2) – and the AdMng Watchdog service. The application is tested automatically (unit tests, UI tests on Windows,
-> integration tests against a Samba AD domain controller), but **it has not yet been piloted on a production Windows
-> AD** – start with a test domain or an account with limited permissions.
+> **Before the pilot.** Phases 1 (everyday work instead of ADUC) and 2 (bulk editing) of the [roadmap](#-roadmap) are
+> implemented, as are creating multiple accounts, assigning RFID cards and finding the owner of a card from phase 3, the
+> AD Recycle Bin from phase 4, the first stages of the parallel tracks – account review and messages (U), computers and
+> Group Policy (K), event logs (E), the AD CS overview (P1), the PowerShell window (R1) and the interface renewal (V1–V2
+> and the settings window, V5a) – and the Sternik Watchdog service. The application is tested automatically (unit tests,
+> UI tests on Windows, integration tests against a Samba AD domain controller), but **it has not yet been piloted on
+> a production Windows AD** – start with a test domain or an account with limited permissions.
 
 ## ✨ Features
 
-AD Manager is a Windows desktop console for administrators of on-premises Active Directory. It replaces the
+Sternik AD is a Windows desktop console for administrators of on-premises Active Directory. It replaces the
 **Active Directory Users and Computers** snap-in (`dsa.msc`) with a fast, modern application – and brings in the jobs
 that today need several separate tools: changing many objects at once, creating accounts from a spreadsheet, restoring
 deleted objects, reviewing accounts and privileges, Group Policy, Certificate Services (AD CS), event logs, PowerShell
-and messages to users. A separate service, **AdMng Watchdog**, records every change in the directory around the clock.
+and messages to users. A separate service, **Sternik Watchdog**, records every change in the directory around the clock.
 
 <table>
   <tr>
@@ -52,17 +52,17 @@ and messages to users. A separate service, **AdMng Watchdog**, records every cha
   <tr>
     <td width="33%" valign="top"><b>🔐 Account and privilege review</b><br>Locked-out, expiring and inactive accounts in one pass; every account with more rights than an ordinary user, and where those rights come from.</td>
     <td width="33%" valign="top"><b>🖥 Computers and Group Policy</b><br>Computer inventory and remote actions; create and link GPOs, edit settings from the latest ADMX templates, find any setting across all GPOs, see what a computer will get.</td>
-    <td width="33%" valign="top"><b>📋 Event logs</b><br>Find who locks out an account and from where, failed logons and password spraying – across all domain controllers at once.</td>
+    <td width="33%" valign="top"><b>📋 Event logs</b><br>Find who locks out an account and from where, failed logons and password spraying, and what happened to an account or group – across all domain controllers at once.</td>
   </tr>
   <tr>
     <td width="33%" valign="top"><b>✉ Messages to users</b><br>E-mails from templates with account data ("your password expires on …") via SMTP, the Watchdog service or classic Outlook.</td>
-    <td width="33%" valign="top"><b>🛡 AdMng Watchdog</b><br>A 24/7 change monitor on Linux: what changed (old → new value), who did it and from which computer – with alerts by e-mail, Teams or webhook.</td>
+    <td width="33%" valign="top"><b>🛡 Sternik Watchdog</b><br>A 24/7 change monitor on Linux: what changed (old → new value), who did it and from which computer – with alerts by e-mail, Teams or webhook.</td>
     <td width="33%" valign="top"><b>🔒 Secure by design</b><br>Kerberos with signing and encryption, one DC per session, no directory data on disk, no telemetry, every change through a plan you review first.</td>
   </tr>
   <tr>
     <td width="33%" valign="top"><b>👥 Accounts from Excel</b><br>Paste a sheet from HR: users, contacts, groups or computers named by rules with a counter (kd201…), every row checked before anything is written, one trial account first, undo.</td>
-    <td width="33%" valign="top"><b>🏛 Certificate Services</b><br>A read-only view of the forest's PKI: CAs, templates and who can really enroll, health like pkiview.msc, an ESC security review, strong mapping readiness.</td>
-    <td width="33%" valign="top"><b>⌨ PowerShell window</b><br>PowerShell 7 next to the connection window: read commands on the same DC and account, results in a grid, no history on disk.</td>
+    <td width="33%" valign="top"><b>🏛 Certificate Services</b><br>A read-only view of the forest's PKI: CAs, templates and who can really enroll, health like pkiview.msc, an ESC security review with repairs of template findings through the change plan, strong mapping readiness.</td>
+    <td width="33%" valign="top"><b>⌨ PowerShell window</b><br>PowerShell 7 next to the connection window: read commands on the same DC and account, changes, new objects and password resets collected in a plan you preview, no history on disk.</td>
   </tr>
 </table>
 
@@ -71,7 +71,7 @@ and messages to users. A separate service, **AdMng Watchdog**, records every cha
 ```mermaid
 flowchart LR
     subgraph WS["Administrator's workstation (Windows)"]
-        APP["AD Manager<br/>WPF · .NET 10"]
+        APP["Sternik AD<br/>WPF · .NET 10"]
     end
     subgraph AD["Active Directory"]
         DC["Domain controllers"]
@@ -79,7 +79,7 @@ flowchart LR
     end
     subgraph SRV["Debian server (optional)"]
         WEC["OpenWEC<br/>event receiver"]
-        WD["AdMng Watchdog<br/>change monitor"]
+        WD["Sternik Watchdog<br/>change monitor"]
     end
     APP -->|"LDAP · Kerberos, signed and encrypted"| DC
     APP -.->|"WinRM, event logs – on request"| PC
@@ -90,9 +90,9 @@ flowchart LR
     WD -->|"e-mail · Teams · webhook"| ALERT["Alerts and reports"]
 ```
 
-- **AD Manager** works only with live data: each window talks to one domain controller with your credentials and keeps
+- **Sternik AD** works only with live data: each window talks to one domain controller with your credentials and keeps
   directory data in memory only while it is shown. Every change goes through a change plan that you see before it runs.
-- **AdMng Watchdog** is optional. It is the only component that stores data – the history of changes – in its own
+- **Sternik Watchdog** is optional. It is the only component that stores data – the history of changes – in its own
   protected folder on the server.
 
 ### 🗂 Everyday administration
@@ -104,7 +104,9 @@ flowchart LR
   scroll, and memory does not grow with the number of objects.
 - 🪪 **Familiar property pages** – user, computer, group, contact, OU: General, Address, Account (with **logon
   hours** – a weekly grid as in ADUC), Profile, Telephones, Organization, Member Of (direct and full, with nesting),
-  Members, Managed By, Object, Attribute Editor; helpdesk actions (password reset, unlock, enable/disable, add to
+  Members, Managed By, Object, Attribute Editor; also, where the schema and the object support them, *Dial-in*, *UNIX
+  Attributes* and the *Password Replication Policy* of a read-only domain controller (guide:
+  [docs/en/ADUC-TABS.md](docs/en/ADUC-TABS.md)); helpdesk actions (password reset, unlock, enable/disable, add to
   group), creating, moving (also drag and drop), renaming (F2), deleting. Well-known containers (`Users`,
   `Computers` – also redirected ones) are recognized by their WKGUID: the tree marks them, and new accounts created
   without a specified container go where the domain points.
@@ -115,15 +117,44 @@ flowchart LR
 - 🗂 **Views tailored to your AD** – pinning OUs (e.g. *Pracownicy*, *Komputery*), saved LDAP queries with columns,
   ready-made quick filters (locked out, disabled, inactive > N days, password never expires…), export/import of views
   for the team.
-- 📧 **Mail (Exchange)** – the *E-mail Addresses* page: `proxyAddresses` with exactly one primary SMTP address, `mail`,
-  `mailNickname`, `targetAddress`, hiding from the address book; mail attributes can also be edited in bulk.
-- 💳 **Assigning RFID cards** (next release) – *Assign cards…* (*Action* menu, list context menu) for the selected users:
-  scan one MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts
-  the card's serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge
-  system expects (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards
-  already assigned in the domain are found in any format, a scan into another window of the program is stopped, and the
-  cards are written through the change plan with preview and undo. Not yet tried with a real reader. Guide:
-  [docs/en/CARDS.md](docs/en/CARDS.md).
+- 🗃 **Saved queries** – the *Saved queries* node of the tree keeps LDAP queries in folders, opens them as lists and
+  imports and exports XML files of saved queries (this format has not been checked with `dsa.msc` yet) – see
+  [docs/en/SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md).
+- 📧 **Mail (Exchange)** – the *E-mail Addresses* page of users, contacts and groups: `proxyAddresses` with exactly one
+  primary SMTP address, `mail`, the alias (`mailNickname`), the target address, hiding from the address book and
+  `extensionAttribute1–15`, refusing an alias or address another object has; mail attributes can also be edited in bulk,
+  and *E-mail addresses…* changes the addresses of many users, groups and contacts at once (add an alias, set the primary
+  address, remove a domain's aliases, hide), with a uniqueness check across the forest and a change plan – see
+  [docs/en/E-MAIL.md](docs/en/E-MAIL.md).
+- 🛠 **Helpdesk views** – the *History* of an object, the *LAPS*, *BitLocker* and *Password policy* tabs, a BitLocker
+  recovery key search by key ID, ADUC's permission check boxes (protect from accidental deletion, user cannot change
+  password, manager can update the membership list), also for many objects at once, and a read-only *Security* tab with
+  the owner and every access entry in words, risk marks and CSV export – see
+  [docs/en/HELPDESK.md](docs/en/HELPDESK.md).
+- 🗝 **Delegation of control** – *Delegate Control…* on an OU or the domain grants ADUC's common tasks (manage users or
+  groups, reset passwords, join computers, manage Group Policy links…) with the exact entries shown first, and the
+  *delegation review* lists the access entries that are not defaults, with filters and CSV export, and removes chosen
+  ones; both write only through a change plan with preview, conflict check and undo, and ask for the domain's name for
+  Tier 0 – see [docs/en/DELEGATION.md](docs/en/DELEGATION.md).
+- 🌐 **DNS zones** – *Tools → DNS zones…* reads the AD-integrated zones and their records (with a search across all zones
+  and CSV export) and adds, changes and deletes A, AAAA, CNAME, PTR, TXT, MX and SRV records of primary zones through the
+  change plan; *Tools → DNS security review…* reports who can change records and what else is wrong – see
+  [docs/en/DNS.md](docs/en/DNS.md).
+- 🔌 **DHCP servers (read only)** – *Tools → DHCP servers…* lists the servers authorised in AD and reads a chosen server
+  over WinRM: IPv4 scopes with utilisation, options, leases and reservations, a search by host name, IP or MAC address, and
+  findings (full or nearly full scopes, servers that do not answer). Nothing is changed. Not tried against a Windows DHCP
+  server – see [docs/en/DHCP.md](docs/en/DHCP.md).
+- 💳 **Assigning RFID cards** – *Assign cards…* (*Action* menu, list context menu) for the selected users: scan one
+  MIFARE Classic 1K card after another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's
+  serial number (UID) into the attribute you choose – `serialNumber` by default – in the format the badge system expects
+  (hex or decimal, byte order, separators; found by scanning a card that is already stored). Cards already assigned in
+  the domain are found in any format, a scan into another window of the program is stopped, and the cards are written
+  through the change plan with preview and undo. **Finding the owner of a card** – *Tools → Find card
+  owner…* (Ctrl+Shift+K): scan a card or type the number printed on it, and the window shows the person it belongs to –
+  photo, name, logon name, department, account state – with the card searched in its attribute and up to two more (a
+  custom `uLLegPracCSN`, for example) in every usual format; read rights are enough. Not yet tried with a real reader.
+  Guide: [docs/en/CARDS.md](docs/en/CARDS.md) (the lookup:
+  [chapter 11](docs/en/CARDS.md#11-finding-the-owner-of-a-card)).
 - 🪟 **Several connections at once** – *File → New connection in a new window…* (Ctrl+Shift+N) opens another main
   window with its own connection: a different domain, or the same domain with a different account, each window with
   its own password (in memory only), tree, tabs, property windows, tools, background operations and session log. The
@@ -141,6 +172,12 @@ flowchart LR
   membership by name (direct, primary and nested; built-in groups by RID or SID, so *Domain Users* = *Użytkownicy
   domeny*) and – for groups – the members. Read-only: each side reads through its own window's session (with its
   domain controller, account and formatting), nothing is copied or saved; a CSV is created only on request.
+- ⚖ **Comparing two objects and two OUs** – *Compare…* on two selected users, groups, computers or contacts of one domain
+  (attributes, membership and – for two groups – members side by side, copy and CSV; for two accounts the *Copy
+  memberships* wizard can add one's groups to the other) and *Compare OUs…* (context menu of an OU: two OUs, one level or
+  the whole subtree, objects matched by path, name and type – only in one, different in the chosen attributes or the
+  same, with counts and CSV export). Read-only apart from that wizard; tested against a simulated directory only, not yet
+  on a Windows domain ([docs/en/COMPARE.md](docs/en/COMPARE.md)).
 - 🔎 **Transparency** – session log, history of the equivalent PowerShell commands, an activity center with progress
   and cancellation, AD error messages in plain language (in English or Polish).
 - 🎨 **Renewed interface** – colour icons for every kind of object (disabled and locked accounts have their own;
@@ -149,6 +186,17 @@ flowchart LR
   what happened, with progress and *Stop*; the button that starts an operation becomes its *Cancel*; empty lists say
   why they are empty; progress shows on the taskbar button, and closing a window while it writes asks first.
   *Settings → General → Appearance*.
+- ⚙ **Settings in one window** – *Tools → Settings* (Ctrl+,): eleven categories with a search (also
+  without Polish letters, and in a Polish UI by English technical words), every setting on a card with one sentence on
+  what it does, a *Custom* mark on preferences that differ from their default and *Not set* on empty configuration, the
+  count of unsaved changes, *Save* that writes only what changed and *Cancel* that asks first; restoring the default of
+  one card, the preferences of a category or all defaults (the configuration – sender and SMTP server, card attribute,
+  WinRM – only by its own card or with a box ticked); export and import of preferences and configuration as JSON (never
+  a password, trusted certificate or directory data); every category also in the command palette. New settings:
+  connecting at once at start with the last Windows-account connection (Shift skips it), how long notices stay, the
+  container opened after connecting, time limits of the domain controller, the days of "expiring", the CSV separator
+  and encoding, the e-mail address separator, and settings that were in the file only or behind a menu. Guide:
+  [docs/en/SETTINGS.md](docs/en/SETTINGS.md).
 - 🩺 **Environment readiness and problem reports** – *Tools → Check environment readiness…* checks, read-only, whether
   the domain and this computer are ready for the program's features (connection, directory, SYSVOL and Group Policy,
   remote actions, event logs, Watchdog, Outlook, this computer) – each item with an explanation, a hint and a chapter
@@ -171,6 +219,26 @@ flowchart LR
   accounts of the same person), initial passwords in memory only, one trial account first and an undo of everything
   the window created. Users, contacts, groups and computers – see
   [docs/en/CREATING-ACCOUNTS.md](docs/en/CREATING-ACCOUNTS.md).
+- 👤 **Copy user** – *Copy…* on one account, as in ADUC: a new account like an existing one (the attributes the schema
+  marks as copied, account options, group memberships, names by the naming rules), previewed, executed and undoable as a
+  change plan – see
+  [docs/en/CREATING-ACCOUNTS.md, chapter 13](docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy).
+- 📤 **Extract values** – *Extract values…* on an OU, a saved view, a group or a selection: values of many objects
+  (e-mail addresses, logon names, any attribute) as a list for Outlook and Teams, an Excel table or CSV, without typing
+  commands – see [docs/en/EXTRACT-VALUES.md](docs/en/EXTRACT-VALUES.md).
+- 🧺 **Paste a list and the basket** – *Tools → Paste a list…* looks up pasted or loaded logon names, e-mail addresses,
+  employee IDs and more; a basket collects objects from different places and hands them on to bulk editing, value
+  extraction, messages or the clipboard – see [docs/en/PASTE-LIST.md](docs/en/PASTE-LIST.md).
+- 🪄 **Guided operations** – *Change surname…*, *Change UPN suffix…*, *Copy memberships…* and *Inactive accounts…* (find
+  inactive users and computers, disable them, note it in the description and move them to quarantine), each with a preview
+  and undo; *Delete quarantined accounts…* later deletes what stayed in the quarantine, with a preview, a typed count and
+  no undo – see [docs/en/WIZARDS.md](docs/en/WIZARDS.md).
+- 🔁 **Group membership synchronization** – *Synchronise members…* compares a group with a pasted list, a file or a query
+  and adds (and, only if chosen, removes) the difference through a change plan – see
+  [docs/en/GROUP-SYNC.md](docs/en/GROUP-SYNC.md).
+- 📋 **Spreadsheet editor** – *Edit in sheet…* shows the selected objects as rows and chosen attributes as columns: type,
+  paste from Excel, fill down and undo, with writing only through a change plan with preview – see
+  [docs/en/SHEET.md](docs/en/SHEET.md).
 - ♻ **AD Recycle Bin** – the *AD Recycle Bin* window (Ctrl+Shift+R): deleted objects read live, filters, restoring to
   the original or a chosen location, a whole OU subtree in one plan in parent → children order.
 
@@ -207,42 +275,66 @@ Details: [Track K](#track-k--computers-and-group-policy-gpo--k1k7-), [docs/en/CO
 
 ### 🏛 Certificate Services (AD CS)
 
-- 🏛 **A read-only overview of the forest's PKI** – the *Public Key Services* node in the tree: enterprise CAs, trusted
-  CAs and NTAuth, CRLs and health in the style of `pkiview.msc`, the LDAPS certificates of the domain controllers;
-  certificate templates with their flags decoded and who can really enroll (with the account count); an ESC1–5, 9,
-  13–15 and 17 security review with the Certipy and Locksmith equivalents; a readiness report for strong certificate
-  mapping (KB5014754) and NTAuth; the *Published Certificates*, *Name Mappings* and *Key Credentials* tabs on accounts.
-  All from LDAP through the window's controller – apart from a TLS handshake (no bind, no data) with the LDAPS ports of
-  each domain controller and, when you ask for it, the HTTP URL check – without connecting to the certification
-  authority; nothing is changed or written to disk, and the program never shows key material (`userPKCS12` …).
+- 🏛 **A read-only overview of the forest's PKI** – pages of the *Certificates* window, which the *Public Key Services*
+  node in the tree, the *Tools → Certificate Services (AD CS)* menu and the command palette open: enterprise CAs,
+  trusted CAs and NTAuth, CRLs and health in the style of `pkiview.msc`, the LDAPS certificates of the domain
+  controllers; certificate templates with their flags decoded and who can really enroll (with the account count); an
+  ESC1–5, 9, 13–15 and 17 security review with the Certipy and Locksmith equivalents; a readiness report for strong
+  certificate mapping (KB5014754) and NTAuth; the *Published Certificates*, *Name Mappings* and *Key Credentials* tabs
+  on accounts. All from LDAP through the window's controller – apart from a TLS handshake (no bind, no data) with the
+  LDAPS ports of each domain controller and, when you ask for it, the HTTP URL check. These pages do not connect to the
+  certification authority and write nothing to disk, apart from *Repair…* they change nothing, and the program never
+  shows key material (`userPKCS12` …).
+- 🏛 **Repairing template findings** – *Repair…* in the security review changes one certificate template through the
+  change plan: it requires manager approval or a signature of an enrollment agent, builds the subject from Active
+  Directory, adds the SID extension again, or removes the right to enroll or to change the template from the checked
+  accounts and groups; the plan counts the accounts that can enroll before and after, asks for the template name and can
+  be undone. Only template objects in AD are changed, never the settings of a CA.
+- 🏛 **One certificate from a request file or for a server** – *Issue a certificate…* in the *Certificates* window takes a
+  PKCS#10 request made on any system, shows what is inside and which templates of the CA take it, or makes a new key for
+  a web server or computer and writes only a password-protected `.pfx` to the file you choose. Sending is a change plan
+  step with preview and audit; templates that could sign in to the domain and names of domain controllers are refused.
 
 Details: [Track P](#track-p--certification-authority-ad-cs-and-certificates--p1-),
 [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md).
 
 ### 📋 Event logs and troubleshooting
 
-- 📋 **Event log reader** – the logs of domain controllers, servers, workstations and `.evtx` files straight from AD
-  Manager: any channel, one timeline across several computers, fields and codes explained in plain language, SIDs and
+- 📋 **Event log reader** – the logs of domain controllers, servers, workstations and `.evtx` files straight from
+  Sternik AD: any channel, one timeline across several computers, fields and codes explained in plain language, SIDs and
   computers linked to their AD objects; nothing is written to disk.
 - 🔓 **Lockout source and failed logons** – *Find the lockout source…* shows the state on all DCs and their logs at
   once, where the bad passwords came from (with the codes explained) and checks the source computer (sessions,
-  services, scheduled tasks); another analysis finds failed logons and password spraying. Planned: readiness for
-  disabling RC4, NTLMv1 and unsigned LDAP ("who will stop working"), DC health.
+  services, scheduled tasks); another analysis finds failed logons and password spraying. Planned: DC health.
+- 🛡 **Hardening readiness** – *who will stop working* without RC4, NTLMv1 or unsigned LDAP: the logs of every domain
+  controller and the accounts in AD give the accounts, services, workstations and LDAP clients concerned, with coverage
+  and auditing gaps stated, proposed fixes as text and a CSV export. Read only; not yet run against a Windows domain.
+- 🕓 **Account and group history** – *History in DC logs…* for a user or group: the account's logons (with the source
+  computer and IP address) and the changes of the account and of group memberships – who did it, when and on which DC –
+  from the *Security* logs of every DC; nothing is written to disk except the CSV you export.
+- 🖥 **Logons on a computer** – *Logons on this computer…*: who logged on to one computer, when, at the console or over
+  Remote Desktop, from which address, and whether a logoff was logged, from the computer's own *Security* and Remote
+  Desktop logs; what was not read is stated and only the CSV you export is written. No Windows computer has been read with
+  it yet.
 
-Details: [Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-),
+Details: [Track E](#track-e--event-logs-reader-and-analysis--e1-e2-and-part-of-e3-),
 [docs/en/EVENT-LOGS.md](docs/en/EVENT-LOGS.md).
 
 ### ⌨ PowerShell window
 
 - ⌨ **PowerShell window** – *Tools → PowerShell…* (Ctrl+Shift+P): a PowerShell 7 command line built into the program, next
-  to the connection window, with AD Manager's own read commands (`Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
+  to the connection window, with Sternik AD's own read commands (`Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
   `Get-AdmGroupMember -Recursive`, `Search-AdmObject` …) that use the window's session – the same domain controller and
-  account, every value escaped, results as ordinary objects that open in a grid and link to the object. Reads only for
-  now: ConstrainedLanguage by default (a trusted mode on request), a fixed list of commands without background jobs and
-  without file writers except the exports the operator asks for (`Export-AdmList`, `Start-Transcript -Path`), no profiles,
-  no history on disk, a plain note when a Group Policy records PowerShell. Writes through the change plan and the RSAT modules are the next stages.
+  account, every value escaped, results as ordinary objects that open in a grid and link to the object. Commands that change
+  objects (`Set-AdmObject`, `Disable-AdmAccount`, group members, move, rename, delete) or create them (`New-AdmUser`,
+  `New-AdmGroup`, `New-AdmOrganizationalUnit`, `New-AdmContact`) and reset passwords (`Set-AdmAccountPassword`) only add to
+  a pending change plan, which is previewed and executed from its panel; a password is taken only as a SecureString or
+  generated by the plan, and the preview hands out the generated ones after the execution. The window is ConstrainedLanguage by default (a trusted mode on request)
+  and has a fixed list of commands, without background jobs and without file writers except the exports the operator asks
+  for (`Export-AdmList`, `Start-Transcript -Path`). It loads no profiles, keeps no history on disk and says plainly when a
+  Group Policy records PowerShell. The rest of R2 and the RSAT modules are the next stages.
 
-Details: [Track R](#track-r--powershell-window--r1-), [docs/en/POWERSHELL.md](docs/en/POWERSHELL.md).
+Details: [Track R](#track-r--powershell-window--r1-part-of-r2-), [docs/en/POWERSHELL.md](docs/en/POWERSHELL.md).
 
 ### ✉ Messages to users
 
@@ -257,45 +349,52 @@ Details: [Track R](#track-r--powershell-window--r1-), [docs/en/POWERSHELL.md](do
 Details: [Track U](#track-u--account-review-and-messages-to-users--u1a-u1b-u1c-u1d-u2-u4-and-u5-),
 [docs/en/CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md).
 
-### 🛡 AdMng Watchdog – change monitoring
+### 🛡 Sternik Watchdog – change monitoring
 
-- 🛡 **AdMng Watchdog – AD change monitor** – a separate service (24/7) on a **Debian 12/13** server outside the domain
+- 🛡 **Sternik Watchdog – AD change monitor** – a separate service (24/7) on a **Debian 12/13** server outside the domain
   (since 0.3.0; `.deb` packages, systemd, a read-only computer account with a keytab and a password changed every 30
   days) detects new and deleted objects, attribute changes (old → new value), lockouts, expiring accounts, changes of
   membership and **privileged access** (also through nested groups), Tier 0 changes and **GPO content** changes
   ("setting: was → is"); it determines **who and from where** from the domain controllers' security logs forwarded
   through Windows Event Forwarding (OpenWEC, no agents on the DCs), keeps a 3-year history and notifies by e-mail
-  (immediately and in a daily report), in Microsoft Teams (Workflows) and through a signed webhook (SIEM). In AD_MNG the
-  **Watchdog** tab (Tools → Watchdog) shows events, rules, channels and the service status. The service is the only part
-  of the solution that stores data – in its own protected folder
+  (immediately and in a daily report), in Microsoft Teams (Workflows) and through a signed webhook (SIEM). In Sternik AD
+  the **Watchdog** tab (Tools → Watchdog) shows events, rules, channels and the service status. The service is the only
+  part of the solution that stores data – in its own protected folder
   ([ADR-0008](docs/en/adr/0008-watchdog-data-in-separate-folder.md), [ADR-0009](docs/en/adr/0009-watchdog-on-linux.md)).
   Features: [docs/en/WATCHDOG.md](docs/en/WATCHDOG.md), deployment: [docs/en/WATCHDOG-LINUX.md](docs/en/WATCHDOG-LINUX.md).
 
 ### 🔒 Security and privacy
 
-- 🔒 **Zero local data** – nothing from the directory is written to disk (no database, cache or snapshots); every
-  refresh asks the domain controller live. On disk (`%APPDATA%\AdMng`) there are only settings – such as the UI layout,
+- 🔒 **Zero local data** – nothing from the directory is written to disk (no database, cache or snapshots); every refresh
+  asks the domain controller live. On disk (`%APPDATA%\AdMng`) there are only settings – such as the UI layout,
   connection profiles without passwords, view definitions and message templates with the images you add – and the
   *Correspondence* "already sent" journal (keyed hashes of recipient addresses, send times and subjects; no address or
   name). Passwords never end up in logs; they go to a file only in an export of password reset or account creation
-  results that the operator explicitly asks for. The *Assign cards* window (next release) keeps card numbers and photos
-  in memory only, its settings keep only your choices, and card numbers reach a file only when you export the list
-  yourself (*Export the list…*).
+  results that the operator explicitly asks for. The card windows – *Assign cards* and *Find card owner* – keep card
+  numbers, photos, answers and their history in memory only, their settings keep only your choices, and card numbers
+  reach a file only when you export the list yourself (*Export the list…*). An export of the settings holds your choices
+  only – never a password, a trusted certificate or directory data. The *Certificates* window writes the `.pfx` key
+  files of the people it issues certificates to only in the folder you choose (folder and file names from the account,
+  earlier files as `.bak` copies) – with no issuance journal, inventory or ownership marker; it reads the history live
+  from the CA database. Those people's keys exist only in memory until they are encrypted into the files and never reach
+  the Windows certificate store; the passwords are only on screen (masked, *Show*, *Copy* through the secure clipboard,
+  a QR code for a text message drawn in memory) – never in a file, an e-mail, a report or a log.
 - 🔑 **Different credentials** – sign in with the current Windows account or another one (helpdesk, administrator);
   Kerberos with signing and encryption, LDAPS or StartTLS; the whole session works with one domain controller, which
   can be changed while you work (**"Change Domain Controller..."** – a list of DCs with site, GC and RODC, without
   re-entering the password, open tabs stay). The UI shows what a given account can and cannot change
-  (`allowedAttributesEffective`) and highlights privileged accounts.
+  (`allowedAttributesEffective`) and highlights privileged accounts. The *Certificates* window also connects to the
+  certification authority you choose (DCOM/RPC with packet privacy, in this version with the Windows account) – never to
+  the CertEnroll enrollment policy or to AIA, CDP and OCSP URLs.
 - 🕵 **No telemetry, no automatic updates** – the only connections to the internet are downloading browser ADMX
   templates and – in the PKI overview, when the forest's certificates name such URLs – checking the AIA, CDP and OCSP
   URLs, both only when you ask for it; see the [privacy policy](#privacy-policy).
 
-What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user"): see
-[known limitations](#known-limitations).
+What is still missing (among others an ACL editor): see [known limitations](#known-limitations).
 
-### AD Manager vs. ADUC
+### Sternik AD vs. ADUC
 
-| | ADUC (`dsa.msc`) | AD Manager |
+| | ADUC (`dsa.msc`) | Sternik AD |
 |---|---|---|
 | **Large OUs** | "Not Responding", 2000-object limit | results streamed page by page, no limit, with cancellation; containers > 5000 objects as a VLV virtual list (sorting and type-ahead search on the server, constant memory) |
 | **Search** | Find in a separate window | ANR as you type (Ctrl+E), command palette (Ctrl+K) |
@@ -306,7 +405,7 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
 | **Credentials** | `runas /netonly`, a separate console | the current Windows account or another one, connection profiles without passwords |
 | **Look** | blurry on high DPI, no dark mode | Fluent, light and dark theme, colour object icons, one status line with Stop in every window, EN / PL without a restart |
 | **Installation** | RSAT | one folder from a zip archive (`AdMng.exe` with its libraries) – no installation, .NET or RSAT |
-| **Who changed what** | nothing | AdMng Watchdog: actor, old → new value, notifications |
+| **Who changed what** | nothing | Sternik Watchdog: actor, old → new value, notifications |
 | **Account lockouts** | LockoutStatus and EventCombMT separately, Event Viewer computer by computer | *Find the lockout source*: state on all DCs and their logs at once, sources of the attempts with the codes explained, a check of the source computer (sessions, services, scheduled tasks) |
 
 ## 📸 Screenshots
@@ -366,8 +465,8 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
       <br><sub><b>Find</b> – advanced conditions and a ready LDAP filter</sub>
     </td>
     <td width="50%" valign="top">
-      <img alt="AdMng Watchdog – event details" src="docs/assets/screenshots/10-watchdog-event-details.png">
-      <br><sub><b>AdMng Watchdog</b> – what changed, who and from where</sub>
+      <img alt="Sternik Watchdog – event details" src="docs/assets/screenshots/10-watchdog-event-details.png">
+      <br><sub><b>Sternik Watchdog</b> – what changed, who and from where</sub>
     </td>
   </tr>
   <tr>
@@ -376,9 +475,16 @@ What is still missing (among others LAPS, BitLocker, an ACL editor, "Copy user")
       <br><sub><b>Certificate Services (AD CS)</b> – CA certificates, AIA and CDP locations and CRLs with their dates, read-only</sub>
     </td>
     <td width="50%" valign="top">
-      <img alt="PowerShell window – AD Manager's read commands" src="docs/assets/screenshots/44-powershell.png">
-      <br><sub><b>PowerShell window</b> – AD Manager's read commands over the window's session, results linked to the objects</sub>
+      <img alt="PowerShell window – Sternik AD's read commands" src="docs/assets/screenshots/44-powershell.png">
+      <br><sub><b>PowerShell window</b> – Sternik AD's read commands over the window's session, results linked to the objects</sub>
     </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="Settings – the Lists and export category" src="docs/assets/screenshots/45-settings.png">
+      <br><sub><b>Settings</b> – eleven categories with a search, every setting on its own card with one sentence on what it does</sub>
+    </td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -406,15 +512,15 @@ Status legend: ✅ done · 🟡 first version ready, needs refinement/verificati
 flowchart TB
     subgraph A["Main track · Phases 0–3"]
         direction LR
-        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡 – next release)"]
+        F0["✅ 0 · Foundations"] --> F1["🟡 1 · MVP instead of ADUC"] --> F2["🟡 2 · Bulk editing v1"] --> F3["⬜ 3 · Bulk editing v2<br/>and account creation<br/>(multiple accounts: 🟡,<br/>RFID cards: 🟡,<br/>card owner: 🟡,<br/>copying, wizards, basket,<br/>addresses, group sync: 🟡)"]
     end
     subgraph B["Main track · Phases 4–7"]
         direction LR
-        F4["⬜ 4 · AD Recycle Bin, views<br/>and reports<br/>(AD Recycle Bin: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>and security"] --> F6["⬜ 6 · Delegation<br/>and governance"] --> F7["⬜ 7 · Deployment<br/>and extras"]
+        F4["⬜ 4 · AD Recycle Bin, views<br/>and reports<br/>(AD Recycle Bin: 🟡,<br/>extracting values: 🟡)"] --> F5["⬜ 5 · Helpdesk+<br/>and security"] --> F6["⬜ 6 · Delegation<br/>and governance"] --> F7["⬜ 7 · Deployment<br/>and extras"]
     end
     subgraph C["Parallel tracks"]
         direction LR
-        W["🟡 W · AdMng Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, part of E2: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1: 🟡)"] ~~~ NET["⬜ N · DNS and DHCP<br/>zones, records, scopes"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, E2: 🟡,<br/>part of E3: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1, P2a, P4a: 🟡,<br/>part of P2b and P3: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1, N2 and N4: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -422,8 +528,8 @@ flowchart TB
     classDef wip fill:#fff8c5,stroke:#9a6700,color:#3b2300
     classDef todo fill:#f6f8fa,stroke:#8c959f,color:#1f2328
     class F0 done
-    class F1,F2,W,U,K,EVT,PKI,PWSH,UIX wip
-    class F3,F4,F5,F6,F7,M365,TEAM,NET todo
+    class F1,F2,W,U,K,EVT,PKI,NET,PWSH,UIX wip
+    class F3,F4,F5,F6,F7,M365,TEAM todo
     style A fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style B fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
     style C fill:transparent,stroke:#8c959f,stroke-dasharray:4 4
@@ -434,21 +540,21 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 built, in the next release, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); E-mail Addresses tab: ✅) |
-| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
-| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2) |
-| 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); inactive accounts and computers – disable, note, move to quarantine (*Inactive accounts…*) and delete later (*Delete quarantined accounts…*): 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md, chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); spreadsheet editor (*Edit in sheet…*): 🟡, not yet tried on a Windows Server domain controller (guide: [SHEET.md](docs/en/SHEET.md)); E-mail Addresses tab: ✅; its alias, target address and custom attributes with the uniqueness checks: 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md, chapter 7](docs/en/E-MAIL.md#7-the-e-mail-addresses-page-alias-target-address-and-custom-attributes))) |
+| 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; saved queries in the tree with XML files: 🟡, not checked with `dsa.msc` yet (guide: [SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md)); nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅; comparing two objects and two OUs of one domain: 🟡, not yet tried on a Windows Server domain controller) |
+| 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views, the permission options and the read-only Security tab: 🟡) |
+| 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ (the *Delegate Control* wizard and the delegation review: 🟡, not yet tried on a Windows Server domain controller (guide: [DELEGATION.md](docs/en/DELEGATION.md)); rare tabs Dial-in, UNIX Attributes and RODC password replication: 🟡) |
 | 7 | Deployment and extras | Signed MSI, WDAC/AppLocker, "four-eyes" approval, time-bound membership (PAM) | ⬜ |
-| W | AdMng Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in AD_MNG | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
-| U | Account review and messages to users (parallel track) | E-mail messages (SMTP) from templates with account data (e.g. "password expires on …") to a single user from the properties window or to many at once, a review of all accounts (locked out, expired and expiring passwords and accounts, inactive, password hygiene), account privileges (every account with rights beyond those of an ordinary domain user, with level and path), filter builder, automatic reminders in the Watchdog service, mail merge through classic Outlook (address files, recipients from AD, fields, preview, test, "already sent" journal) and queries to owners of shared mailboxes | 🟡 (U1a – messages from AD Manager over direct SMTP, U1b – sending through the Watchdog service, U1c – formatted messages pasted from Outlook with embedded images, U1d – salutations with title and gender, U2 – account status review, U4 – account privileges: U4a from groups and account settings with the filter builder, U4b from delegations in ACLs and U4c from local rights granted by GPO: 🟡 implemented, awaiting a pilot on Windows Server AD; U5 – Correspondence (Outlook) and queries to mailbox owners: 🟡 implemented, awaiting a pilot with classic Outlook and Exchange; U3: ⬜) |
+| W | Sternik Watchdog – change monitor (parallel track) | A Linux service (Debian, systemd) that detects changes in AD and determines who made them and from where (WEF), GPO content, 3-year history, notifications by e-mail / daily report / Teams / webhook, Watchdog tab in Sternik AD | 🟡 preview release (Debian packages since 0.3.0), awaiting a pilot on Windows Server domain controllers |
+| U | Account review and messages to users (parallel track) | E-mail messages (SMTP) from templates with account data (e.g. "password expires on …") to a single user from the properties window or to many at once, a review of all accounts (locked out, expired and expiring passwords and accounts, inactive, password hygiene), account privileges (every account with rights beyond those of an ordinary domain user, with level and path), filter builder, automatic reminders in the Watchdog service, mail merge through classic Outlook (address files, recipients from AD, fields, preview, test, "already sent" journal) and queries to owners of shared mailboxes | 🟡 (U1a – messages from Sternik AD over direct SMTP, U1b – sending through the Watchdog service, U1c – formatted messages pasted from Outlook with embedded images, U1d – salutations with title and gender, U2 – account status review, U4 – account privileges: U4a from groups and account settings with the filter builder, U4b from delegations in ACLs and U4c from local rights granted by GPO: 🟡 implemented, awaiting a pilot on Windows Server AD; U5 – Correspondence (Outlook) and queries to mailbox owners: 🟡 implemented, awaiting a pilot with classic Outlook and Exchange; U3: ⬜) |
 | C | Microsoft 365: Entra ID, Exchange Online, Teams and SharePoint (parallel track) | Sign-in with an administrator or Global Reader account with automatic role detection (including roles eligible in PIM) and matching of the available features; users, groups, licenses, MFA and sign-ins in Entra ID, mailboxes and permissions in Exchange Online, Teams, SharePoint and OneDrive, linking an AD account to its Entra ID account; Microsoft Graph and PowerShell modules | ⬜ planned |
-| T | Team collaboration (parallel track) | Several administrators on different computers work together through the AdMng Watchdog service: a "Shared" panel with objects pinned for the team (with a note, author, "Forward to…") and object notes visible to everyone on the account, group or computer, refreshed live | ⬜ planned |
+| T | Team collaboration (parallel track) | Several administrators on different computers work together through the Sternik Watchdog service: a "Shared" panel with objects pinned for the team (with a note, author, "Forward to…") and object notes visible to everyone on the account, group or computer, refreshed live | ⬜ planned |
 | K | Computers and Group Policy (GPO) (parallel track) | Computer inventory and reports, computer account lifecycle, remote actions over WinRM; GPOs in the tree (creating, linking to OUs, order, filtering), Administrative Templates editor based on the latest ADMX files (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox and others) with central store updates, security settings, "What will the computer get" report, readable settings and Group Policy diagnostics, searching for settings across all GPOs, copying settings and cleaning up GPOs | 🟡 (K1 – computers, K2 – GPOs in the tree, K3 – ADMX editor with central store updates, K4 – security settings, K5 – "What will the computer get" report, K6 – readability, editing convenience and diagnostics and K7 – searching, copying settings and cleaning up GPOs: implemented, awaiting a pilot on Windows Server AD) |
-| E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – reader and, from E2, the account lockout source and failed logons: implemented, awaiting a pilot on Windows Server AD) |
-| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for AD Manager – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2–P5: ⬜) |
-| N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | ⬜ planned |
-| R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – AD Manager commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); R2, R3: ⬜) |
-| V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
+| E | Event logs: reader and analysis (parallel track) | Reading the event logs of DCs, servers, workstations and `.evtx` files from within the program (any channel, a shared timeline across multiple computers, explained fields and AD objects) and analyses: source of an account lockout, password spraying, Kerberos/RC4, NTLMv1, LDAP signing ("who will stop working"), logon history, account and group changes, GPO on a computer, DC health, audit integrity; separate from the Watchdog, nothing written to disk | 🟡 (E1 – the reader –, E2 – the account lockout source, failed logons, the account and group history and the logons on a computer – and a first stage of E3 – hardening readiness for RC4, NTLM and LDAP signing –: implemented, awaiting a pilot on Windows Server AD) |
+| P | Certification authority (AD CS) and certificates (parallel track) | A live overview of the forest's PKI from LDAP (CAs, templates with decoded flags and who can enroll, NTAuth, AIA, CRLs, OIDs) with health in the style of `pkiview.msc`; an ESC1–ESC17 security review with fixes in AD through the change plan with rollback; the *Published Certificates*, *Name Mappings* (strong mapping, KB5014754) and *Key Credentials* tabs, LDAPS/KDC certificates on DCs; a separate *Certificates* window with the certificates in the directory, in the folder and in the CA database; signing certificates for many people at once – on behalf of each of them through an enrollment agent, with the key in memory only, with `.pfx` files and a password for each person – instead of scripts (`.sig` files follow later); issuing certificates from the CA's templates with the template's requirements explained (for users, computers, web servers with SANs and DCs, from PKCS#10 requests from any system, on behalf of others through an enrollment agent; renewal, pending requests) – including the HTTPS certificate of the Watchdog service from the host's request and a code signing certificate for Sternik AD – as a change plan action with preview and audit; working with the CA over DCOM with the window's account (issued, pending, revoked, approval, revocation, CRL publication); links with the Watchdog, event logs, GPOs and notifications | 🟡 (P1 – a read-only overview of the PKI from LDAP: CAs, NTAuth, CRLs, health, DC LDAPS certificates, templates with enrollment permissions, the ESC security review, the strong mapping and NTAuth readiness report, certificate tabs on accounts: implemented, awaiting a pilot on Windows Server AD with AD CS; P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working with the CA: 🟡 released in 1.1.0, not yet run against an enterprise CA; P3 – the first part (repairing certificate template findings through the change plan): implemented, awaiting a pilot; P2b – the first part (one certificate from a request file or for a server): implemented, awaiting a pilot; the rest of P2b and P3, P4b, P5: ⬜) |
+| N | DNS and DHCP (parallel track) | DNS zones and records live from AD (all partitions, records decoded from `dnsRecord`, aging and stale records, conditional forwarders, DC locator records), going from a computer to its records, leases and reservations; DNS server settings and DHCP scopes, leases, reservations, options, policies and failover over WinRM/CIM or RPC with the window's account; a security and health review (who can create records, DnsAdmins, DnsUpdateProxy, nonsecure dynamic updates, DHCP on DCs, DNS credentials, name protection, scopes close to exhaustion) with fixes in AD through the change plan with rollback; links with computers, sites and subnets, the AD Recycle Bin, event logs and the Watchdog | 🟡 (the first part of N1 – DNS zones and records from AD, with search and CSV export, and the DNS security review (*Tools → DNS security review…*) – and the first part of N2 – record changes in AD zones through the change plan: built, nothing seen on a screen yet, no Windows DNS server tried; guide: [DNS.md](docs/en/DNS.md); the first part of N4 – read-only DHCP: authorised servers from AD, scopes, options, leases and reservations over WinRM (*Tools → DHCP servers…*) – built, nothing seen on a screen yet, no Windows DHCP server tried; guide: [DHCP.md](docs/en/DHCP.md); rest of N1, N2 and N4, N3 and N5: ⬜) |
+| R | PowerShell window (parallel track) | A PowerShell 7 console next to every connection window for ad hoc queries, AD data dumps and scripts: built-in read commands in the window's session (the same DC, credentials in memory only, no RSAT) with safely built LDAP filters, results as PowerShell objects that open in the program's grid, with a jump to the object, export only to a file the operator chooses; writes never go straight to AD – Sternik AD commands and translated RSAT commands go into the pending change plan with preview, audit and rollback, other RSAT writes are rejected; installed RSAT `ActiveDirectory` and `GroupPolicy` modules pointed by default at the window's DC (`ActiveDirectory` also with the window's credentials); no command history and no transcripts on disk | 🟡 (R1 – the window and the read commands, and most of R2 – changes of existing objects, new users, groups, OUs and contacts and password resets through a pending plan: built, nothing seen on a screen yet; guide: [POWERSHELL.md](docs/en/POWERSHELL.md); rest of R2, R3: ⬜) |
+| V | Interface renewal: look, motion, icons (parallel track) | The same page skeleton everywhere (page header with a description and a guide link, one status line, toolbar card, content), a cancellable action button, search in the title bar for commands, pages, settings and objects (Ctrl+K), the areas of the program in view and a home page after connecting, one list toolbar, settings as cards, one dialog style; design tokens (light, dark, High Contrast, Mica where Windows offers it, compact density), a catalogue of short animations with a reduced-motion setting and a new set of colourful icons drawn for the project; modelled on *Harden System Security* and *AppControl Manager* for ease of use, without copying their artwork | 🟡 stages V1 and V2 built: colour icons, design tokens and panels in the main window, first motion, the settings *Icons*, *Background* and *Motion*; the status line, the cancellable action button, status pills, empty lists and placeholder rows on every page and window, and progress on the taskbar button of every window that has one – 18 of 41; a dialog without a button of its own shows its progress in its status line only (nothing of V2 was seen on a screen yet); stage V5a – settings as cards, the settings window with search, export and import and new settings – in 1.0.0, not seen on a screen yet (design note: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 planned (design note: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilization and pilot readiness (stage) | Reliable tests, the environment readiness check, *Report a problem* without directory data, one pilot checklist for Windows Server AD | 🟡 (checklist: [PILOT.md](docs/en/PILOT.md)) |
 
 Details of each phase are below – click to expand.
@@ -519,8 +625,8 @@ Kerberos sign-in with enforced signing and channel binding, a "no data on disk" 
   the session, "Logon Hours", well-known containers by WKGUID, VLV for the lists of very large OUs) are done;
   designs: [copying](docs/dev/phase1-copy.md), [DC change](docs/dev/phase1-changedc.md),
   [logon hours](docs/dev/phase1-logonhours.md), [WKGUID and VLV](docs/dev/phase1-navigation.md).
-- ➡ **Moved to later phases:** "Copy user" (Phase 3), editing ACL-based fields – shown read-only for now
-  (Phase 5).
+- ➡ **Moved to later phases:** "Copy user" (Phase 3, now implemented there), editing ACL-based fields (Phase 5; built
+  since, see below).
 - 🟡 **To verify on Windows Server:** pilot, measuring 100,000 objects, Kerberos with enforced channel binding,
   "no data on disk" test, high contrast and screen reader.
 
@@ -572,9 +678,9 @@ Kerberos sign-in with enforced signing and channel binding, a "no data on disk" 
 
 | Object type | Tabs |
 |---|---|
-| User | General, Address (c + co + countryCode), Account (flags, "end of day" expiration, UPN with suffixes, logon hours), Profile, Telephones, Organization, Member Of (with the primary group), E-mail Addresses, Object, Attribute Editor |
-| Computer | General (role), Operating System, Member Of, Delegation (view only), Location, Managed By, Object, Attribute Editor |
-| Group | General (scope/type with conversion rules), Members (> 1500 via ranged retrieval), Member Of, Managed By, Object, Attribute Editor |
+| User | General, Address (c + co + countryCode), Account (flags, "end of day" expiration, UPN with suffixes, logon hours), Profile, Telephones, Organization, Member Of (with the primary group), Dial-in and UNIX Attributes (phase 6, when the schema has them), E-mail Addresses, Object, Attribute Editor |
+| Computer | General (role), Operating System, Member Of, Delegation (view only), Password Replication Policy (read-only domain controllers, phase 6), Location, Managed By, Dial-in (phase 6), Object, Attribute Editor |
+| Group | General (scope/type with conversion rules), Members (> 1500 via ranged retrieval), Member Of, Managed By, UNIX Attributes (GID, phase 6), E-mail Addresses, Object, Attribute Editor |
 | Contact | General, Address, Telephones, Organization, Member Of, E-mail Addresses, Object, Attribute Editor |
 | Organizational unit | General, Managed By, Object, Attribute Editor |
 
@@ -697,7 +803,9 @@ A value is copied with one click or a shortcut – without selecting text in the
 
 **Goal:** account creation from CSV and from templates assigned to OUs, assigning RFID cards to users, spreadsheet
 editor, object basket, wizards (inactive accounts, surname change) and full mail support. The first part – the **Create
-multiple accounts** wizard (F3) – has a first version; **assigning RFID cards** is built and comes in the next release.
+multiple accounts** wizard (F3) – has a first version; **assigning RFID cards** came in 0.17.0, and **finding the
+owner of a card** in 1.0.0. Copying an account, the guided operations, pasting a list and the basket, bulk e-mail
+addresses and group membership synchronization have first versions too.
 
 <details>
 <summary><b>Phase 3 details</b> – creating multiple accounts, RFID cards, per-OU templates, spreadsheet editor, wizards, mail</summary>
@@ -726,7 +834,7 @@ multiple accounts** wizard (F3) – has a first version; **assigning RFID cards*
   with UI tests (screenshots 40–43 – Windows CI only); a forest with multiple domains and the rules for Windows
   computer accounts – pilot. Description: [docs/en/CREATING-ACCOUNTS.md](docs/en/CREATING-ACCOUNTS.md), design:
   [docs/dev/phase3-bulk-create.md](docs/dev/phase3-bulk-create.md).
-- 🟡 **Assigning RFID cards** (next release; *Action* menu and list context menu → *Assign cards…*, for the selected
+- 🟡 **Assigning RFID cards** (0.17.0; *Action* menu and list context menu → *Assign cards…*, for the selected
   users). The batch editor with its own first step, *Scan the cards*: MIFARE Classic 1K cards are scanned one after
   another with a reader in keyboard mode (e.g. Elatec TWN4), and each scan puts the card's UID into the chosen
   attribute (`serialNumber` by default) in the format the badge system expects – found with the check scan and
@@ -737,8 +845,79 @@ multiple accounts** wizard (F3) – has a first version; **assigning RFID cards*
   only. Verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
   reader's keys; nothing has been tried with a real reader yet. Guide: [docs/en/CARDS.md](docs/en/CARDS.md), design:
   [docs/dev/phase3-card-assignment.md](docs/dev/phase3-card-assignment.md).
-- ⬜ The rest of the phase (scope below): "Copy user", spreadsheet editor, basket, wizards, full mail support,
-  membership synchronization.
+- 🟡 **Finding the owner of a card** (1.0.0; *Tools → Find card owner…*, Ctrl+Shift+K, palette
+  "card"). A scanned card or a typed printed number is looked up with one search of the persons (users,
+  `inetOrgPerson`, contacts) of the window's domain: in the card attribute of *Assign cards* and up to two *Also look
+  in* attributes – e.g. a custom `uLLegPracCSN` that another system writes, searched without Sternik AD writing it – in
+  every usual format (hex and decimal, both byte orders, separators, leading zeros). The answer shows the photo, name,
+  logon name, department, account state and how the card is stored; several owners, no owner with *Search every stored
+  value*, *Open properties*, *Show in the tree*, *Copy*, *Assign a new card…* (the new card replaces the lost one,
+  through the walk) and *Use this format for assigning cards*; a history of the last 20 lookups in memory only. Read
+  rights are enough; while the window is open, the guard of the card windows covers the program's other windows.
+  Text and digits attributes only (number and binary ones once the owner's attribute is known). Verified with tests on
+  a fake directory, in the Samba lab (its speed measured once with 20,000 people) and with UI tests on Windows; nothing
+  tried with a real reader yet. Guide:
+  [docs/en/CARDS.md, chapters 11–12](docs/en/CARDS.md#11-finding-the-owner-of-a-card), design:
+  [docs/dev/phase3-card-lookup.md](docs/dev/phase3-card-lookup.md).
+- 🟡 **Copying an account** (*Copy…* of ADUC; list context menu, *Action* menu and command palette, for one user or
+  `inetOrgPerson`): the new account takes the attributes the schema marks as copied, the account options, profile paths
+  and group memberships, its names follow the naming rules, the password is typed or generated; a change plan with
+  preview and *Undo*. Verified with tests on a fake directory; also with UI tests on Windows; it has not been tried on a Windows Server domain controller. Guide:
+  [docs/en/CREATING-ACCOUNTS.md, chapter 13](docs/en/CREATING-ACCOUNTS.md#13-copying-an-existing-account-copy), design:
+  [docs/dev/p3-copy-user.md](docs/dev/p3-copy-user.md).
+- 🟡 **Pasting a list and the basket of objects** (*Tools → Paste a list…* and *Tools → Basket…*, *Add to basket* on
+  lists and search results): logon names, UPNs, e-mail addresses, employee IDs, display names or DNs, pasted or loaded
+  from `.txt`, `.csv` or `.xlsx`, are looked up in the window's domain; a basket collects the objects found and objects
+  from different OUs and hands them on to the batch editor, value extraction, messages, correspondence or the clipboard.
+  Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
+  [docs/en/PASTE-LIST.md](docs/en/PASTE-LIST.md), design: [docs/dev/p3-paste-list.md](docs/dev/p3-paste-list.md).
+- 🟡 **Surname change, UPN suffix change and copying memberships** (*Change surname…* on one user, *Change UPN
+  suffix…* on a selection, an OU or a group, *Copy memberships…* on one user or computer; context menus, *Action* menu and
+  command palette): the new surname proposes the display name, the object name, the logon names and the address, keeping
+  the account's format or by the naming rules; the suffix change shows each account's old and new logon name and skips,
+  protects or flags those it should; *Copy memberships* only adds the accounts you choose to the source's groups. All go
+  through the change plan with a preview and *Undo*. Verified with tests on a fake directory; not yet on a Windows Server
+  domain controller. Guide: [docs/en/WIZARDS.md](docs/en/WIZARDS.md), design:
+  [docs/dev/p3-wizards.md](docs/dev/p3-wizards.md).
+- 🟡 **Group membership synchronization** (*Synchronise members…* on one group, or *Tools → Synchronise group
+  members…*): the direct members compared with a pasted list, a file or a query; members added and, only if chosen,
+  removed as single steps of a change plan with preview and *Undo*, a warning and a typed group name for privileged
+  groups. Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
+  [docs/en/GROUP-SYNC.md](docs/en/GROUP-SYNC.md), design: [docs/dev/p3-group-sync.md](docs/dev/p3-group-sync.md).
+- 🟡 **E-mail addresses of many recipients** (*E-mail addresses…* on a selection, an OU or a group, *E-mail addresses of
+  members…* on one group; context menus, *Action* menu and command palette): add an alias, set the primary address by a
+  pattern, remove a domain's aliases, align `mail`, hide from or show in the address lists, for many users, groups and
+  contacts at once, with a uniqueness check across the forest and a change plan with preview and *Undo*; AD attributes
+  only, no Exchange server. Verified with tests on a fake directory; not yet on a Windows Server domain with Exchange.
+  Guide: [docs/en/E-MAIL.md](docs/en/E-MAIL.md), design:
+  [docs/dev/p3-mail-addresses.md](docs/dev/p3-mail-addresses.md).
+- 🟡 **Exchange attributes of one recipient** (the *E-mail Addresses* page of users, contacts and groups, where the schema
+  has them): the alias, the target address (contacts and users; read-only for an account with a mailbox), hiding from the
+  address lists and `extensionAttribute1–15`, with a note when an email address policy covers the recipient. A new alias or
+  target address that another object has is refused on the page, in the batch editor, CSV import and spreadsheet editor,
+  searched through the global catalog in a forest of several domains. AD attributes only. Verified with tests on a fake
+  directory; not yet on a Windows Server domain with Exchange. Guide:
+  [docs/en/E-MAIL.md, chapter 7](docs/en/E-MAIL.md#7-the-e-mail-addresses-page-alias-target-address-and-custom-attributes), design:
+  [docs/dev/p3-exchange-attributes.md](docs/dev/p3-exchange-attributes.md).
+- 🟡 **Spreadsheet editor** (*Edit in sheet…* on selected users, computers, groups and contacts; context menu, *Action*
+  menu and command palette): objects as rows, text and Boolean attributes as columns, a block pasted from Excel, fill
+  down, undo in the grid, marked changes and conflicts, and writing only through the change plan with preview and *Undo*.
+  Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
+  [docs/en/SHEET.md](docs/en/SHEET.md), design: [docs/dev/p3-sheet-editor.md](docs/dev/p3-sheet-editor.md).
+- 🟡 **Inactive accounts and computers** (*Tools → Inactive accounts…*, the command palette, the context menu of a
+  domain, organizational unit or container in the tree, or *Inactive accounts wizard…* on the inactive, never-logged-on and
+  disabled lists of the account review): finds inactive user and computer accounts (on request checked
+  on all domain controllers), disables the checked ones, adds a dated note to the description and moves them to a
+  quarantine OU, through a change plan with preview, a typed object count and *Undo*; built-in accounts, domain
+  controllers and managed service accounts are never listed. *Tools → Delete quarantined accounts…* later deletes what
+  stayed in the quarantine for more than a chosen number of days (90 by default): nothing is checked beforehand,
+  privileged and protected accounts are never deleted, the accounts are read again before the delete, the count is typed,
+  child objects need an explicit choice, and there is no undo but the AD Recycle Bin (with a warning when it is off).
+  Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide: [docs/en/WIZARDS.md,
+  chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers), design:
+  [docs/dev/p3-inactive-wizard.md](docs/dev/p3-inactive-wizard.md) and
+  [docs/dev/p3-inactive-delete.md](docs/dev/p3-inactive-delete.md).
+- ⬜ The rest of the phase (scope below): the other wizards, full mail support.
 
 #### Phase scope
 
@@ -748,17 +927,25 @@ multiple accounts** wizard (F3) – has a first version; **assigning RFID cards*
   naming policy with transliteration of Polish characters and uniqueness counters (`jan.kowalski2`) – the F3 naming
   profiles, also as the default for a container (the window for a single new object does not use them).
 - 🟡 Assigning RFID cards to users: scanning cards with a reader in keyboard mode into an attribute (`serialNumber` by
-  default), with a duplicate check across the domain – built, comes in the next release (see *Implementation
-  status*).
-- "Copy user" (attributes copyable according to the schema + memberships).
-- Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview.
-- Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID).
-- Wizards: inactive accounts and computers (disable → describe → move → delete later), surname change (sn, displayName,
-  cn, UPN, mail, primary SMTP address), UPN suffix migration, copying memberships A → B.
+  default), with a duplicate check across the domain – in 0.17.0; finding the owner of a scanned card – in 1.0.0 (see
+  *Implementation status*).
+- 🟡 "Copy user" (attributes copyable according to the schema + memberships) – one account at a time (*Copy…*, see
+  *Implementation status*).
+- 🟡 Spreadsheet editor (like Excel) over list results: pasting from Excel, fill down, changes go to the preview – over the
+  selected objects (see *Implementation status*).
+- 🟡 Basket of objects from different OUs, "paste a list" (matching by sAMAccountName/UPN/mail/employeeID) – see
+  *Implementation status*.
+- 🟡 Surname change (sn, displayName, cn, UPN, mail, primary SMTP address), UPN suffix change of many accounts and
+  copying memberships A → B – see *Implementation status*.
+- 🟡 Wizards: inactive accounts and computers (disable → describe → move → delete later) – *Inactive accounts…* and
+  *Delete quarantined accounts…* (see *Implementation status*).
 - **Mail / Exchange (priority):** full `proxyAddresses` support (exactly one primary `SMTP:`, uniqueness across the whole
-  forest via the GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, hiding from the GAL; bulk operations on
-  addresses (e.g. adding an alias in a new domain for a whole department).
-- Group membership synchronization from a query or CSV (incremental, never by overwriting `member`).
+  forest via the GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, hiding from the GAL – 🟡 on the *E-mail
+  Addresses* page, with the uniqueness checks of new values; 🟡 bulk operations
+  on addresses (e.g. adding an alias in a new domain for a whole department) – *E-mail addresses…*, see
+  *Implementation status*.
+- 🟡 Group membership synchronization from a query or CSV (incremental, never by overwriting `member`) – see
+  *Implementation status*.
 
 </details>
 
@@ -784,23 +971,26 @@ values from entire OUs and multiple domains.
   attributes) after an extra confirmation. Verified with unit tests, UI tests and in the Samba lab (reanimating a subtree
   from tombstones).
   Still to do: verification on Windows Server with the Recycle Bin enabled and with permissions delegated on
-  `CN=Deleted Objects`, a warning in the delete dialog when the Recycle Bin is disabled, restoring in the Configuration
+  `CN=Deleted Objects`, restoring in the Configuration
   partition and in the DNS zone partitions (zones and `dnsNode` nodes – see [Track N](#track-n--dns-and-dhcp-)).
 - 🟡 **Views for departments:** ✅ pinning OUs, saved views (LDAP query + container + columns), ready-made built-in views
   and view export/import for the team; ⬜ workspaces (e.g. *Pracownicy*, *Komputery*, *Kontrahenci*) combining views
   with templates, separate for helpdesk and administrators.
 - 🟡 Query builder: ✅ filter builder (conditions ↔ LDAP, AND/OR groups) with saved filters, chips on object lists and
-  JSON export/import ([Track U4a](#u4--account-privileges--u4a-u4b-and-u4c-)); ⬜ saved queries as folders in the tree,
-  import of queries saved in ADUC (XML).
+  JSON export/import ([Track U4a](#u4--account-privileges--u4a-u4b-and-u4c-)); 🟡 saved queries as folders in the tree
+  with import and export of saved query XML files (the XML format is an assumption, not checked with `dsa.msc` yet;
+  [docs/en/SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md)).
 - 🟡 Live reports: 🟡 security – the account privileges ([U4a](#u4--account-privileges--u4a-u4b-and-u4c-): no Kerberos
   preauthentication, unconstrained delegation, adminCount, accounts with SPNs) and the account review
   ([U2](#u2--account-status-review-): PASSWD_NOTREQD, locked out, password and account deadlines, inactive); 🟡 operating
   systems – the *Computer review* ([Track K](#track-k--computers-and-group-policy-gpo--k1k7-), K1); ✅ empty groups – a
-  quick filter; ⬜ large groups and OU object counts. Every result can be passed to bulk editing.
-- ⬜ **Extracting values from an entire OU (with its subfolders).** The *Extract values…* window (context menu of an OU,
-  a container and the domain in the tree, of a saved view and of search results, the *Action* menu, the command palette)
+  quick filter; 🟡 large groups and OU object counts (the *Large groups* and *Object counts per OU* reports,
+  [docs/en/REPORTS.md](docs/en/REPORTS.md); not yet tried on a Windows Server domain controller). Results that are lists of
+  objects can be passed to bulk editing; the OU object counts go to a CSV file or to *Extract values*.
+- 🟡 **Extracting values from an entire OU (with its subfolders) – first version ready.** The *Extract values…* window (context menu of an OU,
+  a container and the domain in the tree, of a saved view and of a list, the *Action* menu, the command palette)
   collects one or more values from many objects at once and gives them in a format ready to paste or as a file –
-  without typing commands in the PowerShell window (today `Get-AdmUser -SearchBase … | … | Join-String` does the same)
+  without typing commands in the PowerShell window (what `Get-AdmUser -SearchBase … | … | Join-String` does)
   and without selecting rows in the list, as "Copy as…" needs ([Copying values](#copying-values-)).
   - **From where:** an OU on its own or together with all its subfolders (subtree), a saved view, the members of a group
     (nested ones too), the selection in a list.
@@ -815,8 +1005,8 @@ values from entire OUs and multiple domains.
     a table for Excel (tabs, with or without headers) and CSV (UTF-8, comma or semicolon for Excel with Polish
     settings, the DN or `sAMAccountName` column as the key – ready for the program's
     [CSV import](#csv-import-updating-existing-objects) and for other systems).
-  - **Where to:** the clipboard or a file the operator chooses, with formula protection as in the list export; the
-    result can also be opened as an object list, passed to bulk editing or used as the recipients of messages
+  - **Where to:** the clipboard or a file the operator chooses, with formula protection as in the list export; later
+    also opening the result as an object list, passing it to bulk editing or using it as the recipients of messages
     ([U1](#u1--e-mail-messages-to-users-smtp-)) and correspondence
     ([U5](#u5--correspondence-outlook-and-queries-to-mailbox-owners-)). The settings (scope, types, conditions,
     attributes, format) are saved as a named recipe, e.g. "Teaching staff addresses for Outlook" – only DNs, the filter
@@ -825,11 +1015,18 @@ values from entire OUs and multiple domains.
     nothing from the directory goes to disk except the file the operator asks for; secret values (LAPS, BitLocker keys,
     attributes the schema marks as confidential) are not available; the session log records only the number of objects,
     the attribute names and the format.
+  - **Still to do:** the window from the Find results, export and import of recipes, `.xlsx` files, the "later" points
+    above and verification on a Windows Server domain controller. Guide:
+    [docs/en/EXTRACT-VALUES.md](docs/en/EXTRACT-VALUES.md), design:
+    [docs/dev/p4-extract-values.md](docs/dev/p4-extract-values.md).
 - ✅ Direct vs full (nested) membership on the *Member Of* and *Members* tabs
-  (`LDAP_MATCHING_RULE_IN_CHAIN`); ⬜ effective membership report for multiple users.
+  (`LDAP_MATCHING_RULE_IN_CHAIN`); 🟡 effective membership report for multiple users (the *Membership of several users*
+  window: a matrix and a list with the path for up to 200 users, [docs/en/REPORTS.md](docs/en/REPORTS.md); not yet tried on
+  a Windows Server domain controller).
 - 🟡 Multiple domains and forests (✅ multiple domains in separate windows and ✅ comparing an object with an object in
   another connection – attributes, membership and group members – [Multiple connections at once](#connection-and-session);
-  ⬜ one tree with several domains, global catalog search, comparing two objects of the same connection or entire OUs),
+  🟡 comparing two objects of one domain and two OUs – [docs/en/COMPARE.md](docs/en/COMPARE.md), not yet tried on a Windows
+  Server domain controller; ⬜ one tree with several domains, global catalog search),
   command palette with prefixes.
 
 </details>
@@ -844,17 +1041,21 @@ DCs, change history, LAPS and BitLocker.
 
 - Alternative credentials without keeping the password in memory (`LogonUser` NEW_CREDENTIALS token + impersonation,
   WhoAmI verification), Kerberos-only with optional NTLM, Protected Users support, session lock after inactivity.
-- ACL-based fields: "Protect object from accidental deletion", "User cannot change password", "Manager can
-  update membership list"; Security tab (view only), Tier 0 badges.
+- 🟡 ACL-based fields: "Protect object from accidental deletion", "User cannot change password", "Manager can
+  update membership list" as check boxes of the properties and *Permission options…* for many objects, through the
+  change plan ([HELPDESK.md, chapter 5](docs/en/HELPDESK.md#5-permission-options)); ⬜ Tier 0 badges.
+- 🟡 Security tab (view only): the owner, inheritance and every access entry with names, rights in words, scope, source
+  and risk marks, filters, grouping and CSV export
+  ([HELPDESK.md, chapter 6](docs/en/HELPDESK.md#6-security-tab)); ⬜ editing permissions, effective access, auditing.
 - 🟡 Last logon and lockout status on **all** DCs (a LockoutStatus.exe replacement): built as the *Check on all DCs*
-  button on the *Account* tab and *Exact last logon (all DCs)* in the account review
-  ([U2](#u2--account-status-review-)), and – with the bad password count and the last bad password on every DC – in the
-  *Lockout source* analysis ([Track E](#track-e--event-logs-reader-and-analysis--e1-and-part-of-e2-), E2); ⬜ the bad
-  password count on the account review lists.
-- History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
+  button on the *Account* tab, *Exact last logon (all DCs)* in the account review
+  ([U2](#u2--account-status-review-)) and – with the bad password count and the last bad password on every DC – *Bad
+  password attempts (all DCs)* on the locked accounts of the review and the *Lockout source* analysis
+  ([Track E](#track-e--event-logs-reader-and-analysis--e1-e2-and-part-of-e3-), E2).
+- 🟡 History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
 - ✅ Live list refresh through LDAP change notifications (a separate connection to the same DC, only the changed objects
   are refreshed); ⬜ fallback USN polling when the DC refuses notifications.
-- Windows LAPS (read/decrypt for authorized users, "expire now"), BitLocker recovery keys, TPM,
+- 🟡 Windows LAPS (read, "expire now"; decrypting encrypted passwords is ⬜), BitLocker recovery keys (TPM is ⬜),
   fine-grained password policies (FGPP) and the user's resultant policy.
 
 </details>
@@ -867,11 +1068,16 @@ ADUC tabs.
 <details>
 <summary><b>Phase 6 details</b> – ACL editor, delegation, ADMX templates, rare ADUC tabs</summary>
 
-- ACL editor, "Delegate Control" wizard and **delegation review** (non-default ACEs per OU) with rollback.
+- 🟡 "Delegate Control" wizard (ADUC's common tasks on an OU or the domain) and **delegation review** (non-default ACEs
+  per OU, with removal) with rollback: built, tested against the fake directory, the Samba lab and with UI tests on Windows,
+  not yet on a Windows domain (guide: [DELEGATION.md](docs/en/DELEGATION.md), design note:
+  [p6-delegation.md](docs/dev/p6-delegation.md)); ⬜ ACL editor (arbitrary entries, effective access, auditing).
 - Pre-check of extended rights (AuthZ) before an operation.
 - ADMX templates (confirmation thresholds, export limits, inactivity lock, PAW requirement), an operator Event Log
   channel (change metadata, no values), support for correlation with DC auditing (5136/5137/5141 – moves to Track E).
-- Rare ADUC tabs: Dial-in, Environment/Sessions/Remote control (RDS), RODC password replication policy (the *Name
+- Rare ADUC tabs: 🟡 *Dial-in*, *UNIX Attributes* and the RODC *Password Replication Policy* are built, nothing seen on a
+  screen yet (guide: [ADUC-TABS.md](docs/en/ADUC-TABS.md), design note: [p6-aduc-tabs.md](docs/dev/p6-aduc-tabs.md));
+  ⬜ Environment/Sessions/Remote control (RDS) and COM+ (the *Name
   Mappings* and *Published Certificates* tabs moved to
   [Track P](#track-p--certification-authority-ad-cs-and-certificates--p1-)); operations masters (FSMO), gMSA/dMSA
   accounts.
@@ -885,25 +1091,25 @@ ADUC tabs.
 <details>
 <summary><b>Phase 7 details</b> – MSI installer, WDAC/AppLocker, "four-eyes", PAM</summary>
 
-- Signed MSI installer (AD Manager itself issues the code signing certificate from the company AD CS – see [Track P,
-  stage P2](#track-p--certification-authority-ad-cs-and-certificates--p1-)), WDAC/AppLocker rules, distribution via
+- Signed MSI installer (Sternik AD itself issues the code signing certificate from the company AD CS – see [Track P,
+  stage P2b](#track-p--certification-authority-ad-cs-and-certificates--p1-)), WDAC/AppLocker rules, distribution via
   Intune/ConfigMgr/GPO.
 - "Four-eyes" approval: operator A exports a signed change plan, operator B verifies it live and executes it.
 - Time-bound membership (PAM/TTL), authentication policies and silos (view only), smart card logon.
 
 </details>
 
-### AdMng Watchdog – AD change monitor 🟡
+### Sternik Watchdog – AD change monitor 🟡
 
 **Goal:** know within minutes what changed in the directory, who did it and from where – without reading DC logs and
 without alerts about routine work. A separate service – since version 0.3.0 on Linux only (Debian 12/13, systemd;
 [WATCHDOG.md](docs/en/WATCHDOG.md), deployment [WATCHDOG-LINUX.md](docs/en/WATCHDOG-LINUX.md),
 [ADR-0008](docs/en/adr/0008-watchdog-data-in-separate-folder.md), [ADR-0009](docs/en/adr/0009-watchdog-on-linux.md),
 specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
-[dev/watchdog-linux-design.md](docs/dev/watchdog-linux-design.md)); AD_MNG has a Watchdog tab.
+[dev/watchdog-linux-design.md](docs/dev/watchdog-linux-design.md)); Sternik AD has a Watchdog tab.
 
 <details>
-<summary><b>Track W details</b> – detection, attribution, notifications, service, plan before the stable release</summary>
+<summary><b>Track W details</b> – detection, attribution, notifications, service, pilot plan</summary>
 
 - 🟡 **Detection:** polling `uSNChanged` of one DC with a snapshot of the watched attributes (Extended DN, replication
   metadata, per-DC watermark, daily reconciliation), new/deleted/restored/moved objects, attribute changes
@@ -928,7 +1134,7 @@ specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
   Data Protection with the key in a systemd credential (TPM2), bound to their destination, package installation tests in
   CI. The Windows service (gMSA, DPAPI-NG, HTTP.sys) is available only as the 0.2.0 release and will be removed from
   the code.
-- 🟡 **Watchdog tab in AD_MNG**: events with filters and details, rules with preview, channels and test sends,
+- 🟡 **Watchdog tab in Sternik AD**: events with filters and details, rules with preview, channels and test sends,
   daily digest, service status (since 0.3.0 also the service account, the WEF collector, GPO content, the host), delivery
   log, "Sources and retention", certificate thumbprint confirmation on the first connection.
 - ✅ **Test environment:** engine and service tests on Linux, integration tests on the Samba lab (detection scenarios
@@ -936,18 +1142,17 @@ specifications [dev/watchdog-spec.md](docs/dev/watchdog-spec.md) and
   LDAP over GSSAPI, API with Negotiate and roles, OpenWEC, SYSVOL), lab scripts (`tools/testlab/watchdog`)
   also run in CI, package installation tests in Debian 12 and 13 containers.
 
-**To do before the stable release (0.16.1 is a preview release):** a pilot in a Windows Server 2025 lab
-with Debian 13 and an admin workstation, then in a test domain with 2025 and 2022 domain controllers – the shared
-checklist [PILOT.md](docs/en/PILOT.md) (AD Manager, Group Policy, event logs) and the service checklist
-[WATCHDOG-LINUX.md, section 7](docs/en/WATCHDOG-LINUX.md#7-pilot--checklist) (forwarding events from real
-DCs to OpenWEC and "who and from where" attribution, computer account password change with a deny entry for SELF, the
-first automatic change after 30 days, LDAP signing on Windows Server 2025 with GSSAPI, `tokenGroups` after granting
-rights, real GPO content, SACL change, vTPM backup and restore); checking Teams Workflows on a live tenant;
-approval of the data scope and the 3-year retention by the data protection officer (GDPR); after the 0.3.0 release –
-removal of the Windows service code.
+**Before the service leaves preview:** a pilot in a Windows Server 2025 lab with Debian 13
+and an admin workstation, then in a test domain with 2025 and 2022 domain controllers – the shared checklist
+[PILOT.md](docs/en/PILOT.md) (Sternik AD, Group Policy, event logs) and the service checklist [WATCHDOG-LINUX.md,
+section 7](docs/en/WATCHDOG-LINUX.md#7-pilot--checklist) (forwarding events from real DCs to OpenWEC and "who and from
+where" attribution, computer account password change with a deny entry for SELF, the first automatic change after 30
+days, LDAP signing on Windows Server 2025 with GSSAPI, `tokenGroups` after granting rights, real GPO content, SACL
+change, vTPM backup and restore); checking Teams Workflows on a live tenant; approval of the data scope and the 3-year
+retention by the data protection officer (GDPR); after the 0.3.0 release – removal of the Windows service code.
 
 **Watchdog Phase 2:** Microsoft Graph `sendMail`, a certificate for Exchange Online OAuth2 on Linux, event stream
-(SSE), correlation with AD_MNG change plans (less noise during bulk editing), change attribution via ADWS, multiple
+(SSE), correlation with Sternik AD change plans (less noise during bulk editing), change attribution via ADWS, multiple
 domains in one instance, time-bound membership values (PAM TTL), signed packages and an APT repository.
 
 </details>
@@ -960,7 +1165,7 @@ or from a review result – with the same preview, report and safeguards as in b
 the filter chips (Phase 1), the template engine (Phase 2) and the Watchdog SMTP transport
 ([WATCHDOG.md](docs/en/WATCHDOG.md#52-smtp)). U1 and U2 can be implemented independently; U3 needs the templates from U1
 and the Watchdog service; U4 (account privileges) is the second tab of the U2 review window; U5 brings the
-*Korespondencja WPiA* program (mail merge through classic Outlook) into AD Manager and adds queries to owners of shared
+*Korespondencja WPiA* program (mail merge through classic Outlook) into Sternik AD and adds queries to owners of shared
 mailboxes.
 
 <details>
@@ -968,14 +1173,14 @@ mailboxes.
 
 #### U1 – E-mail messages to users (SMTP) 🟡
 
-**Implementation status – U1a (the AD Manager side with direct sending through SMTP), U1b (sending through the Watchdog
+**Implementation status – U1a (the Sternik AD side with direct sending through SMTP), U1b (sending through the Watchdog
 service), U1c (formatted message pasted from Outlook with embedded images) and U1d (salutations with title and gender)
 done; awaiting the pilot.** The salutation fields also work in pasted HTML content (shared test: a message from Outlook
 with the fields `{$salutation}`, `{$honorific}` and `{$byGender:…}` split by Outlook and with a logo – "Szanowny Panie
 Profesorze" in the pasted formatting with the logo embedded, directly through SMTP and through Watchdog). Technical
 description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c and U1d:
 [docs/dev/u1c-u1d-rich-html-and-salutations.md](docs/dev/u1c-u1d-rich-html-and-salutations.md), on the service side:
-[WATCHDOG.md, section 5.8](docs/en/WATCHDOG.md#58-messages-to-users-from-ad-manager).
+[WATCHDOG.md, section 5.8](docs/en/WATCHDOG.md#58-messages-to-users-from-sternik-ad).
 
 - ✅ The *Send message…* window from the properties window (Account tab), from the list context menu and the Object
   menu, from the command palette (`object.sendMessage`) and from every account review list (U2) – with the template
@@ -1027,10 +1232,10 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   STARTTLS if available / no encryption (the last two only after confirming a warning), TLS 1.2+, certificate trusted by
   the system or pinned by SHA-256 (no "accept everything"), authentication: none, the current Windows account (SASL
   GSSAPI, otherwise NTLM), user name and password (the password only in memory until the end of the session, never over
-  an unencrypted connection). The *E-mail messages* tab in the settings: sender (default `noreply@<domena AD>`), reply-to
-  address, CC (helpdesk), test address, language, limits, threshold, allowed domains, sending method, SMTP server,
-  *Test connection*, *Send a test message to me*, *Pin the certificate from the test*.
-- ✅ Sending through AdMng Watchdog (U1b): automatic mode picks Watchdog when it is configured and the service has
+  an unencrypted connection). The *E-mail messages* category of the settings: sender (default `noreply@<domena AD>`),
+  reply-to address, CC (helpdesk), test address, language, limits, threshold, allowed domains, sending method, SMTP
+  server, *Test connection*, *Send a test message to me*, *Pin the certificate from the test*.
+- ✅ Sending through Sternik Watchdog (U1b): automatic mode picks Watchdog when it is configured and the service has
   messages to users switched on (a switch in the Watchdog tab → Channels and SMTP, off by default), otherwise SMTP.
   Watchdog administrators and viewers can send (`DeniedSids` wins). Each message is one
   `POST /api/v1/user-messages` – idempotent by message ID, so a retry after a timeout never sends it twice. The service
@@ -1038,7 +1243,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   only from the SMTP channel configuration or the list of allowed senders – the envelope sender is always `smtp.from`),
   enforces the hourly and daily limit (all callers), sends through the existing SMTP channel (also Exchange Online
   OAuth2) via a queue with retries and a delivery log (without subject and addresses), and deletes the content right
-  after sending. AD Manager gets the result of the first attempt (accepted / rejected with an SMTP code / channel error
+  after sending. Sternik AD gets the result of the first attempt (accepted / rejected with an SMTP code / channel error
   that stops the run) or "queued in the service" (counted as accepted – the service will finish sending).
   Audit in the service: who, when, recipient count and a SHA-256 hash of the addresses – no content.
 - ✅ Formatted message pasted from Outlook with images embedded in the body (U1c,
@@ -1050,7 +1255,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   `ul`/`ol`, Safe Links unwrapped, fields split by Outlook (`{<span>sAMAccountName</span>}`) repaired;
   the same sanitizer
   (AngleSharp, allow lists of tags, attributes and CSS properties, no hidden content or overlays) checks the HTML
-  in AD Manager and in the Watchdog service. Links to domains outside the allow list are shown in *Paste results* with
+  in Sternik AD and in the Watchdog service. Links to domains outside the allow list are shown in *Paste results* with
   the actions *Allow domain …* and *Remove link*. Images (Outlook's `clip_image001.png` – only from the temp folder,
   never from a network share; `data:` from browsers; *Paste image* from the clipboard) are read once, checked (PNG,
   JPEG, GIF by content, up to 1 MB and 4096 px, up to 10 per message and 2 MB in total), stripped of metadata (EXIF with
@@ -1062,18 +1267,18 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   without the WebView2 runtime or when switched off in the settings (`UserMessages.RenderedPreview`) – the HTML source.
   Watchdog accepts images (the `inlineImages` capability in `GET /api/v1/user-messages/status`, the switch
   `userMessages.allowInlineImages`, the storage limit `userMessages.maxStoredImageMb`, route up to 6 MiB; images only
-  in the body of queued messages, deleted after sending); with an older service AD Manager stops sending and offers
+  in the body of queued messages, deleted after sending); with an older service, Sternik AD stops sending and offers
   *Send directly through SMTP* or *Send without images* – it never silently drops images. Unit tests (CF_HTML, CSS,
   sanitizer with malicious samples, import of samples from Outlook, Word and browsers, images, plan), MIME of both
   senders, Mailpit (two images as *inline* parts with the same bytes), service contract and API, migration 0007, lab
   test through the service, window view model, UI tests and the screenshot `24-user-messages-rich-html.png` (Windows).
 - ✅ Sending through Outlook (third sending method, from stage U5): *Settings → E-mail messages → How messages are sent →
-  Through Outlook* sends messages with classic Outlook on the operator's computer – from the account chosen in the
-  *Outlook* section (*Get the accounts from Outlook*; empty – the profile's default account), optionally *on behalf of*
+  Through Outlook* sends messages with classic Outlook on the operator's computer – from the account chosen in *Outlook
+  account* under it (*Get the accounts from Outlook*; empty – the profile's default account), optionally *on behalf of*
   the sender address from the settings. Templates, footer, no attachments, the allowed-domain list, preview, report and
   "Retry failed" unchanged; the sending window shows *Sending through Outlook: …*, and the report shows `outlook.*` codes
   with a hint. Automatic mode still picks Watchdog or SMTP, never Outlook. Requirements (classic Outlook, the same
-  privilege level as AD Manager, Outlook's programmatic access security):
+  privilege level as Sternik AD, Outlook's programmatic access security):
   [CORRESPONDENCE.md, section 10](docs/en/CORRESPONDENCE.md#10-messages-to-users-u1-through-outlook).
 - ⬜ XOAUTH2 (Exchange Online) in direct sending – does not fit the existing MSAL code (the Watchdog service's
   confidential client); Exchange Online with OAuth2 – through Watchdog (U1b, ✅) or through Outlook (U5, ✅).
@@ -1083,7 +1288,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   465, rejections, 535 5.7.139) and against Mailpit (Polish subject and body, rejection, 4xx retry, rate limit), UI test,
   smoke test and the screenshot `18-user-messages.png`; U1b: JSON contract, in-process service endpoint (roles
   administrator / viewer / none / deny, validation, idempotency, limits, switch, SMTP sink, rejection,
-  "queued"), audit store, HTTPS client, AD Manager transport against a fake client, lab test with Mailpit.
+  "queued"), audit store, HTTPS client, Sternik AD transport against a fake client, lab test with Mailpit.
 - 🟡 To verify on Windows and Exchange: authentication with the current Windows account (GSSAPI/NTLM) against Exchange
   on-premises, sending to ≥ 500 recipients from a selection, the "no directory data on disk" test after sending; U1c:
   pasting from the real clipboard of Outlook, Word and browsers, the WebView2 preview and its fallback source view, the
@@ -1096,7 +1301,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   - Images from the internet (`http(s)`) are never downloaded – they are removed with a warning; the image has to be
     pasted with the content or via *Paste image*. A U1b template with such an image shows an error until the image is
     removed (U1c rule).
-  - An older Watchdog service (U1b) does not accept images (AD Manager offers SMTP or sending without images) and still
+  - An older Watchdog service (U1b) does not accept images (Sternik AD offers SMTP or sending without images) and still
     applies the old, stricter HTML check to the whole body, so it may reject a message that the new service accepts.
   - On Windows, converting a clipboard bitmap to PNG (when the clipboard has no PNG format) still runs on the UI
     thread – with a very large image the window stops responding for a moment; inlining styles from the stylesheet on
@@ -1149,12 +1354,12 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
      the Watchdog channel tests), "retry failed", CSV export on demand, a session log entry (template and number of
      recipients – no content).
 - **Transport:** SMTP with required STARTTLS, TLS 1.2+ and certificate validation. Recommended: **sending through the
-  AdMng Watchdog service** – the same SMTP configuration (relay, Basic, Exchange Online OAuth2 – Basic SMTP AUTH in
+  Sternik Watchdog service** – the same SMTP configuration (relay, Basic, Exchange Online OAuth2 – Basic SMTP AUTH in
   Exchange Online is being switched off), secrets encrypted on the service side, a queue with retries, a delivery log
-  and a new "Sender" role assigned by AD group. Variant without the service: sending directly from AD_MNG through a relay
-  without authentication or with authentication as the current Windows account; the SMTP password, if needed, only in
-  memory for the session (the "we never store passwords" rule). Third option (since U5): sending through the operator's
-  classic Outlook – from their account and profile, without SMTP configuration in AD Manager.
+  and a new "Sender" role assigned by AD group. Variant without the service: sending directly from Sternik AD through a
+  relay without authentication or with authentication as the current Windows account; the SMTP password, if needed, only
+  in memory for the session (the "we never store passwords" rule). Third option (since U5): sending through the
+  operator's classic Outlook – from their account and profile, without SMTP configuration in Sternik AD.
 - **Security and GDPR:** a password cannot be put into a template (there is no such field – sending a new password
   by e-mail is blocked); links only to domains on the allow list, a fixed footer "we never ask for your
   password", no attachments; values from AD are HTML-encoded, and newline characters are removed from the subject and
@@ -1177,16 +1382,24 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   shows a list with the columns relevant to the check (sorting by clicking a column header, relative dates
   "in 5 days" / "3 days ago").
 - ✅ From every list: properties (Enter, double-click), bulk editing (selection or the whole list), CSV export on demand
-  (list columns and DN, separator from the regional settings). Check actions always go through the change engine:
-  unlock, require password change, disable (with a confirmation threshold as in the main window), and through the bulk
-  editor with preview: extend validity (expiry date in 90 days, can be changed), clear a password hygiene flag, remove
-  from groups (all groups of the selected accounts), hide from the GAL (`msExchHideFromAddressLists`, only with the
-  Exchange schema). After changes (also from the bulk editor and other windows) the changed accounts are read again and
-  re-evaluated – lists and counters update without a new review.
+  (list columns and DN, the separator and encoding from the program's settings – by default the separator of the
+  regional settings). Check actions always go through the change engine: unlock, require password change, disable (with
+  a confirmation threshold as in the main window), and through the bulk editor with preview: extend validity (expiry
+  date in 90 days, can be changed), clear a password hygiene flag, remove from groups (all groups of the selected
+  accounts), hide from the GAL (`msExchHideFromAddressLists`, only with the Exchange schema). After changes (also from
+  the bulk editor and other windows) the changed accounts are read again and re-evaluated – lists and counters update
+  without a new review.
 - ✅ *Exact last logon (all DCs)* on the "Inactive" and "Never logged on" lists: `lastLogon` from
   all domain controllers (list from the configuration partition), each through its own short-lived session pinned to
   that DC; accounts that are active after all disappear from the lists, a DC that could not be read is named in the
   message with the reason (e.g. a timeout or access denied).
+- ✅ *Bad password attempts (all DCs)* on the "Locked out now" list: `badPwdCount` and `badPasswordTime` of the chosen
+  accounts from every domain controller. The counts are listed for each DC that has one and never added up, the newest
+  bad password of all DCs is shown with its DC, a DC that could not be read is named, and when the list of DCs cannot be
+  read, only the window's DC is asked and the list says so.
+- ✅ The "Inactive", "Never logged on" and "Disabled" lists hand the selection (or the whole list) to the inactive accounts
+  wizard (*Inactive accounts wizard…*), which reads the accounts again and judges them by its own rules
+  ([docs/en/WIZARDS.md, chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers)).
 - ✅ Check sets saved under a name (e.g. "Morning helpdesk review"): checks, N days and scope (DN in the portable
   form `{domain}`) – no directory data.
 - ✅ The *Account* tab of the properties window – the *Account state* section: lockout (since when), password expiry with
@@ -1200,8 +1413,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   server, constructed attributes in a subtree search, lockout after 5 bad passwords, expiries, flags,
   disabled manager, nested membership, DC list).
 - ✅ *Send message…* from the review lists (template matching the check, with the review's N days) and from the Account
-  tab – the sending window from U1. ⬜ Inactive account wizard (Phase 3) – until then, disabling from the list or
-  in the bulk editor. ⬜ Bad password count and last failed attempt on every DC (Phase 5).
+  tab – the sending window from U1.
 - 🟡 To verify on Windows Server: consistency with `Get-ADUser` (`LockedOut`, `PasswordExpired`,
   `msDS-UserPasswordExpiryTimeComputed`, `AccountExpirationDate`, `LastLogonDate`) also for accounts covered by FGPP,
   review time for 10,000 accounts, the "no directory data on disk" test after a review.
@@ -1213,7 +1425,7 @@ tiles with counters, and clicking a tile opens a list of accounts with the colum
 
 | Check | Data source | What next |
 |---|---|---|
-| Locked out now | `lockoutTime` + bit 0x10 in `msDS-User-Account-Control-Computed`; on demand the state on all DCs (bad password count, last attempt, DC – Phase 5) | unlock, "account locked out / unlocked" message |
+| Locked out now | `lockoutTime` + bit 0x10 in `msDS-User-Account-Control-Computed`; on demand the bad password count and the last bad password on every DC (`badPwdCount`, `badPasswordTime`) | unlock, "account locked out / unlocked" message |
 | Password expired / expires in ≤ N days | `msDS-UserPasswordExpiryTimeComputed` | "password expires on …" message, force password change |
 | Account expired / expires in ≤ N days | `accountExpires` ("end of day", as on the Account tab) | extend (expiry date), message to the user or the manager |
 | Disabled | UAC 0x2 | inactive account wizard (Phase 3) |
@@ -1225,7 +1437,8 @@ tiles with counters, and clicking a tile opens a list of accounts with the colum
 | Privileged accounts with a problem | `adminCount = 1` or (nested) membership in protected groups + any of the above | report for the security team |
 
 - From every list: open properties, hand over to bulk editing, **hand over to message sending with a matching
-  template**, CSV export on demand. Check sets can be saved under a name (e.g. "Morning helpdesk review").
+  template**, CSV export on demand; from the inactive, never-logged-on and disabled lists also to the inactive accounts
+  wizard. Check sets can be saved under a name (e.g. "Morning helpdesk review").
 - **Single account:** on the Account tab of the properties window, a state summary – lockout (also on other DCs),
   password expiry date and the number of days until it, account expiry, last logon – with a *Send message…* button.
 - Constructed attributes cannot be used in a filter, so the review pre-filters on the server where possible (like
@@ -1354,7 +1567,7 @@ with each part below and in [known limitations](#known-limitations)).
   memory only, with a size limit: `GptTmpl.inf` – *Restricted Groups* (both forms: *Members* and *Member Of*)
   and *User Rights Assignment* – and *Group Policy Preferences* `Groups.xml` (adding and removing members,
   "remove all", replace/delete; items with item-level targeting marked as conditional). The parsers are
-  shared with AdMng Watchdog (`AdMng.Core.GroupPolicy`).
+  shared with Sternik Watchdog (`AdMng.Core.GroupPolicy`).
 - ✅ Local groups by SID: Administrators (high on servers, elevated on workstations), Backup Operators (high), Power
   Users, Remote Desktop Users, Remote Management Users (elevated) and minor ones; sensitive rights: `SeDebugPrivilege`,
   `SeBackupPrivilege`, `SeRestorePrivilege`, `SeTakeOwnershipPrivilege`, `SeLoadDriverPrivilege`,
@@ -1398,7 +1611,7 @@ Samba lab (each only in its own OU). Details:
 
 **Goal:** the *Korespondencja WPiA* program (`MailerWPiA.exe`, mass sending of the same message through classic
 Outlook – a separate message to each recipient, with a copy in *Sent Items*, with the operator's account and signature)
-with all its features in AD Manager, plus **recipients straight from AD** and **queries to mailbox owners**: a shared
+with all its features in Sternik AD, plus **recipients straight from AD** and **queries to mailbox owners**: a shared
 mailbox account bearing the first and last name of the person it was assigned to leads to that person's own account,
 and the person receives a message asking whether the mailbox is still needed.
 
@@ -1453,7 +1666,7 @@ and the person receives a message asking whether the mailbox is still needed.
 - 🟡 To verify in the pilot: the checklist in
   [CORRESPONDENCE.md, ch. 14](docs/en/CORRESPONDENCE.md#14-pilot-checklist) – among others Microsoft 365 Apps 32-
   and 64-bit, Exchange Online and on-premises, *On behalf of*, images in Outlook, in the browser and in Gmail, voting
-  buttons and reading votes, Outlook's programmatic access security, AD Manager run as administrator, 300 messages with
+  buttons and reading votes, Outlook's programmatic access security, Sternik AD run as administrator, 300 messages with
   a 3 s interval, real `msExchRecipientTypeDetails` values in a hybrid environment.
 
 **Completion criteria**
@@ -1485,7 +1698,7 @@ and the person receives a message asking whether the mailbox is still needed.
 
 **Goal:** checking and managing accounts in the Microsoft 365 cloud as well – from Entra ID to Exchange Online, Teams and
 SharePoint – from the same tool, after signing in with an administrator account or an account with the **Global Reader**
-role. After sign-in, AD Manager **checks the roles of the signed-in account by itself** and adapts the available
+role. After sign-in, Sternik AD **checks the roles of the signed-in account by itself** and adapts the available
 features to them: whatever the role does not allow is grayed out, with information on which role is needed. In a hybrid
 environment it links an AD object with its counterpart in Entra ID. Parallel track; uses the change pipeline (Phase 2),
 multiple connections at once (a separate window per connection) and object comparison.
@@ -1497,7 +1710,7 @@ reports, stages</summary>
 #### Sign-in and role detection
 
 - Interactive sign-in through Microsoft (MSAL: system browser or the Windows account manager) with MFA and Conditional
-  Access – AD Manager never sees the password. Tokens in memory only, separately for each connection window (like
+  Access – Sternik AD never sees the password. Tokens in memory only, separately for each connection window (like
   connections to several domains); the "we never store passwords" rule covers tokens.
 - Right after sign-in, the roles of the signed-in account are read: Entra ID directory roles (active and **eligible in
   PIM**, including those assigned through groups and scoped to administrative units), Exchange Online RBAC roles, Teams
@@ -1559,10 +1772,10 @@ reports, stages</summary>
 
 - **Microsoft Graph** wherever it is sufficient (Entra ID, groups, licenses, authentication methods, logs, Teams,
   SharePoint); **PowerShell modules** where Graph does not reach: `ExchangeOnlineManagement`, `MicrosoftTeams`,
-  `PnP.PowerShell` – in an embedded PowerShell 7 inside the AD Manager process, with the token from the same sign-in
+  `PnP.PowerShell` – in an embedded PowerShell 7 inside the Sternik AD process, with the token from the same sign-in
   (no second sign-in). Every operation has an equivalent PowerShell command in the history, as for AD today. The
-  PowerShell window ([Track R](#track-r--powershell-window--r1-)) uses the same embedded PowerShell 7.
-- **Delegated permissions** only: AD Manager always acts on behalf of the signed-in person and never with application
+  PowerShell window ([Track R](#track-r--powershell-window--r1-part-of-r2-)) uses the same embedded PowerShell 7.
+- **Delegated permissions** only: Sternik AD always acts on behalf of the signed-in person and never with application
   permissions of its own – it cannot grant more than that person's roles allow.
 - Read-only by default; changes go through the same pipeline as in AD (plan → validation → preview → execution →
   report) with PowerShell commands to copy.
@@ -1584,12 +1797,12 @@ reports, stages</summary>
 - **C3** – Teams plus SharePoint and OneDrive.
 - **C4** – changes through the pipeline matched to roles: password reset and session revocation, licenses, membership,
   mailbox permissions; role activation in PIM.
-- **C5** – reports and (optionally) AdMng Watchdog alerts from Entra ID logs: new roles, consents for applications,
+- **C5** – reports and (optionally) Sternik Watchdog alerts from Entra ID logs: new roles, consents for applications,
   administrator sign-ins from new locations.
 
 #### To be agreed with the team
 
-- App registration: in the organization's own tenant (recommended) or a multi-tenant AD Manager application, and who
+- App registration: in the organization's own tenant (recommended) or a multi-tenant Sternik AD application, and who
   grants admin consent.
 - Entra ID P1/P2 licenses – some features (PIM, risky users, sign-in logs) require them.
 - Whether the Watchdog should monitor the cloud as well (C5); national clouds and GCC – out of scope at the start.
@@ -1608,7 +1821,7 @@ reports, stages</summary>
 
 **Goal:** several administrators work together from different computers – they see the same **pinned objects** and
 **object notes** ("waiting for the manager's approval – do not unlock"), without e-mails and sticky notes. The exchange
-goes **through the AdMng Watchdog service**, which already runs on the network (Kerberos, roles, database, access only
+goes **through the Sternik Watchdog service**, which already runs on the network (Kerberos, roles, database, access only
 from the administrators' subnet) – no workstation-to-workstation connections and no ports opened on workstations; it
 also works over VPN. Parallel track; uses the Watchdog tab (connection to the service), multiple connections at once
 and the details pane.
@@ -1638,12 +1851,12 @@ and the details pane.
 
 #### How it works technically
 
-- A new AdMng Watchdog service API (HTTPS + Kerberos, roles from AD groups): Watchdog administrators and observers read
-  and add, authors edit their own entries, administrators moderate; `DeniedSids` wins, as everywhere.
+- A new Sternik Watchdog service API (HTTPS + Kerberos, roles from AD groups): Watchdog administrators and observers
+  read and add, authors edit their own entries, administrators moderate; `DeniedSids` wins, as everywhere.
 - Objects are identified by `objectGUID` (with the DN for display), so moving or renaming an object does not lose the
   note or pin; deleted object – the note is marked as "object deleted".
 - Collaboration data (pins, notes, authors, dates) in the service database – requires an amendment to ADR-0008/0009
-  (team data, not a copy of the directory; retention and permissions as for events). AD Manager still **stores nothing
+  (team data, not a copy of the directory; retention and permissions as for events). Sternik AD still **stores nothing
   locally** (rule 1): without a connection to the service, the "Shared" panel and notes are unavailable, with an
   explanation.
 - Every change to pins and notes goes to the service log (who, what, when) – no content in the diagnostic log.
@@ -1665,7 +1878,7 @@ and the details pane.
 - A note added on one workstation appears on another within a few seconds, and in a second window of another domain
   only when it concerns that domain.
 - Moving and renaming an object do not lose the note or pin.
-- Without a connection to the service, AD Manager works as it does today, and the "Shared" panel explains what is
+- Without a connection to the service, Sternik AD works as it does today, and the "Shared" panel explains what is
   missing; no collaboration data on the workstation's disk.
 
 </details>
@@ -1678,8 +1891,8 @@ settings from the **latest ADMX templates**, security settings and the "what wil
 in AD and in SYSVOL – goes through the change plan preview, with rollback. Parallel track: K1 (computers), K2 (GPOs in
 the tree), K3 (ADMX editor with the central store), K4 (security settings), K5 ("what will the computer get" report),
 K6 (readable settings, editing convenience, Group Policy diagnostics) and K7 (searching for settings, copying settings
-and cleaning up GPOs) have a first version. AD Manager's own ADMX templates (confirmation thresholds, export limits)
-stay in Phase 6. AdMng Watchdog sees GPO changes right away (GPO content "before → after").
+and cleaning up GPOs) have a first version. Sternik AD's own ADMX templates (confirmation thresholds, export limits)
+stay in Phase 6. Sternik Watchdog sees GPO changes right away (GPO content "before → after").
 
 <details>
 <summary><b>Track K details</b> – computers, GPOs, ADMX editor, security, report, cleanup, stages</summary>
@@ -1830,7 +2043,7 @@ stay in Phase 6. AdMng Watchdog sees GPO changes right away (GPO content "before
 Proposals for the next stages – order and scope to be agreed with the team.
 
 - ⬜ **K8 – history and safe rollout.**
-  - **GPO version history** from the content snapshots AdMng Watchdog already stores: a timeline of changes and
+  - **GPO version history** from the content snapshots Sternik Watchdog already stores: a timeline of changes and
     comparison with any earlier version. *Restore this setting* works through the change plan.
   - **Staged rollout**: a GPO first for a pilot group (security filtering) or a test OU, then for everyone. A wizard
     guides through the steps.
@@ -1852,11 +2065,11 @@ Proposals for the next stages – order and scope to be agreed with the team.
   - **Comparing GPOs with a security baseline** from a backup the operator points to (e.g., Microsoft Security
     Baseline or CIS). The compliance report shows every setting, and *Apply differences* works through the change plan.
   - **Starter GPOs and migration tables** when copying GPOs between domains (from the window of another connection).
-  - **Group Policy diagnostics run daily by AdMng Watchdog**, with a notification about new critical and high
+  - **Group Policy diagnostics run daily by Sternik Watchdog**, with a notification about new critical and high
     findings.
 
 **Completion criteria**
-- A GPO created and changed in AD Manager works on a test computer (`gpresult /h`) the same as one changed in
+- A GPO created and changed in Sternik AD works on a test computer (`gpresult /h`) the same as one changed in
   Microsoft's GPO editor; `Registry.pol` and GPO versions consistent with GPMC.
 - The central store update shows the differences before saving and keeps a copy of the previous version.
 - Remote actions work on Windows 11 and Server 2025 with the window's account (also one other than the Windows
@@ -1864,18 +2077,19 @@ Proposals for the next stages – order and scope to be agreed with the team.
 
 </details>
 
-### Track E – Event logs: reader and analysis 🟡 (E1 and part of E2: 🟡)
+### Track E – Event logs: reader and analysis 🟡 (E1, E2 and part of E3: 🟡)
 
 **Goal:** read the event logs of domain controllers, servers and workstations as well as `.evtx` files **directly from
-AD Manager** and get ready answers instead of thousands of rows: *who is locking out this account and from where*,
+Sternik AD** and get ready answers instead of thousands of rows: *who is locking out this account and from where*,
 *who will stop working once NTLMv1, RC4 or unsigned LDAP is disabled*, *why a GPO did not apply on this computer*,
 *what is going on with replication and SYSVOL*. The results are linked to the directory: SIDs as AD objects with a jump
 to their properties, privileged account markers (U4), actions on the source computer (K1), fixes to audit settings
 through the GPO editors (K4, K3).
-This is a **separate feature, independent of AdMng Watchdog**: Watchdog is a service that continuously collects selected
-security events of the domain controllers, keeps the history and sends alerts. Track E is ad hoc investigation in the
-application: any channel, any computer, history reaching as far back as the log itself, without installing anything and
-without writing anything to disk (rule 1). When Watchdog is connected, the reader offers its longer history.
+This is a **separate feature, independent of Sternik Watchdog**: Watchdog is a service that continuously collects
+selected security events of the domain controllers, keeps the history and sends alerts. Track E is ad hoc investigation
+in the application: any channel, any computer, history reaching as far back as the log itself, without installing
+anything and without writing anything to disk (rule 1). When Watchdog is connected, the reader offers its longer
+history.
 
 <details>
 <summary><b>Track E details</b> – reader, analyses, technology, stages</summary>
@@ -1937,7 +2151,8 @@ application has a fix.
    for a set time through K1, with a reminder to restore it.
 6. **Where and when a user logged on, who logged on to a computer:** 4624 logons with the logon type explained,
    logoffs, logons with explicit credentials and administrative logons, Remote Desktop sessions (4778, 4779 and the
-   Remote Desktop Services channels), Kerberos traces on the DCs that lead to the workstation.
+   Remote Desktop Services channels), Kerberos traces on the DCs that lead to the workstation. The history of one account
+   and the logons on one computer are built (stage E2); searching many computers at once is not.
 7. **Account and group changes in DC logs:** creating, enabling, disabling and deleting accounts, password resets,
    membership changes of global, domain local and universal groups, renames, directory changes 5136–5141 and suspected
    DCSync (4662 with replication rights from outside the DCs) – with privileged accounts and groups marked (U4, Tier 0).
@@ -1981,12 +2196,19 @@ application has a fix.
 - 🟡 **E1** – reader: sources (DCs, computers, `.evtx` files), channels, query builder and XPath, shared timeline,
   details with explained fields and AD objects, coverage and access diagnosis, saved queries, export; moving the
   parsers to `AdMng.Core`. First version ready (reading over RPC; WinRM – later).
-- 🟡 **E2** – accounts: lockout source with a jump to the computer (K1), failed logons and password spraying – first
-  version ready; ⬜ logon history, account and group changes in DC logs. Description:
-  [EVENT-LOGS.md](docs/en/EVENT-LOGS.md). Verified on fake logs and in UI tests on Windows; reading from
-  real DCs and a comparison with LockoutStatus and EventCombMT – pilot.
-- **E3** – hardening readiness: Kerberos and RC4, NTLM and NTLMv1, LDAP signing and channel binding – *who will stop
-  working* – with a check of the audit requirements and fixes through K4 and K3.
+- 🟡 **E2** – accounts: lockout source with a jump to the computer (K1), failed logons and password spraying, and the
+  logon history and account and group changes from the DC logs – first versions ready. Description:
+  [EVENT-LOGS.md](docs/en/EVENT-LOGS.md) (the history: [chapter 6](docs/en/EVENT-LOGS.md#6-account-and-group-history),
+  design: [e2-dc-history.md](docs/dev/e2-dc-history.md)). Verified on fake logs and in UI tests on Windows. Reading from real DCs and a comparison with
+  LockoutStatus and EventCombMT – pilot. Also *Logons on this computer…*: who logged on to a computer, from its own
+  *Security* and Remote Desktop logs – a first version ([chapter 7](docs/en/EVENT-LOGS.md#7-logons-on-a-computer), design:
+  [e2-computer-logons.md](docs/dev/e2-computer-logons.md)); verified on fake logs only, no Windows computer was read.
+- 🟡 **E3** – hardening readiness: Kerberos and RC4, NTLM and NTLMv1, LDAP signing and channel binding – *who will stop
+  working* – with a check of the audit requirements and fixes through K4 and K3. A first stage is built: the logs of
+  every DC (4768/4769, 4624/4776, 2886–2889) and the accounts in AD, proposed fixes as text only, CSV export
+  ([EVENT-LOGS.md, chapter 8](docs/en/EVENT-LOGS.md#8-hardening-readiness), design:
+  [e3-hardening-readiness.md](docs/dev/e3-hardening-readiness.md)); verified on fake logs, not yet on a domain. Channel
+  binding, NTLM/Operational, KDC events, member server logs and applying fixes are not there yet.
 - **E4** – DC health, Group Policy *model vs. reality*, audit integrity and persistence traces.
 - **Later (to be decided):** Sigma rules (the DRL 1.1 license allows including selected rules as long as the author is
   kept in every result), a custom parser for damaged `.evtx` files.
@@ -2025,17 +2247,22 @@ and proposes every fix in AD as a **change plan with preview and rollback**. It 
 accounts and DCs (*Published Certificates*, *Name Mappings* with an assessment against strong mapping (KB5014754), KDC
 and LDAPS certificates). It **issues certificates** from the CA's templates – instead of `certreq` and the *Certificate
 Enrollment* wizard (*Request New Certificate…*) in the *Certificates* snap-in – for users, computers, servers and DCs,
-from requests made on any system and on behalf of other people, also for AD Manager (code signing) and the Watchdog
+from requests made on any system and on behalf of other people, also for Sternik AD (code signing) and the Watchdog
 service (an HTTPS certificate from the host's request). It also works with the CA itself: issued, pending and revoked
-certificates, approval and revocation over DCOM with the window's account. A parallel track; it takes over the *Name
-Mappings* and *Published Certificates* tabs from phase 6 and lifts the part of the U4b limitation about the PKI
-containers in the configuration partition (sites are still skipped). It uses the U4 permission engine, permission writes
-through the `ModifySecurity` action (K1/K2), remote actions (K1) and the log reader (E). Stage P1 – the read-only
-overview from LDAP – has its first version; P2–P5 are planned.
+certificates, approval and revocation over DCOM with the window's account. A separate, large **Certificates** window
+gathers all of this in one place and issues **signing certificates for many people at once** – on behalf of each of
+them, with the key in memory only, in `.pfx` files protected by each person's password – instead of the scripts the IT
+team uses for this today (`.sig` files follow in a later release). A parallel track; it takes over the *Name Mappings*
+and *Published Certificates* tabs from phase 6 and lifts the part of the U4b limitation about the PKI containers in the
+configuration partition (sites are still skipped). It uses the U4 permission engine, permission writes through the
+`ModifySecurity` action (K1/K2), remote actions (K1) and the log reader (E). Stage P1 – the read-only overview from LDAP
+– has its first version; so has stage P2a + P4a (the Certificates window, signing certificates and working with the CA;
+released in 1.1.0, not yet run against an enterprise CA), and P2b and P3 have their first parts (P2b: one certificate
+from a request file or for a server). The others are planned.
 
 <details>
-<summary><b>Track P details</b> – implementation status, PKI overview, templates, ESC, account and DC certificates,
-issuance, CA, stages</summary>
+<summary><b>Track P details</b> – implementation status, PKI overview, templates, ESC, account and DC certificates, the
+Certificates window and signing certificates, issuance, CA, stages</summary>
 
 #### Implementation status
 
@@ -2054,7 +2281,7 @@ issuance, CA, stages</summary>
     classes, account counts from one pass), a comparison of two templates, CSV and HTML export;
   - **AD CS security review** – ESC1–5, 9, 13, 14, 15 and 17 (11 finding codes with their Certipy and Locksmith
     equivalents), severities, filters, condition, attack path, accounts and groups with counts, notes (among them the
-    assumed *Enroll* right on the CA until P4), CSV and HTML export; no *Fix…* (P3);
+    assumed *Enroll* right on the CA until P4b), CSV and HTML export; *Repair…* of template findings (P3, below);
   - **Strong mapping and NTAuth readiness** – weak `altSecurityIdentities`, authentication templates without the SID
     extension, CAs outside NTAuth, the LDAPS and KDC certificates of the domain controllers, CSV export;
   - the *Published Certificates*, *Name Mappings* (strength under KB5014754) and *Key Credentials* (metadata only) tabs
@@ -2067,8 +2294,26 @@ issuance, CA, stages</summary>
     consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith – the pilot. User guide:
     [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md), design:
     [docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md).
-- ⬜ **P2–P5** – issuing certificates, repairs through the change plan, working with the CA and the links with other
-  tracks (scope below).
+- 🟡 **P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working
+  with the CA**: released in 1.1.0, not yet run against an enterprise CA. A separate *Certificates* window with the P1
+  documents and the certificates in the directory, in the folder and in the CA database, issuing signing certificates on
+  behalf of many people at once with `.pfx` files instead of scripts, and the CA database with its actions (scope:
+  [the Certificates window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a)). Checked by
+  tests on a fake directory and a fake CA, `.pfx` files against OpenSSL, the CA client against a standalone CA in the
+  Windows CI and UI tests on Windows. User guide: [docs/en/CERTIFICATES.md](docs/en/CERTIFICATES.md), design:
+  [docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md).
+- 🟡 **P3, first part – repairing certificate template findings**: *Repair…* in the security review writes the flags
+  or the permissions of one template through the change plan (accounts that can enroll before and after, the template
+  name typed, undo); implemented, tested on a fake directory, awaiting a pilot on Windows Server AD with AD CS. User
+  guide: [CERTIFICATES.md](docs/en/CERTIFICATES.md), design:
+  [docs/dev/p3-pki-remediation.md](docs/dev/p3-pki-remediation.md).
+- 🟡 **P2b, first part – one certificate from a request file or for a server**: *Issue a certificate…* in the
+  *Certificates* window; implemented, checked by tests on a fake directory and CA (and in the Windows CI against a
+  standalone CA and by UI tests), not yet run against an enterprise CA. User guide:
+  [CERTIFICATES.md](docs/en/CERTIFICATES.md#25-one-certificate-from-a-request-file-or-for-a-server), design:
+  [docs/dev/p2b-certificate-issuance.md](docs/dev/p2b-certificate-issuance.md).
+- ⬜ **The rest of P2b, the rest of P3, P4b, P5** – the rest of certificate issuance, the other repairs and edits through the change plan, the CA configuration and
+  the anomaly view, the links with other tracks (scope below).
 
 #### PKI overview and health
 
@@ -2117,10 +2362,10 @@ issuance, CA, stages</summary>
   containers, NTAuth, OIDs, enrollment services and the CA's computer object), ESC9 (`CT_FLAG_NO_SECURITY_EXTENSION`),
   ESC13 (an issuance policy linked to a privileged group), ESC14 (weak `altSecurityIdentities` and the right to write
   them), ESC15 (a version 1 template with the subject from the request – CVE-2024-49019; in P1 marked as depending on
-  the CA's November 2024 update, confirmed in P4 from the updates of the CA host), ESC17 (subject from the request with
-  a server authentication EKU). Until the CA's security is read (P4), the result assumes the default right of
+  the CA's November 2024 update, confirmed in P4b from the updates of the CA host), ESC17 (subject from the request with
+  a server authentication EKU). Until the CA's security is read (P4b), the result assumes the default right of
   *Authenticated Users* to enroll on the CA and says so.
-- **Need the CA or a DC** (from P4, until then marked "to be checked on the CA"): ESC6 (`EditFlags` with
+- **Need the CA or a DC** (from P4b, until then marked "to be checked on the CA"): ESC6 (`EditFlags` with
   `EDITF_ATTRIBUTESUBJECTALTNAME2`), ESC7 (*Manage CA* and *Issue and Manage Certificates* for accounts outside Tier 0),
   ESC11 (`InterfaceFlags` without `IF_ENFORCEENCRYPTICERTREQUEST`), ESC16 (the SID extension in
   `DisableExtensionList`), ESC8 (enrollment over HTTP without HTTPS and Extended Protection for Authentication – the
@@ -2129,14 +2374,16 @@ issuance, CA, stages</summary>
   `CertificateMappingMethods` – through K1 or from the GPO that sets them), a second check of ESC15. ESC12 (the CA key
   in a YubiHSM with its password stored in the CA's registry; needs shell access to the CA) is outside the program's
   scope. The catalog is open to further numbers.
-- **Fixes in AD through the change plan** (from P3): turning off *Supply in the request* or
+- **Fixes in AD through the change plan** (from P3; the first part – approval, the subject from AD, the SID extension,
+  an agent signature, removing the right to enroll or to change a template – is implemented): turning off *Supply in the request* or
   `CT_FLAG_NO_SECURITY_EXTENSION`, requiring CA certificate manager approval or an authorized signature, narrowing the
   EKUs, removing the *Enroll* entry for *Domain Users* (the `ModifySecurity` action), correcting the owner, removing a
   template from a CA, removing `msDS-OIDToGroupLink`, removing a foreign certificate from NTAuth, replacing a weak
   mapping with a strong one. Every fix has a diff preview, a warning about its effects (who stops getting a
   certificate) and rollback.
-- Fixes on the CA side (ESC6, ESC7, ESC11, ESC16): in P4 the program only detects them and describes the fix; whether it
-  will make them itself or generate a `certutil` script is to be decided (see "Later" and "To be agreed with the team").
+- Fixes on the CA side (ESC6, ESC7, ESC11, ESC16): in P4b the program only detects them and describes the fix; whether
+  it will make them itself or generate a `certutil` script is to be decided (see "Later" and "To be agreed with the
+  team").
 
 #### Certificates on accounts and DCs
 
@@ -2162,13 +2409,140 @@ issuance, CA, stages</summary>
   (KB5014754) and 45 and 21 (KB5057784, NTAuth) from the DCs. It answers the question of who will not be able to sign
   in with a certificate.
 
+#### The Certificates window and signing certificates for many people (P2a + P4a)
+
+The first stage after P1, released in 1.1.0 – before V3 (the owner's decisions of 14 and 15 December 2026).
+Today the IT team issues the certificates for signing internal documents with PowerShell scripts: a request on behalf
+of the person through an enrollment agent, a `.pfx` file and a `.sig` file built through Cygwin and OpenSSL. Sternik AD
+takes over the issuance and the `.pfx` files for many people at once, without Cygwin and OpenSSL, leaves no keys on the
+operator's computer and keeps no logs with personal data in the folder. The `.sig` files follow in a later release
+(below). The CA and its preparation (templates, agent certificates, restrictions,
+roles) are in the hands of the team that administers AD CS (below).
+
+- **The *Certificates* window** – a separate, large window next to the connection window, built in the current style
+  (the V1 and V2 parts); it gets the new look in V6 together with the other large windows:
+  - the four P1 documents move into this window – the *Public Key Services* node in the tree, the *Tools → Certificate
+    Services (AD CS)* menu and the `pki.*` palette commands open it on the matching page;
+  - pages: *Start* (an overview and what needs attention), the P1 documents, *In the directory*, *In the folder*, *In
+    the CA database*, *Issue for many people…* and *Checks* (certificates expiring
+    within N days, valid certificates on disabled accounts and the like);
+  - the *Issue certificates…* command on the users, groups and OUs selected in the main window opens the wizard with
+    those people.
+- **The *Issue for many people…* wizard** – every run is a change plan with a preview; the program checks the
+  passwords, the folder and the existing files before it sends the first request to the CA:
+  - **people:** the selection from the main window, the members of a group, the accounts of an OU or e-mail addresses
+    typed or pasted – the program looks them up by `mail`, UPN and `proxyAddresses` across the forest (in the global
+    catalog of the window's DC), offers a choice when several match and warns about a disabled account;
+  - **CA and template:** the templates issued by the domain's enterprise CAs; the last choice is kept in the settings.
+    The wizard shows the template's requirements and its ESC findings, explains why a template does not fit (e.g. it
+    does not require the agent's signature or does not allow the key to be exported) and warns separately about a
+    signing template with the subject supplied in the request – not ESC1, but anyone with *Enroll* can then sign as
+    someone else;
+  - **agent certificate:** the operator's enrollment agent certificate (the *Certificate Request Agent* EKU) from the
+    *Current User* or *Local Computer* store or from a smart card; the program picks it by the operator's e-mail
+    address, like the scripts, and shows a list when that does not work;
+  - **data and key:** the subject and the names come from the person's AD account (a request on behalf of the person –
+    *enroll on behalf of*, EOBO). The program creates the key in memory only (RSA, its size from the template; RSA
+    templates only in the first version), seals it into the files and clears the buffers; the key never goes to the
+    operator's Windows certificate store (the scripts leave every person's key there);
+  - **folder and file names** as in the scripts: one root folder the operator chooses (kept in the settings, e.g. a
+    share of the IT department); in it a sub-folder per person named after the login (`sAMAccountName`), and in that
+    the `.pfx` file named with the first letter of the given name and the surname without Polish letters
+    (e.g. `jkowalski.pfx`; the login when that is not possible);
+  - **folder owner:** an existing sub-folder has to belong to the same person – the program checks it by the
+    certificate in a `.sig` file of the old scripts, where there is one, or by their `_owner.txt` marker; on a mismatch
+    (e.g. the same login in another domain or a login reused after someone left) it skips the person with a message. It
+    does not write the marker itself – the operator confirms a folder that holds only a `.pfx`;
+  - **re-issue:** the old `.pfx` files get the `.bak_<yyyyMMdd_HHmmss>` suffix, as today; the run does not revoke the
+    previous certificate (it cannot be read from a `.pfx` without its password, and a `.sig` file stays in use) – it is
+    revoked on the *In the CA database* page or from *Checks*;
+  - **passwords:** one per person, random as in the scripts – no confusable characters (i, I, l, L, 1, o, O, 0),
+    symbols `! @ # $ %` only, from a cryptographic random number generator, 12 characters by default (a setting). The
+    operator may type their own password only for a single person, and it has to have at least 12 characters. The
+    results grid shows the passwords masked, with *Show* and *Copy*
+    buttons (the clipboard is cleared after a minute, as when creating multiple accounts); the window asks before
+    closing while any password has been neither shown nor copied. No e-mail, no password file and no printout;
+  - **QR code with an SMS:** after *Show*, for a random password, the program can show a QR code with a ready SMS
+    (`SMSTO:<number>:<text with the password>`), which the operator scans with a phone and sends; the number is typed
+    each time (the program does not read it from AD). The code is rendered in memory; neither the number nor the code
+    is saved anywhere;
+  - **the `.pfx` file:** PKCS#12 with the certificate, the chain and the key, encrypted with AES-256-CBC and
+    PBKDF2-SHA256; 3DES only as an explicit, warned option for old software (Windows Server 2016, old Java or macOS);
+  - **pending request** (a template with CA certificate manager approval): a "pending" row with the request ID; the
+    key waits in memory while the connection (the connection window) is open – after approval on the *In the CA
+    database* page the program retrieves the certificate and writes the files, and closing the *Certificates* window or
+    the connection warns and offers to deny the request.
+- **The `.sig` file – in a later release** (the owner's decision of 25 December 2026): it is not a document signature
+  but a key container for the signing application the organization uses (its name is not known yet). The first release
+  of the *Certificates* window issues `.pfx` files only. Writing `.sig` files and creating one from an existing `.pfx`
+  file is turned on when the owner provides the application that reads them and describes how it works. The format
+  (rebuilt from the script), including the weakness of its key derivation, is described in the technical design
+  ([docs/dev/p-certificate-services.md](docs/dev/p-certificate-services.md), 3.2). The program already reads the `.sig`
+  files the old scripts left: their certificate is in clear, so *In the folder* and the folder owner check use it, and
+  nothing in them is changed.
+- **Certificate pages** – everything read live and kept in memory only:
+  - *In the directory* – the certificates published on accounts in AD (`userCertificate`) with the state valid,
+    expiring, expired or revoked according to the CRLs published in AD;
+  - *In the folder* – the sub-folders of the root folder, read afresh every time, like the overview tab of the scripts:
+    the `.sig` files of the old scripts – the certificate read from the clear part of the file, a lone `.pfx` – state
+    unknown, `.bak_…` copies skipped; the "expiring" threshold (30 days) from the existing *Certificate expiry warning
+    (days)* setting;
+  - *In the CA database* – issued certificates, pending requests, failed requests and revoked certificates with filters
+    on the CA side (template, requester, expiration date, request date), streamed and virtualized. Actions: approving
+    and denying a request, revocation with a reason, releasing a hold (`certificateHold`), publishing a CRL – each as a
+    change plan action with preview and audit. The program asks the CA about the operator's roles and enables only the
+    actions the operator has the right to (approving, denying and revoking need the *Issue and Manage Certificates*
+    role, publishing a CRL – *Manage CA*).
+- **History from the CA database**, live: who issued the certificate (the agent), for whom, when and until when it is
+  valid – also the certificates issued earlier by the scripts; the wizard shows it for every person before issuing.
+  The scripts kept the `_logs\eobo_audit.log` log and the `cert_inventory.json` inventory with personal data in the
+  folder – the program keeps neither (rule 1). Every issuance goes to the session audit, without the key and the
+  password; a report of the run (without passwords) is created only when the operator saves it.
+- **Never on disk:** keys (in memory only until they are written into their file), passwords, phone numbers and QR
+  codes, the history, a file inventory and a folder owner marker. Only the `.pfx` files (with their `.bak_…` copies)
+  reach the disk, in the folder the operator chose – this is the operator's export – and the settings: the root folder,
+  the last template, the thumbprint of the chosen agent certificate and the password length.
+- **Out of scope:** an instruction sheet for the person (the owner's decision) and signing documents or checking
+  signatures in Sternik AD – staff sign in their own signing application; *Sign file* and *Verify signature* remain an
+  option for later.
+- **One-time CA preparation** – done by the team that administers AD CS; the stage's documentation guides through it
+  step by step:
+  - **signing template:** a copy (schema version 2 or later) with a signature-only key (*Digital signature* and
+    *Non-repudiation*, no key encipherment), the subject built from AD, an **exportable private key** and the
+    requirement of **one authorized signature with the *Certificate Request Agent* application policy**; the *Enroll*
+    right for the agents (whether the people need it too, the test domain will confirm); the template issued by the
+    CA. No one gets a certificate from such a template without an agent any more – neither on their own request nor
+    through autoenrollment;
+  - **enrollment agent template** (the *Certificate Request Agent* EKU) with the *Enroll* right for the operators
+    only; CA certificate manager approval is recommended (a few people get the certificate once) – the security review
+    then shows no permanent ESC3 finding;
+  - **agent certificates** for the operators – in the user store or on a smart card;
+  - **enrollment agent restrictions** on the CA: which agents, with which template and for which groups (not OUs) –
+    by default the CA has no restrictions at all;
+  - **roles and access:** *Issue and Manage Certificates* for the people who approve, deny and revoke, *Manage CA* for
+    publishing CRLs; DCOM access to the CA host (port 135 and dynamic RPC ports, the *Certificate Service DCOM Access*
+    group).
+- **Test domain:** a separate Windows test domain following the recipe in
+  [WATCHDOG-LINUX.md, chapter 1](docs/en/WATCHDOG-LINUX.md#1-test-domain--recipe), with the enterprise CA from
+  [section 1.7](docs/en/WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional), extended with the signing
+  template with the requirements above, an enrollment agent template and certificate, enrollment agent restrictions on
+  the CA and a Windows 10/11 client; the signing application will be checked there too, once its name is known. Samba
+  has no AD CS.
+
 #### Issuing certificates
+
+The scope of P2b: the general wizard and the other kinds of certificates. Signing certificates for many people are
+described in the section above (P2a). The first part is done (🟡, not yet run against an enterprise CA): the page *Issue
+a certificate…* issues one certificate from a PKCS#10 request file of any system, or with a new key for a web server or
+computer in a `.pfx` file
+([CERTIFICATES.md, chapter 25](docs/en/CERTIFICATES.md#25-one-certificate-from-a-request-file-or-for-a-server)).
 
 - **The *Issue certificate…* wizard**, available from the CA node, a template, a user or computer account, a DC and the
   command palette: choosing a CA, then a template among those that this CA issues and for which the operator has the
-  *Enroll* right (the engine from "Who can enroll"; the right to enroll on the CA itself assumed until P4 as in P1); the
-  other templates are visible with an explanation of why they are not available (no right, a template no CA issues, a
-  kind of request the program does not support).
+  *Enroll* right (the engine from "Who can enroll"; the operator's *Enroll* right on the CA itself from the roles read
+  from P4a on, the rights of other accounts on the CA from P4b on); the other templates are visible with an
+  explanation of why they are not available (no right, a template no CA issues, a kind of request the program does not
+  support).
 - **The template's requirements explained before sending:**
   - where the subject comes from: *Supply in the request* – the operator types the subject and the SAN names; subject
     built from AD – the CA builds it from the account that sends the request and ignores the subject from the request
@@ -2191,21 +2565,22 @@ issuance, CA, stages</summary>
     clipboard): the program shows what is in the request (subject, SAN, key algorithm and length, EKUs, other extensions
     and attributes), checks its signature and says which fields of the request the CA will drop or replace according to
     the template; the key stays where it was created;
-  - **on behalf of another person** through an enrollment agent (a CMC request with `RequesterName`, signed with a
-    certificate with the *Certificate Request Agent* EKU), e.g. smart cards for users – from P4 (reading the CA
-    configuration) with information on whether the enrollment agent restrictions on the CA (by templates and groups,
-    not OUs) allow this agent to submit a request with this template for this person, and with an ESC3 warning when the
-    CA has no restrictions at all; in P2 the preview says that the restrictions were not checked;
+  - **on behalf of another person** through an enrollment agent (a request with `RequesterName`, signed with a
+    certificate with the *Certificate Request Agent* EKU): signing certificates with `.pfx` files for many
+    people already in P2a (see above), in P2b also e.g. smart cards for users (a CMC request). The program reads from
+    the CA (from P2a + P4a) whether the enrollment agent restrictions (by templates and groups, not OUs) allow this
+    agent to submit a request with this template for this person – when the CA does not provide them, the preview says
+    that they were not checked – and warns (ESC3) when the CA has no restrictions at all;
   - **renewal** of an existing certificate with the same or a new key (according to the template's flag), also from the
-    list of certificates in the Windows store that are close to expiration (from P4 – from the *Issued Certificates* view
-    with an expiration filter);
+    list of certificates in the Windows store that are close to expiration (from P4a – from the *Issued Certificates*
+    view with an expiration filter);
   - **a self-signed certificate** for the lab and tests (no CA; the preview says that workstations do not trust it).
-- **Certificates for AD Manager and the Watchdog service:**
-  - **HTTPS of the AdMng Watchdog service on Debian:** the key and the request are created on the host by a new
-    `admng-watchdog` subcommand (next to `cert-fingerprint` and `cert-renew-self-signed`; the name is to be decided), AD
-    Manager sends the request to the CA (a template with the *Server Authentication* EKU, a SAN with the service name,
-    e.g. `admng-wd.contoso.com`) and hands the issued certificate with its chain to the host; **the key never leaves the
-    host**. This replaces the manual steps with `certreq` and `certutil` from
+- **Certificates for Sternik AD and the Watchdog service:**
+  - **HTTPS of the Sternik Watchdog service on Debian:** the key and the request are created on the host by a new
+    `admng-watchdog` subcommand (next to `cert-fingerprint` and `cert-renew-self-signed`; the name is to be decided),
+    Sternik AD sends the request to the CA (a template with the *Server Authentication* EKU, a SAN with the service
+    name, e.g. `admng-wd.contoso.com`) and hands the issued certificate with its chain to the host; **the key never
+    leaves the host**. This replaces the manual steps with `certreq` and `certutil` from
     [WATCHDOG-LINUX.md, 3.8](docs/en/WATCHDOG-LINUX.md#38-tls-certificate-for-the-api), also on renewal (a new pair next
     to the working one, swapped only after checking that the key matches the certificate).
   - **Code signing** of `AdMng.exe` and of the MSI installer ([phase 7](#phase-7--deployment-and-extras-)): a template
@@ -2223,34 +2598,40 @@ issuance, CA, stages</summary>
   or the SAN `tag:microsoft.com,2022-09-14:sid:<SID>`; whether the CA adds the SID extension itself with *Supply in the
   request* templates or copies it from the request is to be confirmed on Windows Server.
 - **Pending requests:** the request ID and status (*pending*, *issued*, *denied*) in the window's activity center; after
-  approval (in `certsrv.msc`, from P4 also in the program) the program retrieves the certificate (like `certreq -retrieve`)
-  and finishes the installation or the save. The key of a pending request stays in the Windows *Certificate Enrollment
-  Requests* store (as with `certreq`); the program keeps no list of requests of its own – after a restart it finds them
-  in that store or by the request ID.
+  approval (in `certsrv.msc`, from P4a also in the program) the program retrieves the certificate (like
+  `certreq -retrieve`) and finishes the installation or the save. The key of a pending request stays in the Windows
+  *Certificate Enrollment Requests* store (as with `certreq`; in P2a the key waits in memory only – see above); the
+  program keeps no list of requests of its own – after a restart it finds them in that store or by the request ID.
 - **Receiving the certificate:** installation in the Windows store (*Current User* or *Local Computer*) with the chain,
   or saving to a file the operator chooses: `.cer` (DER or Base64), `.p7b` with the chain; `.pfx` with the key only when
-  the key is exportable and the operator asks for it – the file password exists only in memory (never in the audit, the
-  log or `ToString()`), and the program warns that a file with a private key has to be protected like credentials.
+  the key is exportable and the operator asks for it (AES-256 as in P2a, 3DES only as an explicit, warned option) – the
+  file password exists only in memory (never in the audit, the log or `ToString()`), and the program warns that a file
+  with a private key has to be protected like credentials.
 - **Every issuance is a change plan action:** the preview says exactly to which CA and with what the program will send
   the request – template, subject, SAN, key (algorithm, length, provider, exportability), EKUs and application policies
   – and what the CA will add or replace according to the template (subject built from AD, SID extension, validity
   period), whether the request will wait for approval and where the certificate and the key will be stored. After
   confirmation, an audit entry (without the key and the password). **An issuance cannot be undone** – the only way back
-  is revoking the certificate on the CA (P4) – and the preview says so explicitly.
+  is revoking the certificate on the CA (P4a) – and the preview says so explicitly.
 
 #### Working with the CA
 
-- **Views of the CA database** as in `certsrv.msc`, but for multiple CAs and with filters on the CA side: *Issued
-  Certificates*, *Pending Requests*, *Failed Requests*, *Revoked Certificates*. Filters: template, requester, subject,
-  expiration period, request date. Rows are streamed and virtualized (rule 6).
-- **An anomaly view** (like PSPKIAudit): a requester different from the subject or the SAN, a SAN with a privileged
+The database views, the actions and the operator's roles are part of stage P2a + P4a (the *In the CA database* page of
+the *Certificates* window); the anomaly view and reading the CA configuration remain in P4b.
+
+- **Views of the CA database** (P4a) as in `certsrv.msc`, but for multiple CAs and with filters on the CA side:
+  *Issued Certificates*, *Pending Requests*, *Failed Requests*, *Revoked Certificates*. Filters: template, requester,
+  subject, expiration period, request date. Rows are streamed and virtualized (rule 6). The person's history in the
+  *Issue for many people…* wizard also comes from these views.
+- **An anomaly view** (P4b; like PSPKIAudit): a requester different from the subject or the SAN, a SAN with a privileged
   account or a DC name, certificates from templates with ESC findings, certificates issued for the Watchdog service
   account `ADMNG-WD$` (today a manual `certutil -view` from
   [WATCHDOG-LINUX.md, 2.5](docs/en/WATCHDOG-LINUX.md#25-the-admng-wd-service-account)).
-- **Actions:** approving and denying a pending request, revocation with a reason, releasing a hold
+- **Actions** (P4a): approving and denying a pending request, revocation with a reason, releasing a hold
   (`certificateHold`), publishing a CRL (base or delta). The program asks the CA about the operator's roles and enables
   only the actions the operator has the right to.
-- **The CA configuration, read-only:** `EditFlags`, `InterfaceFlags`, `DisableExtensionList`, the audit filter
+- **The CA configuration, read-only** (P4b; the enrollment agent restrictions are already read in P4a – for the
+  wizard): `EditFlags`, `InterfaceFlags`, `DisableExtensionList`, the audit filter
   (`AuditFilter`), certificate manager and enrollment agent restrictions, the validity limit, the CRL schedule, the CDP
   and AIA addresses, the CA roles with their accounts (ESC6, ESC7, ESC11, ESC16), the OS version and the installed
   updates of the CA host (through K1).
@@ -2264,8 +2645,8 @@ issuance, CA, stages</summary>
   about expiring CA certificates, CRLs and LDAPS certificates; optionally the CA events (4886, 4887, 4888, 4870, 4882,
   4885, 4899, 4900) from the CA hosts through OpenWEC as a Tier 0 source – this needs an amendment of
   ADR-0008/ADR-0009 (a new source: the Security log of the CAs, the range of fields, retention, the WEF subscription) and
-  of WATCHDOG-LINUX.md. The HTTPS certificate of the service itself is issued by AD Manager from the host's request
-  (P2, see "Issuing certificates").
+  of WATCHDOG-LINUX.md. The HTTPS certificate of the service itself is issued by Sternik AD from the host's request
+  (P2b, see "Issuing certificates").
 - **E – Event logs:** an *AD CS* analysis on the CAs (requests with a SAN in the attributes, changes of templates, of
   permissions and of the audit filter, deleted database rows) with a check of whether CA auditing is turned on; a
   *certificate logon* analysis on the DCs (the KDC events 39/40/41 and 45/21 and the certificate fields in 4768) – who
@@ -2278,10 +2659,10 @@ issuance, CA, stages</summary>
   through U1 templates (a "certificate expires on …" field), automatically in U3; CA hosts and accounts with CA roles as
   Tier 0 in the account privileges (U4).
 - **Stage S – readiness check:** a warning about an expiring CA certificate, CRL or DC LDAPS certificate.
-- **Phase 7 – deployment:** the code signing certificate from P2 for `AdMng.exe` and the MSI installer.
+- **Phase 7 – deployment:** the code signing certificate from P2b for `AdMng.exe` and the MSI installer.
 - **R – PowerShell window:** PKI objects, templates with decoded flags and ESC findings available also through the read
-  commands of the PowerShell window (R1 is built; P2 comes after the page skeleton V3; R1 has no PKI-specific commands,
-  `Get-AdmObject` reads PKI objects as plain objects).
+  commands of the PowerShell window (R1 is built; stage P2a + P4a, released in 1.1.0, came before the page skeleton V3;
+  R1 has no PKI-specific commands, `Get-AdmObject` reads PKI objects as plain objects).
 
 #### How it works technically
 
@@ -2294,7 +2675,7 @@ issuance, CA, stages</summary>
   the window's DC. Kerberos with the window's credentials, packet encryption, passwords in memory only (rule 2); Windows
   code in a new project used only by the application (like `AdMng.Remote`). The template flag decoders, the ESC
   assessment from LDAP data and the building of strong mappings are in `AdMng.Core` (no Windows types), shared with
-  AdMng Watchdog – like the GPO and security descriptor parsers.
+  Sternik Watchdog – like the GPO and security descriptor parsers.
 - **Nothing on disk (rule 1):** certificates, CRLs, CA database rows, the CA configuration and ESC findings are in memory
   only while they are visible. A `.cer`, `.crl` or CSV file is created only at the operator's explicit request; a
   diagnostic log without values.
@@ -2302,8 +2683,11 @@ issuance, CA, stages</summary>
   credentials (`msPKIAccountCredentials`, `msPKIDPAPIMasterKeys`) or keys archived on the CA (`userPKCS12` goes into
   `SecretAttributes` next to the `msPKIAccountCredentials` and `msPKIDPAPIMasterKeys` already there, so it is masked
   everywhere, also in the Attribute Editor, the audit and exports); key recovery through a key recovery agent (KRA) is
-  not in scope. The keys of new certificates (P2) are created only in the Windows key store, on a token or on the host
-  that created the request.
+  not in scope. In the built first part of P2b a server's key is made only in the program's memory and written, with the
+  certificate, only to the password-protected `.pfx` file the operator chooses; the key of a request file stays where it
+  was made. In the planned kinds of the rest of P2b *for yourself or for this computer* the key is created only in the
+  Windows key store or on a token. The keys of signing certificates issued for other people (P2a) – only in the
+  program's memory, from where they go only into the files in the operator's folder.
 - **Changes in AD through the change plan (rule 5):** template flags and properties, targeted ACL changes with the
   `ModifySecurity` action, issuing a template on a CA (`certificateTemplates`), NTAuth, `msDS-OIDToGroupLink`,
   `userCertificate`, `altSecurityIdentities`, `msDS-KeyCredentialLink` – with preview, audit and rollback (the old
@@ -2311,15 +2695,42 @@ issuance, CA, stages</summary>
   identifier under the forest's OID root – as `certtmpl.msc` does it. DNs through `DistinguishedName.Child`, filters
   through `LdapFilter` (rule 3). The CA sees a template change only after replication and a refresh of its cache
   (minutes) – the preview says so.
-- **Issuance (P2)** goes outside the window's LDAP session, straight to the CA host:
+- **Signing certificates for many people (P2a + P4a)** – without Cygwin, OpenSSL and CertEnroll; only the connection to
+  the CA host goes outside the window's LDAP session:
+  - **.NET builds the request on behalf of the person (EOBO):** an RSA key in memory, a PKCS#10 request
+    (`CertificateRequest`) with the template name (the template extension or the `CertificateTemplate:<cn>`
+    attribute), wrapped in a CMS (`SignedCms`, content type id-data) signed with the agent certificate – with that
+    certificate in the structure, an explicit signing time and the `RequesterName` attribute =
+    `DOMAIN\sAMAccountName` (BMPString) – and sent as a PKCS#7 request (MS-WCCE). Nothing goes to the *Certificate
+    Enrollment Requests* store or to the Windows key store;
+  - **`.pfx`** is assembled by `Pkcs12Builder` (PBES2: AES-256-CBC, PBKDF2-HMAC-SHA256 with an explicit iteration
+    count, a SHA-256 MAC; the chain from the CA certificates in AD). The program reads PKCS#12 files only through
+    `Pkcs12Info` or with `EphemeralKeySet`, so that no key lands in the Windows user profile;
+  - **`.sig`** files are read by the program's own .NET code (their certificate is in clear); the code that writes them
+    (AES-256-CBC, the key and the IV from the password like `EVP_BytesToKey` with SHA-256, no child process and no
+    password on a command line) is switched off until a later release;
+  - **the CA over DCOM** on its host: MS-WCCE (submitting the request, retrieving the certificate) and MS-CSRA
+    (`ICertAdminD2`, `ICertView`: the database views, the actions, the operator's roles), Kerberos and packet
+    encryption. How the window's credentials are passed will be settled in the lab – the candidates: a custom
+    `ICertRequestD2` client, a custom MS-ICPR client (`ICertPassage`, plain RPC) or `certcli` on a thread with a
+    `LOGON32_LOGON_NEW_CREDENTIALS` token; as a fallback the Windows account when it is the window's account (the CA
+    pages say which account they work with). The COM calls go through late binding on a separate STA thread (like
+    `AdMng.Outlook`); cancellation works only on the client side, so the row then says that the CA may have issued the
+    certificate;
+  - **the program's rules** get amendments with the implementation: the `.pfx` files in the operator's
+    folder are the operator's export, without logs, inventories or markers (rule 1); generated keys and passwords in
+    memory only (rule 2); DCOM to the CA host (MS-WCCE, MS-CSRA) as a listed path outside the session (rule 4);
+    issuance and the CA actions are change plan actions – an issuance cannot be undone (the way back is revocation), a
+    revocation with the *Certificate Hold* reason can be (rule 5).
+- **Other issuance (P2b)** goes outside the window's LDAP session, straight to the CA host:
   - **DCOM:** MS-WCCE (the `ICertRequestD2` interface, Kerberos with the window's credentials, packet encryption; port
     135 and dynamic RPC ports) through the Windows `certcli` client and CertEnroll. `certcli` (`ICertRequest`) and
     CertEnroll do not accept credentials for DCOM – they send the identity of the process or the thread. When the
     window's account differs from the account signed in to Windows, a custom `ICertRequestD2` client is needed
-    (`CoCreateInstanceEx` with `COAUTHIDENTITY`, `CoSetProxyBlanket`) or a thread with a `LOGON32_LOGON_NEW_CREDENTIALS`
-    token (like `runas /netonly`) and COM cloaking – to be confirmed on Windows Server; CertEnroll then only builds the
-    request, and the preview says that the key goes to the store of the Windows account and the subject built from AD
-    comes from the window's account.
+    (`CoCreateInstanceEx` with `COAUTHIDENTITY`, `CoSetProxyBlanket`), a custom MS-ICPR client or a thread with a
+    `LOGON32_LOGON_NEW_CREDENTIALS` token (like `runas /netonly`) and COM cloaking – chosen after the lab of stage
+    P2a + P4a; CertEnroll then only builds the request, and the preview says that the key goes to the store of the
+    Windows account and the subject built from AD comes from the window's account.
   - **CEP/CES:** when DCOM is blocked, the program can use the *Certificate Enrollment Policy Web Service* and the
     *Certificate Enrollment Web Service* (MS-XCEP, MS-WSTEP over HTTPS) if they are deployed (see "To be agreed with the
     team"), but never *Certification Authority Web Enrollment* (`/certsrv`, HTTP, ESC8). CertEnroll authenticates to
@@ -2330,11 +2741,11 @@ issuance, CA, stages</summary>
     itself from that data (`InitializeFromPrivateKey` without a template name, or .NET, with the template extension
     added by the program); it does not use `InitializeFromTemplateName` or the CertEnroll enrollment policy (`LDAP:`),
     which read the templates over their own connection to AD, outside the window's session (rule 4) – to be confirmed.
-    Requests with a key on this workstation (for yourself, for the computer, renewal, the enrollment agent's CMC, TPM
-    attestation) are built and installed by CertEnroll: `IX509Enrollment::CreateRequest` writes a dummy certificate to
-    the *Certificate Enrollment Requests* store, and `InstallResponse` joins the issued certificate to it. .NET
-    (`CertificateRequest`, `LoadSigningRequest`) reads and checks requests from other systems and builds the preview and
-    self-signed certificates. The template name: the template extension in the request or the
+    Requests with a key on this workstation (for yourself, for the computer, renewal, the enrollment agent's CMC for
+    smart cards, TPM attestation) are built and installed by CertEnroll: `IX509Enrollment::CreateRequest` writes a dummy
+    certificate to the *Certificate Enrollment Requests* store, and `InstallResponse` joins the issued certificate to
+    it. .NET (`CertificateRequest`, `LoadSigningRequest`) reads and checks requests from other systems and builds the
+    preview and self-signed certificates. The template name: the template extension in the request or the
     `CertificateTemplate:<name>` attribute when sending (like `certreq -attrib`) – only the latter works for requests
     from other systems, because changing the request would invalidate its signature.
   - **COM and cancellation:** the program calls the COM objects through late binding on a separate thread (like
@@ -2346,18 +2757,20 @@ issuance, CA, stages</summary>
     confirmation, an audit entry, no rollback. Certificates and keys are the operator's content (rule 1): the private
     key stays in the Windows key store, on a token or in a file the operator chooses; the `.pfx` password is only in
     memory (rule 2).
-- **Changes on the CA side** (approval, denial, revocation, CRL publication; configuration flags – if the team decides
-  so) are a new kind of change plan action, like the SYSVOL write in K2: preview, confirmation and an audit entry. **A
-  revocation cannot be undone** – except with the *Certificate Hold* reason – and the preview says so explicitly; nor
-  can a CRL publication. A change of a CA flag remembers the old value for rollback and needs a restart of the
-  certificate service – the preview shows this as a separate step.
+- **Changes on the CA side** (approval, denial, revocation, releasing a hold, CRL publication – from P4a; configuration
+  flags – if the team decides so) are a new kind of change plan action, like the SYSVOL write in K2: preview,
+  confirmation and an audit entry. **A revocation cannot be undone** – except with the *Certificate Hold* reason – and
+  the preview says so explicitly; nor can a CRL publication. A change of a CA flag remembers the old value for rollback
+  and needs a restart of the certificate service – the preview shows this as a separate step.
 - **Tests:** Samba does not support AD CS, so the LDAP features are tested against PKI objects in `FakeDirectoryBuilder`
   (CAs and templates with Polish names, deliberately vulnerable templates for every ESC on the LDAP list); operations on
-  the CA – a Windows CA in Windows CI or in the lab ([WATCHDOG-LINUX.md,
-  1.7](docs/en/WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional)), tests skipped without the
-  `ADMNG_TEST_CA_*` variables; that is also where the issuance tests run (test templates with certificate manager
-  approval, with an enrollment agent and for code signing). Reading PKCS#10 requests (.NET) and the issuance preview are
-  checked by unit tests, also on Linux; building requests through CertEnroll – tests on Windows.
+  the CA – a separate Windows test domain with a CA ([WATCHDOG-LINUX.md,
+  1.7](docs/en/WATCHDOG-LINUX.md#17-a-certification-authority-in-the-lab-optional); the extensions for P2a + P4a – see
+  "Test domain" above), tests skipped without the `ADMNG_TEST_CA_*` variables; that is also where the issuance tests
+  run (test templates with certificate manager approval, with an enrollment agent and for code signing). Reading
+  PKCS#10 requests (.NET), the request on behalf of a person (EOBO), the `.pfx` files and the issuance preview are
+  checked by unit tests, also on Linux; the switched-off `.sig` code has a test of byte-for-byte compatibility with the
+  script on Linux in CI with bash and openssl; building requests through CertEnroll – tests on Windows.
 
 #### Stages
 
@@ -2367,55 +2780,82 @@ issuance, CA, stages</summary>
   and *Key Credentials* tabs; the readiness report for strong mapping and NTAuth. The U4b ACL engine reads the PKI
   containers in the configuration partition (sites are still skipped). First version done (see *Implementation
   status*), awaiting a pilot on Windows Server AD with AD CS; user guide: [CERTIFICATES.md](docs/en/CERTIFICATES.md).
-- **P2** – issuing certificates (the next feature after R1, after the page skeleton V3 of
-  [Track V](#track-v--interface-renewal-look-motion-icons--v1-v2-); order:
-  [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)): a wizard with the choice of the CA and the template
-  and an explanation of the template's requirements; certificates for yourself and for the computer with the key in the
-  Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the Watchdog service from the
-  host's request), on behalf of others through an enrollment agent, renewal, a code signing certificate for AD Manager,
-  web servers with SANs, DCs (LDAPS, KDC), self-signed certificates; pending requests and retrieving issued
-  certificates; installation in the store or export (`.cer`, `.p7b`, `.pfx` only with an exportable key). Every issuance
-  as a change plan action with preview and audit.
-- **P3** – safe changes in AD through the change plan: *Fix…* for the findings from P1, editing template properties and
+- 🟡 **P2a + P4a – the Certificates window, signing certificates for many people (.pfx files; .sig later) and working
+  with the CA** – released in 1.1.0, before the page skeleton V3 of [Track
+  V](#track-v--interface-renewal-look-motion-icons--v1-v2-) (the owner's decision of 15 December 2026; order:
+  [GOALS.md](docs/en/GOALS.md#goals-of-the-next-releases-proposal)), not yet run against an enterprise CA: a separate
+  *Certificates* window with the P1 documents and the *Start*, *In the directory*, *In the folder*, *In the CA database*
+  and *Checks* pages; the *Issue for many people…* wizard (requests on behalf of the people through an enrollment agent,
+  the key in memory only, `.pfx` files with a password for each person, the folder owner check, `.bak` copies, a QR code
+  with an SMS); the CA database with filters and actions (approval, denial, revocation, releasing a hold, CRL
+  publication) according to the operator's roles; the person's history from the CA database. Every issuance and every CA
+  action is a change plan action with preview and audit. Details: [the Certificates
+  window](#the-certificates-window-and-signing-certificates-for-many-people-p2a--p4a).
+- 🟡 **P2b, first part** – one certificate from a PKCS#10 request file of any system, or with a new key for a web
+  server or computer in a `.pfx` (implemented, not yet run against an enterprise CA; see *Implementation status*).
+- **P2b, the rest** – the rest of certificate issuance (after P2a + P4a): the *Issue certificate…* wizard with the choice of the
+  CA and the template and an explanation of the template's requirements; certificates for yourself and for the
+  computer with the key in the Windows store, from a PKCS#10 request from any system (also the HTTPS certificate of the
+  Watchdog service from the host's request), on behalf of others for smart cards, renewal, a code signing certificate
+  for Sternik AD, web servers with SANs, DCs (LDAPS, KDC), self-signed certificates; pending requests with the key in
+  the Windows store and retrieving issued certificates; installation in the store or export (`.cer`, `.p7b`, `.pfx`
+  only with an exportable key). Every issuance as a change plan action with preview and audit.
+- **P3** – safe changes in AD through the change plan (the first part, *Repair…* of the certificate template findings,
+  is implemented): repairs of the other findings from P1, editing template properties and
   targeted ACL changes (the *Enroll* and *Autoenroll* entries, write rights, owner) with the `ModifySecurity` action
   (the full ACL editor belongs to phase 6), a copy of a template (e.g. from version 1 to a newer one for ESC15), issuing
   and removing templates on CAs, NTAuth, `msDS-OIDToGroupLink`, editing *Published Certificates*, *Name Mappings* (strong
   forms only) and removing keys from `msDS-KeyCredentialLink`; bulk operations (expired certificates, weak mappings).
-- **P4** – working with the CA: reading the configuration, the roles and the host version (ESC6, ESC7, ESC11, ESC16,
-  ESC8 with the operator's consent, ESC10 from the DCs), database views with filters and the anomaly view, then the
-  actions – approval, denial, revocation, releasing a hold, CRL publication.
+- **P4b** – the rest of the work with the CA: reading the configuration, the roles with their accounts and the host
+  version (ESC6, ESC7, ESC11, ESC16, ESC8 with the operator's consent, ESC10 from the DCs, a second check of ESC15) and
+  the anomaly view; the database views and the actions are already in P2a + P4a.
 - **P5** – links: Watchdog rules and reminders, analyses in the log reader (E), autoenrollment and *Public Key Policies*
   in GPOs (K3, K5, K6), notifications about expiring certificates (U1, U3), warnings in the readiness check (S).
 - **Later (to be decided):** changes to the CA configuration from the program (flags, roles, enrollment agent
   restrictions), readiness for post-quantum cryptography (the signature algorithm of CAs and templates, mixed chains;
   issuing with ML-DSA keys – Windows Server 2025 CAs from the KB5087539 update, .NET support to be confirmed), a review
-  of SHA-1 signatures and RSA-1024 keys.
+  of SHA-1 signatures and RSA-1024 keys, *Sign file* and *Verify signature* in Sternik AD (a CAdES signature with a
+  timestamp).
 
 #### To be agreed with the team
 
-- Reading the CA configuration and roles: the registry over WinRM/CIM (like K1) or MS-CSRA over DCOM – or both with an
-  automatic choice; the database views and the actions need MS-CSRA (DCOM, dynamic RPC ports) regardless of this choice.
+- **Decided by the owner (14 and 15 December 2026):** signing certificates for many people in a separate
+  *Certificates* window, with full CA support from the first version, as stage P2a + P4a before V3; the key created in
+  memory, `.pfx` and `.sig` files as in the scripts (25 December 2026: `.sig` files in a later release, when the owner
+  provides the application that reads them), random passwords or the operator's own of at least 12 characters,
+  the history from the CA database, a QR code with a manually typed number, no instruction sheet for the person and,
+  for now, no document signing in the program; tests in a separate Windows test domain (until now the open question of
+  a Windows CA for tests).
+- Reading the CA configuration and roles (P4b): the registry over WinRM/CIM (like K1) or MS-CSRA over DCOM – or both
+  with an automatic choice; the database views, the actions and the operator's roles (P4a) go through MS-CSRA (DCOM,
+  dynamic RPC ports) regardless of this choice.
 - Whether to make changes to the CA configuration (ESC6, ESC7, ESC11, ESC16) in the program, or only to generate a
   verified `certutil` script for the CA administrator to run.
-- Who may browse the CA database, and whether searching for the certificates of a specific person should require a
-  reason (as in Track E).
+- Whether searching for the certificates of a specific person in the CA database should require a reason (as in Track
+  E); who may browse the database is decided by the CA – the program shows what the operator has the right to see.
 - The default "expiring" threshold for CA certificates, CRLs and LDAPS certificates (P1: 180 days for CAs, 30 days for
   the other certificates, a CRL – less than 20 % of its validity; both thresholds can be changed in the settings).
 - Whether the program may send HTTP requests to the AIA, CDP, OCSP and web enrollment (ESC8) addresses by itself, or
   only at the operator's request (P1: only on request – *Check HTTP URLs*).
-- A Windows CA for tests in Windows CI and in the pilot (the Samba lab cannot provide one).
-- Issuance: only MS-WCCE over DCOM (port 135 and dynamic RPC ports to the CA, membership in the *Certificate Service DCOM
-  Access* group on the CA host – the Polish name of the group is to be confirmed) or also CEP/CES over HTTPS – for
-  workstations outside the domain and networks in which DCOM is blocked, as long as the services are deployed (outside
-  the domain only with client certificate authentication, see "How it works technically"); for a window account other
-  than the Windows account – a custom `ICertRequestD2` client or a thread with a `LOGON32_LOGON_NEW_CREDENTIALS` token.
-- Whether the `.pfx` export (exportable key only, at the operator's explicit request) is available to every operator,
-  or only after it is turned on in the settings; whether the key of the code signing certificate has to be only on a
-  token or in a TPM (with attestation), and on which computer we sign the releases.
-- Who may submit requests on behalf of others (enrollment agents, their restrictions on the CA) and whether the wizard
-  should allow templates with the subject from the request and an authentication EKU (ESC1) at all, even with a
-  warning.
-- How the request and the certificate of the Watchdog service travel between the host and AD Manager: as a file
+- The application that reads the `.sig` files (its name, version and how it works) – the owner provides it; turning on
+  `.sig` files and the check in the test domain depend on it (the required EKUs, reading a `.pfx` with AES-256, the
+  forced password change flag).
+- The transport to the CA (MS-WCCE and MS-CSRA over DCOM: port 135 and dynamic RPC ports to the CA, membership in the
+  *Certificate Service DCOM Access* group on the CA host – the Polish name of the group is to be confirmed): for a
+  window account other than the Windows account – a custom `ICertRequestD2` client, a custom MS-ICPR client or a
+  thread with a `LOGON32_LOGON_NEW_CREDENTIALS` token; chosen after the lab of stage P2a + P4a. For P2b also: whether to
+  support CEP/CES over HTTPS next to DCOM – for workstations outside the domain and networks in which DCOM is blocked,
+  as long as the services are deployed (outside the domain only with client certificate authentication, see "How it
+  works technically").
+- A timestamping server (TSA) – later: for code signing (P2b) and a possible *Sign file*.
+- Whether the `.pfx` export in the *Issue certificate…* wizard (P2b; exportable key only, at the operator's explicit
+  request) is available to every operator, or only after it is turned on in the settings; whether the key of the code
+  signing certificate has to be only on a token or in a TPM (with attestation), and on which computer we sign the
+  releases.
+- Whether the *Issue certificate…* wizard (P2b) should allow templates with the subject from the request and an
+  authentication EKU (ESC1) at all, even with a warning. In P2a the agents are the operators with an agent
+  certificate, and the enrollment agent restrictions on the CA are set by the team that administers AD CS.
+- How the request and the certificate of the Watchdog service travel between the host and Sternik AD: as a file
   (`scp`, as today) or through the Watchdog API (HTTPS with Kerberos) – and who may order a replacement of the service
   certificate.
 
@@ -2439,16 +2879,31 @@ issuance, CA, stages</summary>
   certificate with several SAN names has exactly those names.
 - A certificate request from a template that requires CA certificate manager approval goes to *Pending Requests*, and
   after approval the program retrieves the certificate and finishes the installation – also after a restart.
+- In the test domain one run of the *Issue for many people…* wizard issues signing certificates from a template that
+  requires the agent's signature to people from a selection, a group and a list of addresses: every `.pfx` file opens
+  with the password shown (with AES-256 on Windows 10/11, with 3DES also on Windows Server 2016), no new key or
+  request stays in the operator's Windows stores, a re-issue leaves `.bak_…` copies (the operator revokes the previous
+  certificate in the program), and the program does not touch another person's folder.
+- `.sig` files (in a later release) are byte-for-byte compatible with the script – a test on Linux in CI (bash and
+  openssl): the
+  program's `.sig` decrypts with `openssl enc -d -aes-256-cbc -md sha256` to the same key, the program reads a `.sig`
+  that the script built from the same `.pfx`, and N in the header matches; in the test domain the `.sig` opens in the
+  signing application, once its name is known.
+- Approval, denial, revocation, releasing a hold and CRL publication from the program give the same result on the CA
+  as in `certsrv.msc`, and the actions for which the operator has no role are turned off.
 - The issuance preview says exactly what the program will ask for (CA, template, subject, SAN, key, EKUs); the issued
-  certificate matches it, and every difference comes from the template and was announced by the preview. The `.pfx`
-  password does not reach the audit, the log or the disk.
-- No certificates, CRLs or CA database rows on the workstation's disk apart from an explicit export (and the Windows
-  stores: *Certificate Enrollment Requests* for pending requests with a key on this workstation, as with `certreq`, and
-  the certificate store when the operator chooses installation); private keys from AD and from the CA are never read.
+  certificate matches it, and every difference comes from the template and was announced by the preview. The passwords
+  of the `.pfx` files do not reach the audit, the log or the disk; neither do the phone numbers and QR
+  codes.
+- No certificates, CRLs or CA database rows on the workstation's disk apart from an explicit export (the `.pfx` files
+  in the operator's folder are such an export – without a log, an inventory or an owner marker) and the
+  Windows stores (*Certificate Enrollment Requests* for pending requests with a key on this workstation, as with
+  `certreq`, and the certificate store when the operator chooses installation); private keys from AD and from the CA
+  are never read.
 
 </details>
 
-### Track N – DNS and DHCP ⬜
+### Track N – DNS and DHCP 🟡
 
 **Goal:** the domain's DNS and DHCP in one place, instead of the *DNS* (`dnsmgmt.msc`) and *DHCP* (`dhcpmgmt.msc`)
 consoles, part of the IPAM features (by default based on the deprecated WID database, since Windows Server 2012 R2 also
@@ -2523,8 +2978,8 @@ part of the U4b limitation about the DNS zones (N1). It uses the U4 permission e
   multi-valued `dhcpServers` attribute of the `CN=DhcpRoot` object – this is what a starting DHCP server checks – and
   the separate `dHCPClass` objects of the servers; discrepancies between them are a finding too): name and address,
   matching to the computer object, stale authorizations (the computer no longer exists or does not run the DHCP service
-  – such entries stay on the list, e.g. after decommissioned DCs). The format of the `dhcpServers` values is to be
-  confirmed with MS-DHCPE and on Windows Server.
+  – such entries stay on the list, e.g. after decommissioned DCs). MS-DHCPE documents the format of the `dhcpServers`
+  values (`i<IPv4>$rcn=<object>$f<flags>$s<server name>$`); it is not yet checked on Windows Server.
 - **DHCP servers** (CIM in the `root/Microsoft/Windows/DHCP` namespace used by the `DhcpServer` module, or MS-DHCPM):
   IPv4 and IPv6 scopes, superscopes, multicast scopes, exclusions, bindings, statistics and **utilization** of the
   scopes, free addresses; **leases** (active ones and, on request, also offered, expired and bad ones – BAD_ADDRESS,
@@ -2679,7 +3134,7 @@ part of the U4b limitation about the DNS zones (N1). It uses the U4 permission e
   and WMI permissions is to be confirmed.
 - **Decoders in `AdMng.Core`:** `dnsRecord` (a header with the type, version, rank, serial number, TTL and a timestamp
   counted in hours since 1601, where 0 means a static record; data by type) and `dnsProperty` – pure code without
-  Windows types, later shared with AdMng Watchdog (like the GPO and security descriptor parsers). Unknown types and
+  Windows types, later shared with Sternik Watchdog (like the GPO and security descriptor parsers). Unknown types and
   properties are kept byte for byte; the program tolerates unusual values seen in practice (a zero-length property from
   some Windows servers, a node without records and without `dNSTombstoned`) the way Samba does.
 - **Nothing on disk (rule 1):** zones, records, leases with MAC addresses and host names, reservations, statistics and
@@ -2705,20 +3160,27 @@ part of the U4b limitation about the DNS zones (N1). It uses the U4 permission e
 
 #### Stages
 
-- **N1** – read-only DNS, LDAP only: the "DNS" node with the zones from all partitions, records decoded from
+- 🟡 **N1** (partly built: the zones, their records, search and CSV export under *Tools → DNS zones…*,
+  [DNS.md](docs/en/DNS.md), and the DNS security review under *Tools → DNS security review…*,
+  [DNS.md, chapter 7](docs/en/DNS.md#7-dns-security-review); no "DNS" node yet) – read-only DNS, LDAP only: the "DNS" node with the zones from all partitions, records decoded from
   `dnsRecord`, aging, stale records and records deleted by the server, conditional forwarders, zone properties, search,
   records on a computer, DC locator, reverse zones versus the K1 subnets; the DNS security review from LDAP. The U4b ACL
   engine reads the DNS zones (the DNS partitions and `CN=MicrosoftDNS,CN=System`).
-- **N2** – DNS changes in AD through the change plan: records (adding, changing, deleting the way the DNS server does
-  it, re-creating a record deleted by the server – data from the operator or from the rollback of its own change), zone
-  properties, the ACL of the zone and of the nodes with the `ModifySecurity` action, *Fix…* for the findings from N1,
-  deleting the records of computers being deleted, proposed when deleting in K1 and in the bulk editor.
+- 🟡 **N2** (partly built: adding, changing and deleting A, AAAA, CNAME, PTR, TXT, MX and SRV records of primary zones on
+  the records tabs, written through LDAP, [DNS.md, chapter 8](docs/en/DNS.md#8-changing-records); not yet tried against a
+  Windows DNS server) – DNS changes in AD through the change plan: records (adding, changing, deleting the way the DNS
+  server does it, re-creating a record deleted by the server – data from the operator or from the rollback of its own
+  change), zone properties, the ACL of the zone and of the nodes with the `ModifySecurity` action, *Fix…* for the findings
+  from N1, deleting the records of computers being deleted, proposed when deleting in K1 and in the bulk editor.
 - **N3** – DNS server: reading the settings, zones outside AD, zone transfers and statistics, findings on the server
   side, the *DNS Server* channel in the E analyses; then changes – server settings, zones outside AD, transfers, moving
   older zones to the DNS partitions.
-- **N4** – read-only DHCP: authorizations from LDAP, servers through CIM or MS-DHCPM (scopes, utilization, leases,
-  reservations, options, policies, filters, failover, DNS and audit settings), lease and reservation on a computer, DHCP
-  findings, the DHCP server channels in the E analyses.
+- 🟡 **N4** (partly built: authorised servers from AD, IPv4 scopes with utilisation, server and scope options, leases,
+  reservations, a lease search by name, IP or MAC address, findings for full, nearly full and disabled scopes and for
+  servers that do not answer, CSV export, read only, *Tools → DHCP servers…*, [DHCP.md](docs/en/DHCP.md); not tried
+  against a Windows DHCP server) – read-only DHCP: authorizations from LDAP, servers through CIM or MS-DHCPM (scopes,
+  utilization, leases, reservations, options, policies, filters, failover, DNS and audit settings), lease and reservation
+  on a computer, DHCP findings, the DHCP server channels in the E analyses.
 - **N5** – DHCP changes: authorization in AD through the change plan, scopes, exclusions, reservations, options,
   policies, filters, DNS settings (also DNS credentials), failover replication.
 - **Later (to be decided):** an overview of IP addresses as in IPAM (K1 subnets, scopes, records and leases together),
@@ -2760,19 +3222,20 @@ part of the U4b limitation about the DNS zones (N1). It uses the U4 permission e
 
 </details>
 
-### Track R – PowerShell window 🟡 (R1: 🟡)
+### Track R – PowerShell window 🟡 (R1, part of R2: 🟡)
 
 **Goal:** a PowerShell 7 window next to every connection window – for ad hoc queries, AD data dumps (attributes, lists
 and memberships) and scripts – without a separate console, without RSAT and without signing in again. The built-in
 commands use the window's session: the same DC, the same credentials (in memory only), safely built LDAP filters. The
 results are PowerShell objects that can be opened in the program's grid; from every DN you can jump to the object, and
 the results go to a file only when the operator chooses one. **Reads work right away, writes never go straight to AD:**
-the write commands (AD Manager's and the translated commands of the `ActiveDirectory` module) add operations to a
+the write commands (Sternik AD's and the translated commands of the `ActiveDirectory` module) add operations to a
 pending change plan, which the operator looks at in the preview and executes – with audit, rollback and PowerShell
 history; the window rejects the other RSAT write commands. The installed RSAT `ActiveDirectory` and `GroupPolicy`
 modules connect to the window's DC by default (`ActiveDirectory` also with the window's credentials). A parallel track;
-**R1 is built** (the window and the read commands; nothing of it has been seen on a screen yet, see the stage list), R2 and R3
-are planned. It uses the change pipeline (phase 2), multiple connections at once (a separate
+**R1 is built** (the window and the read commands) and so are **two parts of R2** (changes of existing objects, and new
+objects and password resets, through a pending plan); nothing of it has been seen on a screen yet, see the stage list. The rest
+of R2 and R3 are planned. It uses the change pipeline (phase 2), multiple connections at once (a separate
 window per connection) and list export; it shares the embedded PowerShell with Track C. Decisions of the owner:
 [ADR-0010](docs/en/adr/0010-powershell-window-embedded-engine.md); the design of R1:
 [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md).
@@ -2788,7 +3251,7 @@ stages</summary>
   line editor in WPF (PSReadLine works only in a console): completion of commands, parameters, attribute names and DNs,
   syntax highlighting, multi-line scripts, a command history only in the window's memory; a long command does not block
   the window and can be interrupted (rule 6).
-- **AD Manager commands** bound to the window's session, without `-Server` and `-Credential` (the prefix `Adm` is decided,
+- **Sternik AD commands** bound to the window's session, without `-Server` and `-Credential` (the prefix `Adm` is decided,
   see "Decided"): `Get-AdmObject`, `Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`, `Get-AdmGroupMember` (`-Recursive`
   for nested membership) and `Search-AdmObject` – with a ready LDAP filter or with parameters (`-Name`, `-Attribute`, `-Value`, `-SearchBase`,
   `-Scope`) from which the program builds the filter itself through `LdapFilter` (rule 3). Results are streamed, with
@@ -2805,10 +3268,11 @@ stages</summary>
 
 #### Writes through the change plan
 
-- **Write commands never change AD right away.** `Set-AdmObject`, `New-AdmUser`, `New-AdmGroup`, `Remove-AdmObject`,
-  `Move-AdmObject`, `Rename-AdmObject`, `Add-AdmGroupMember`, `Remove-AdmGroupMember`, `Enable-AdmAccount`,
-  `Disable-AdmAccount`, `Unlock-AdmAccount`, `Reset-AdmPassword` (the names are reserved for R2) add operations to the window's
-  **pending change plan** and print what they added (object, attribute, before → after).
+- **Write commands never change AD right away.** `Set-AdmObject`, `New-AdmUser`, `New-AdmGroup`,
+  `New-AdmOrganizationalUnit`, `New-AdmContact`, `Remove-AdmObject`, `Move-AdmObject`, `Rename-AdmObject`,
+  `Add-AdmGroupMember`, `Remove-AdmGroupMember`, `Enable-AdmAccount`, `Disable-AdmAccount`, `Unlock-AdmAccount` and
+  `Set-AdmAccountPassword` add operations to the window's **pending change plan** and print what they added (object,
+  attribute, before → after).
 - **A pending plan panel** next to the console: the number of operations, *Preview…* (diff preview, validation and
   confirmations the same as in the bulk editor – object count threshold, deleting, moving, password resets), *Execute*,
   *Clear*; in the console `Show-AdmPlan`, `Clear-AdmPlan` and `Invoke-AdmPlan`, which only opens the preview – execution
@@ -2833,7 +3297,7 @@ stages</summary>
   modules from the `Get-Command -Module` list, e.g. `Get-ADUser:Server`) and the window's credentials
   (`<command>:Credential` only for the read commands of the `ActiveDirectory` module, in memory only); a key with a
   wildcard, e.g. `*-AD*:Credential`, would also cover the commands of other modules (e.g.
-  `Install-ADDSDomainController`) and AD Manager's commands. The `AD:` drive points to the window's DC (the default drive
+  `Install-ADDSDomainController`) and Sternik AD's commands. The `AD:` drive points to the window's DC (the default drive
   is turned off through `ADPS_LoadDefaultDrive=0`) and is read-only: the window rejects the provider commands that write
   to it (`Set-Item`, `Set-ItemProperty`, `Clear-ItemProperty`, `New-Item`, `Remove-Item`, `Rename-Item`, `Move-Item`,
   `Copy-Item`, `Set-Acl`) with a hint (the `…-Adm…` counterpart). The operator can override the defaults in reads – the
@@ -2853,21 +3317,21 @@ stages</summary>
   `Set-ADOrganizationalUnit`, `Add-ADPrincipalGroupMembership`, `New-GPLink` and the `GroupPolicy` commands that write
   to SYSVOL – as well as a call that cannot be translated faithfully (e.g. `-Instance`, an unknown value type).
   `-WhatIf` in RSAT commands only prints text, so it is not suitable for building a plan.
-- **`GroupPolicy`:** the commands of this module have no `-Credential` parameter – they run with the identity of the AD
-  Manager process, not with the window's credentials, and the window says so when the window's credentials differ.
+- **`GroupPolicy`:** the commands of this module have no `-Credential` parameter – they run with the identity of the
+  Sternik AD process, not with the window's credentials, and the window says so when the window's credentials differ.
   Microsoft marks this module as "Untested with Compatibility Layer" – it is not natively compatible with PowerShell 7,
   so `pwsh` loads it through the compatibility layer (serialized objects – which is why `Get-GPInheritance` shows type
   names instead of GPOs in `InheritedGpoLinks`), and natively only with `Import-Module GroupPolicy -SkipEditionCheck`
   (untested). With the compatibility layer turned off, R3 has to choose one of the two – to be confirmed.
 - Older systems without modules compatible with PowerShell 7: the Windows PowerShell 5.1 compatibility layer (a
-  separate `powershell.exe` process, serialized objects, proxy modules in `%TEMP%`) is on by default in PowerShell 7; AD
-  Manager turns it off in its `powershell.config.json` (`DisableImplicitWinCompat`) and allows it only on request
+  separate `powershell.exe` process, serialized objects, proxy modules in `%TEMP%`) is on by default in PowerShell 7;
+  Sternik AD turns it off in its `powershell.config.json` (`DisableImplicitWinCompat`) and allows it only on request
   (`Import-Module -UseWindowsPowerShell`); whether it works from an embedded host is to be confirmed.
 
 #### Security and data
 
 - **Nothing on disk (rule 1):** results, the command history and the window's content are only in memory and disappear
-  when the window is closed. AD Manager does not save a command history or transcripts: PSReadLine is not loaded, and a
+  when the window is closed. Sternik AD does not save a command history or transcripts: PSReadLine is not loaded, and a
   configuration file in the program folder turns off transcription and module logging turned on in the user's
   `powershell.config.json` (script block logging it leaves to Windows and Group Policy – see "Outside the program's
   control"). Only what the operator explicitly exports goes to a file (the engine itself
@@ -2882,7 +3346,7 @@ stages</summary>
   results. The `ActiveDirectory` module gets them as a `PSCredential` in `$PSDefaultParameterValues`, from where a
   script in the window can take them and read the password in any language mode (`GetNetworkCredential()`) – see "To be
   agreed with the team".
-- **One DC (rule 4):** AD Manager's commands go through the window's LDAP session; the RSAT modules point to the same DC
+- **One DC (rule 4):** Sternik AD's commands go through the window's LDAP session; the RSAT modules point to the same DC
   by default.
 - **Writes through the change plan (rule 5):** as above. Intercepting commands protects against mistakes, it is **not a
   security boundary**: in any language mode it is bypassed by the call `& (Get-Command -Module ActiveDirectory
@@ -2893,25 +3357,25 @@ stages</summary>
 - **Outside the program's control:** a computer or user GPO can turn on PowerShell transcription, script block logging
   (event 4104 in the *PowerShellCore/Operational* log) and module logging (event 4103, the same log). Transcription
   covers every program with the PowerShell engine, so the commands and results – that is, directory data – end up in the
-  file specified in the GPO; module logging can write results to the event log too. AD Manager does not set script block
+  file specified in the GPO; module logging can write results to the event log too. Sternik AD does not set script block
   logging (decision after the audit, PS-04): a GPO decides it, then the user's own `powershell.config.json`, and with it
   on the text of every command is logged, as in `pwsh.exe`. Without either, PowerShell itself still logs, as a warning
   4104, the commands its built-in check finds suspicious (a list of words and certain constructs); which ones is the
   engine's decision and can include ordinary lines (an account name can contain a word of the list), so every line typed
   in the window counts as possibly logged and a secret is never typed in plain text. The events reach the log only where
   the PowerShell 7 event provider is registered (by default by the MSI installer of PowerShell 7, or
-  by `RegisterManifest.ps1` run as an administrator; the zip and MSIX packages do not register it). The known differences from
-  a plain `pwsh.exe` are listed in [POWERSHELL.md, chapter 8](docs/en/POWERSHELL.md#8-what-group-policy-logging-does-to-the-window). PowerShell 7
+  by `RegisterManifest.ps1` run as an administrator; PowerShell 7's zip and MSIX packages do not register it). The known
+  differences from a plain `pwsh.exe` are listed in [POWERSHELL.md, chapter 8](docs/en/POWERSHELL.md#8-what-group-policy-logging-does-to-the-window). PowerShell 7
   reads its own policies (*PowerShell Core*, `HKLM`/`HKCU\Software\Policies\Microsoft\PowerShellCore`), and the Windows
   PowerShell policies only for a policy whose *Use Windows PowerShell Policy setting* is turned on. The window reads them
   by the engine's rules when it opens and points these policies out clearly – it does not try to get around them. AMSI checks every script block (the
   antivirus program sees its content). WDAC (App Control) and AppLocker enforce the ConstrainedLanguage mode – the
-  window switches to this mode by itself, and AD Manager's commands keep working in it. Execution policies
+  window switches to this mode by itself, and Sternik AD's commands keep working in it. Execution policies
   (`ExecutionPolicy`) apply to `.ps1` and `.psm1` files.
 - **Other:** PowerShell telemetry turned off; also turned off is the diagnostics channel through which another process
-  of the same user or an administrator could attach to the AD Manager process with the `Enter-PSHostProcess` command.
+  of the same user or an administrator could attach to the Sternik AD process with the `Enter-PSHostProcess` command.
   EDR systems may report "a PowerShell engine in a process other than `powershell.exe`" (e.g. a Sigma rule for
-  `System.Management.Automation.dll`) – hence the signed `AdMng.exe` (phase 7, certificate from P2) and information for
+  `System.Management.Automation.dll`) – hence the signed `AdMng.exe` (phase 7, certificate from P2b) and information for
   the security team (SOC).
 
 #### Links with other tracks
@@ -2933,14 +3397,14 @@ stages</summary>
 #### How it works technically
 
 - **Embedded PowerShell 7.6 (LTS, supported until November 2028)** from the `Microsoft.PowerShell.SDK` package in the
-  AD Manager process, in a new project used only by the application (like `AdMng.Remote`). PowerShell 7.7 requires .NET
+  Sternik AD process, in a new project used only by the application (like `AdMng.Remote`). PowerShell 7.7 requires .NET
   11, so we will move to it only together with the upgrade to .NET 11. A custom host (`PSHost`,
   `PSHostUserInterface`) – the `-WhatIf` text and confirmation prompts go to the window; a separate runspace for every
   PowerShell window. The package makes the program about 19 MB larger (single file with compression) or about 54 MB
-  larger (without compression), and every PowerShell security update (roughly once a month) means a new AD Manager
+  larger (without compression), and every PowerShell security update (roughly once a month) means a new Sternik AD
   release. It works in the single-file `AdMng.exe` (the smoke test of the published file in Windows CI starts the engine),
   which is about 38 MB larger (uncompressed); `powershell.config.json` and the help file sit beside it.
-- **AD Manager's commands** are cmdlets from the program's assembly added to `InitialSessionState` (no module on
+- **Sternik AD's commands** are cmdlets from the program's assembly added to `InitialSessionState` (no module on
   disk), which call the same services as the program's windows: the window's `IDirectorySession` (rule 4), `LdapFilter`
   and `DistinguishedName` (rule 3), the change planning mechanism (`IChangePlanner`) for writes (rule 5). The calls are
   asynchronous with a `CancellationToken`, and interrupting a command cancels the read (rule 6). Writes build operations
@@ -2972,7 +3436,7 @@ stages</summary>
 #### Stages
 
 - 🟡 **R1** – window and reads: the PowerShell window next to the connection window, with a custom
-  line editor (completion, highlighting, history in memory), AD Manager's read commands in the window's session
+  line editor (completion, highlighting, history in memory), Sternik AD's read commands in the window's session
   (`Get-Adm…`, `Search-Adm…` with safely built filters), results as objects, `Out-AdmGrid`, *Open in the program* for
   DNs, export only to a file the operator chooses; detection of the transcription and logging policies from GPOs and of
   the language mode; no PSReadLine, profiles, telemetry or diagnostics channel. **Built:** the engine, ten commands, the
@@ -2980,15 +3444,20 @@ stages</summary>
   `AdMng.exe` start the engine, but **nobody has seen the window on a screen yet** and nothing ran against a Windows Server
   AD or a real Group Policy; user guide: [POWERSHELL.md](docs/en/POWERSHELL.md); as-built note:
   [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md#12-r1-as-built).
-- **R2** – writes through the change plan: AD Manager's write commands adding operations to the pending plan, the
+- 🟡 **R2** – writes through the change plan: Sternik AD's write commands adding operations to the pending plan, the
   pending plan panel with preview and execution through the pipeline (audit, rollback, PowerShell history), copying
-  commands from the pipeline history into the window.
+  commands from the pipeline history into the window. **Built:** `Set-AdmObject`, enable, disable and unlock accounts, group
+  members, move, rename, delete, new users, groups, OUs and contacts, password resets (a password as a SecureString or generated,
+  the generated ones in the preview after the execution), `Show-AdmPlan`, `Clear-AdmPlan`, `Invoke-AdmPlan`, the panel and the
+  preview; **not yet:** taking one object out of the plan, copying from the history, using a new object in the same plan,
+  protecting a new OU from deletion. Design: [dev/r2-powershell-writes.md](docs/dev/r2-powershell-writes.md) and
+  [dev/r2b-powershell-create.md](docs/dev/r2b-powershell-create.md).
 - **R3** – RSAT modules: `ActiveDirectory` and `GroupPolicy` pointed by default at the window's DC (`ActiveDirectory`
   also with the window's credentials), the `AD:` drive on the window's DC read-only, translation of the recognized RSAT
   write commands into the change plan and a refusal with an explanation for the others; code snippets saved in the
   settings (only code typed by the operator).
 - **Later (to be decided):** remote PowerShell sessions to servers (WinRM, like K1) with the window's credentials;
-  scripts run on a schedule – rather out of scope (AD Manager is not a service), and if at all, then as a separate
+  scripts run on a schedule – rather out of scope (Sternik AD is not a service), and if at all, then as a separate
   decision about the Watchdog service.
 
 #### Decided
@@ -3010,23 +3479,23 @@ the implementation note is [docs/dev/r1-powershell-window.md](docs/dev/r1-powers
   window refuses them, whatever the execution policy says).
 - **Modules and scripts from disk:** `Import-Module` and `using module` only for the modules on a list, which is empty in R1
   (the RSAT modules come with R3, the Microsoft 365 modules with track C).
-- **Language mode:** ConstrainedLanguage by default (AD Manager's commands work in it); a per-window switch *Trusted mode
+- **Language mode:** ConstrainedLanguage by default (Sternik AD's commands work in it); a per-window switch *Trusted mode
   (FullLanguage)* the operator turns on after a confirmation that says what it allows (any .NET code, writes around the
   change plan), shown in the window title and in a lasting note while on and never remembered between windows or
   sessions; with a system lockdown (WDAC / AppLocker) the window stays in ConstrainedLanguage and the switch is
   disabled with the reason. Turning it off gives the window a new PowerShell session in ConstrainedLanguage, so nothing
   defined in the trusted mode (functions, aliases, script blocks, variables) runs in FullLanguage afterwards. The trusted
-  mode adds no command; its .NET code reaches the whole AD Manager process, the window's session and credentials included,
+  mode adds no command; its .NET code reaches the whole Sternik AD process, the window's session and credentials included,
   and what it changes outside the session (a thread, a member added to a .NET type) stays until the program closes. It is a
   protection against mistakes, not a security boundary. No mode protects
   the password in a `PSCredential` object: `PSCredential` is an allowed type in ConstrainedLanguage, so
   `$cred.GetNetworkCredential().Password` works there too (R1 creates no `PSCredential`).
 - **Names and shortcut:** the prefix `Adm`; R1 builds `Get-AdmObject`, `Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
   `Get-AdmGroupMember` (`-Recursive`), `Search-AdmObject`, `Get-AdmVersion`, `Out-AdmGrid`, `Open-AdmObject` and
-  `Export-AdmList`; the write
-  names above stay reserved for R2. The window's shortcut is **Ctrl+Shift+P** (no existing binding uses it).
+  `Export-AdmList`; the names
+  of the write commands belong to R2 (a password reset is `Set-AdmAccountPassword`, as in RSAT). The window's shortcut is **Ctrl+Shift+P** (no existing binding uses it).
 - **The line editor:** our own WPF control without a new dependency; completion of commands, parameters and variables
-  through the engine plus completers on AD Manager's parameters (attribute names from the session's in-memory schema, DNs
+  through the engine plus completers on Sternik AD's parameters (attribute names from the session's in-memory schema, DNs
   from what the session already knows – never a directory read per keystroke); no file system completion in R1;
   highlighting from the parser's tokens; Shift+Enter inserts a line, Enter runs a complete command, Ctrl+C / Stop cancels;
   the history only in the window's memory (Up/Down, Ctrl+R); a line with a plain-text password is not remembered.
@@ -3062,7 +3531,7 @@ the implementation note is [docs/dev/r1-powershell-window.md](docs/dev/r1-powers
   moment.
 - A value with a parenthesis, an asterisk, a backslash or Polish characters (e.g. `Łukasz (Kraków)*`) in the
   `Search-AdmObject` parameters gives a correctly escaped filter (RFC 4515) – without extra results.
-- No write command – AD Manager's or RSAT's – changes AD without a preview and confirmation; after execution the change
+- No write command – Sternik AD's or RSAT's – changes AD without a preview and confirmation; after execution the change
   is in the audit, the report and the PowerShell history and can be rolled back; an RSAT write command that is not on
   the translated list, a call that cannot be translated and a write on the `AD:` drive are rejected with an
   explanation.
@@ -3073,18 +3542,18 @@ the implementation note is [docs/dev/r1-powershell-window.md](docs/dev/r1-powers
   on script block logging; the warnings 4104 PowerShell writes on its own for the commands it finds suspicious are in the
   event log where the PowerShell 7 event provider is registered); with transcription turned on by a GPO, the window warns
   before the first command; the password does not appear in the history or in the audit.
-- When a WDAC policy applies, the window works in ConstrainedLanguage mode, and AD Manager's commands work.
+- When a WDAC policy applies, the window works in ConstrainedLanguage mode, and Sternik AD's commands work.
 
 </details>
 
 ### Track V – Interface renewal (look, motion, icons) 🟡 (V1, V2: 🟡)
 
-**Goal:** make AD Manager as easy to use as the best current Windows tools and give it a current look: every page built
+**Goal:** make Sternik AD as easy to use as the best current Windows tools and give it a current look: every page built
 the same way, every function found by name, the result of every action shown in one place, calm motion that explains
 what changed, and a set of colourful icons of our own. The model the owner named is *Harden System Security* and
 *AppControl Manager* (WinUI 3): the ease of use is to match strongly, the look partly. The track adds no function and
 changes none of the six rules; lists with thousands of rows, keyboard work and the tests must not get worse. A parallel
-track – its stages are proposed to alternate with R1, P2 and N. Design note:
+track – its stages are proposed to alternate with R1, P2a + P4a and N. Design note:
 [docs/dev/v-interface-renewal.md](docs/dev/v-interface-renewal.md); the project's goals:
 [GOALS.md](docs/en/GOALS.md).
 
@@ -3155,8 +3624,13 @@ track – its stages are proposed to alternate with R1, P2 and N. Design note:
   density everywhere.
 - **V4** – shell: title bar with search, area strip (or navigation pane), home page, slimmer menus, a layout for
   narrow windows.
-- **V5** – settings as cards, one dialog style, teaching tips, "What's new".
-- **V6** – the large windows: property sheet, bulk editor, Correspondence, account review and the others.
+- **V5** – settings as cards, one dialog style, teaching tips, "What's new". **V5a** 🟡 – the settings part, pulled
+  ahead of V3 and V4: **built**, in 1.0.0 – one settings window with eleven categories, cards, search, marks,
+  resets, export and import, new settings and the ones that were in the file only
+  ([v5-settings.md](docs/dev/v5-settings.md), guide [SETTINGS.md](docs/en/SETTINGS.md)); one dialog style, teaching tips
+  and "What's new" stay in V5.
+- **V6** – the large windows: property sheet, bulk editor, Correspondence, account review and the others (the
+  Certificates window too).
 - **V7** – audit: High Contrast, screen reader, a keyboard shortcuts page, reduced motion in remote sessions,
   performance budgets, the guides.
 
@@ -3226,11 +3700,11 @@ simplifications in what already works.
   operations (after confirmation). When the computer's site is unknown (a computer outside the domain, the DsGetDcName
   locator does not respond), the "Any writable domain controller in my site" option is unavailable and the DC list
   comes only from the directory. A controller of another domain cannot be chosen – that requires a new connection.
-- **AdMng Watchdog on Linux – not verified with Windows domain controllers:** the Linux service has passed installation
-  tests on Debian 12 and 13 and tests against the Samba lab, but event forwarding from real domain controllers (WEF →
-  OpenWEC), the computer account password change with a deny entry for SELF, encryption of secrets with a vTPM
-  (systemd) and the GPO content of a real domain will only be confirmed by the pilot (list:
-  [WATCHDOG-LINUX.md, 7.4](docs/en/WATCHDOG-LINUX.md#74-what-the-pilot-is-to-settle)). AD Manager does not yet have an
+- **Sternik Watchdog on Linux – not verified with Windows domain controllers:** the Linux service has passed
+  installation tests on Debian 12 and 13 and tests against the Samba lab, but event forwarding from real domain
+  controllers (WEF → OpenWEC), the computer account password change with a deny entry for SELF, encryption of secrets
+  with a vTPM (systemd) and the GPO content of a real domain will only be confirmed by the pilot (list:
+  [WATCHDOG-LINUX.md, 7.4](docs/en/WATCHDOG-LINUX.md#74-what-the-pilot-is-to-settle)). Sternik AD does not yet have an
   editor for event retention and the database size limit; Exchange Online OAuth2 works on Linux only with a client
   secret; notifications that the service stopped because of a configuration error go only to the system journal.
   Details: [WATCHDOG.md, chapter 9](docs/en/WATCHDOG.md#9-limitations).
@@ -3243,7 +3717,18 @@ simplifications in what already works.
   filter falls back to the stream. Live refresh rereads the visible pages. Type-to-find works on the sort column (like
   in a phone book).
 - **ACL-based fields** ("Protect object from accidental deletion", "User cannot change password", "Manager can update
-  membership list") are shown read-only; there is no Security tab.
+  membership list") are built but not yet verified on Windows Server AD; protection does not cover a delete of a whole
+  subtree (the plan warns about it) and a unit created in the *New object* dialog is not protected automatically
+  (`New-AdmOrganizationalUnit` protects it by default)
+  ([HELPDESK.md](docs/en/HELPDESK.md#5-permission-options)).
+- **Security tab** – read only: no editing, no effective access, no auditing entries (SACL), no names for SIDs of
+  trusted forests. Built, not yet verified on Windows Server AD (that the entries agree with ADUC, two-domain forests)
+  and not yet seen on a screen ([HELPDESK.md](docs/en/HELPDESK.md#6-security-tab)).
+- **Delegate Control and the delegation review** – built, not yet verified on Windows Server AD (that the tasks write
+  what ADUC writes and the delegate can do them, how many setup and Exchange entries show as delegations) and not yet
+  seen on a screen; OUs and the domain only, users, groups and computers of the domain as principals, no editor of
+  arbitrary entries, no effective access and no auditing entries (SACL)
+  ([DELEGATION.md](docs/en/DELEGATION.md#6-limitations-and-pilot)).
 - **Logon hours** are shown in the local time of the operator's computer with the **current** offset from UTC – just
   like in ADUC. The domain controller applies them in UTC, so hours entered in winter (UTC+1) are displayed and take
   effect an hour later in summer (UTC+2) (the window shows the offset used). Time zones with a partial-hour offset (e.g.
@@ -3259,7 +3744,10 @@ simplifications in what already works.
   before – the DN; Ctrl+Shift+C copies the DNs of the selected objects. In the virtual list (VLV) only the loaded
   selected rows are copied ("Loading…" rows are skipped, and a message says how many there were), and the whole
   container cannot be selected – use Find or a saved view for that.
-- **LAPS and BitLocker** – no tabs; LAPS passwords are treated as confidential attributes (masked in the log).
+- **History, LAPS, BitLocker and password policy** – built, not yet verified on Windows Server AD and not yet seen on a
+  screen. Encrypted Windows
+  LAPS passwords are not decrypted (shown as encrypted); LAPS passwords are confidential attributes (masked in the log).
+  Guide: [HELPDESK.md](docs/en/HELPDESK.md).
 - **Computers (K1) – remote actions not verified on Windows.** CIM over WinRM (Kerberos only, the window's credentials),
   restart with a message (`Win32ShutdownTracker`), launching *Computer Management* and *Event Viewer* with another
   account (`runas /netonly`) and the KB5020276 rules for prestaged accounts will only be confirmed by the pilot; until
@@ -3272,19 +3760,40 @@ simplifications in what already works.
   (global catalog, the UPN check by Windows), the rules for computer accounts (KB5020276, KB5008102), RID pool
   exhaustion and the behavior with delegated permissions will be confirmed by the pilot
   ([list](docs/en/CREATING-ACCOUNTS.md#12-limitations-and-pilot)).
-  One container per run; no passwords from the sheet, mailboxes, home folders, account flags at creation and "Copy
-  user". Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
+  One container per run; no passwords from the sheet, mailboxes, home folders or account flags at creation, and no
+  template account for many rows of a sheet (one account is copied by *Copy…*). Excel copies hidden columns but not rows hidden by a filter, and leading zeros removed by Excel cannot be
   detected. The undo covers everything the window created, but works only until the window is closed; the counter
   number and the uniqueness of names are as current as the window's domain controller (replication).
-- **Assigning RFID cards (next release) – not tried with a real reader.** Built and verified with tests on a fake
-  directory, in the Samba lab and with UI tests on Windows that simulate a reader's keys; the TWN4's output and key
-  timing, the numbers printed on real cards and `serialNumber` on Windows Server AD will be confirmed by the pilot
+- **Copy user, Extract values, *E-mail addresses…*, the Exchange attributes of the *E-mail Addresses* page, the pasted
+  list and basket, the guided operations, group membership synchronization and DNS – not verified on Windows Server AD and
+  not yet seen on a screen.** They are verified with tests
+  on a fake directory (the DNS reading and record changes also on the Samba lab) and UI tests on Windows.
+  What only a real domain can confirm: [Copy user](docs/en/CREATING-ACCOUNTS.md#134-data-and-limitations),
+  [Extract values](docs/en/EXTRACT-VALUES.md#8-limitations-and-pilot),
+  [E-mail addresses](docs/en/E-MAIL.md#6-data-and-limitations),
+  [the Exchange attributes](docs/en/E-MAIL.md#7-the-e-mail-addresses-page-alias-target-address-and-custom-attributes),
+  [the list and basket](docs/en/PASTE-LIST.md#7-limits-and-pilot),
+  [guided operations](docs/en/WIZARDS.md#4-data-permissions-and-limitations),
+  [group synchronization](docs/en/GROUP-SYNC.md#7-limits-and-pilot),
+  [DNS](docs/en/DNS.md#9-what-this-stage-does-not-cover) (record changes: [chapter 8](docs/en/DNS.md#8-changing-records)).
+- **DHCP servers (read only) – never tried against a Windows DHCP server and not yet seen on a screen.** They are verified
+  with tests on a fake directory and a pretend DHCP server (the LDAP read of the authorised servers also on the Samba
+  lab) and UI tests on Windows. What only a real domain can confirm:
+  [DHCP](docs/en/DHCP.md#8-what-this-stage-does-not-cover).
+- **Assigning RFID cards (in 0.17.0) and finding the owner of a card (in 1.0.0) – not tried with a real reader.**
+  Built and verified with tests on a fake directory, in the Samba lab and with UI tests on Windows that simulate a
+  reader's keys; the TWN4's output and key timing, the numbers printed on real cards, `serialNumber` on Windows Server
+  AD, the owner's `uLLegPracCSN` and the lookup time in a large domain will be confirmed by the pilot
   ([list](docs/en/CARDS.md#10-limitations-and-pilot)). Only readers in keyboard mode (keyboard emulation) – PC/SC (CCID)
   and COM-port readers are not read. The card window must be in front; scans that go into other programs cannot be
   stopped. The duplicate check covers one attribute, persons (users, `inetOrgPerson`, contacts) and one domain – not
   computers, other domains of the forest, values your account may not read, a card written moments ago on another
   domain controller or the scans of a second card window; digits-only values can match in two readings (hex and
-  decimal), with no override. No Wiegand or facility-code formats.
+  decimal), with no override. No Wiegand or facility-code formats. Card attributes of text and digits syntaxes only
+  (no Integer, Large Integer or Octet String), one card attribute for every domain. *Find card owner* searches one
+  domain through one DC – no global catalog, no deleted objects – and finds only values your account may read; a scan
+  into another window is stopped, not looked up, and while it is open, fast typing ending with Enter in the program's
+  other windows (a password manager's auto-type) is stopped too.
 - **Account review (U2)** – the problem checks (lockout, passwords, expirations, inactivity, password hygiene,
   notification readiness) apply only to enabled accounts; "Disabled" and leftovers – only to disabled ones (excluding
   critical system accounts, e.g. krbtgt, Guest). "Never logged on" uses the same N as "Inactive" (`whenCreated`
@@ -3309,13 +3818,13 @@ simplifications in what already works.
   evaluated ("conditional" findings), and neither are the sites of member computers; the local accounts and groups of
   the computers themselves are out of scope (only what GPOs grant); SYSVOL only on Windows. Enterprise / Schema Admins
   of the forest root domain are not visible from a child domain.
-- **Messages to users (U1)** – sent by AD Manager directly over SMTP, by the Watchdog service (U1b: queue, secrets on
+- **Messages to users (U1)** – sent by Sternik AD directly over SMTP, by the Watchdog service (U1b: queue, secrets on
   the service side, Exchange Online OAuth2) or – since U5 – by the operator's classic Outlook; XOAUTH2 is not supported
   for direct sending – without Watchdog, the options for Exchange Online are a relay, an account with SMTP AUTH enabled
-  or Outlook. When sending through Watchdog, the service does not know AD Manager's list
-  of allowed link domains (AD Manager checks it), and the report shows a message "queued in the service" as
+  or Outlook. When sending through Watchdog, the service does not know Sternik AD's list
+  of allowed link domains (Sternik AD checks it), and the report shows a message "queued in the service" as
   accepted – the final result is in Watchdog's send log. The SMTP password has to be entered once per
-  session (it is not saved). The rate limit and the daily recipient limit are counted only by this AD Manager instance
+  session (it is not saved). The rate limit and the daily recipient limit are counted only by this Sternik AD instance
   (in memory, since it started) – other computers and the sender mailbox in other programs are not counted. `{$input:…}`
   fields have one value for all recipients. HTML content is pasted from Outlook, Word or a browser or edited as HTML
   source (no visual editor); the rendered preview (WebView2) requires the WebView2 Runtime – without it the HTML source
@@ -3327,7 +3836,7 @@ simplifications in what already works.
   *On behalf of*, delivery at a set time, voting buttons and reading them (the date filter of *Sent Items*), the editor
   on Windows and the `msExchRecipientTypeDetails` values in a hybrid environment will only be confirmed by the pilot
   ([list](docs/en/CORRESPONDENCE.md#14-pilot-checklist)). Only classic Outlook works (not the "new Outlook" or
-  Outlook on the web), at the same privilege level as AD Manager. The recipient list is not saved (after an
+  Outlook on the web), at the same privilege level as Sternik AD. The recipient list is not saved (after an
   interruption the file is loaded again, and the "already sent" journal skips the addresses already sent to); the
   journal knows only hashes of the addresses, is separate for each Windows user and does not take over the `wyslane.csv`
   journal of Korespondencja WPiA. The *Do not send* list and attachments are not remembered. In BCC mode the column
@@ -3335,13 +3844,14 @@ simplifications in what already works.
   and the votes are counted by the sender's Outlook. A query to mailbox owners matches people by the first and last name
   stored on the mailbox account – without this data (or without the Exchange schema and mailbox delegations) the result
   needs manual review; the *Last logon* of the mailbox account does not say whether the mailbox is in use. Only the
-  windows of one running AD Manager write to the "already sent" journal one after another. Two separately started
+  windows of one running Sternik AD write to the "already sent" journal one after another. Two separately started
   programs that send at the same moment wait for each other only through the journal's file lock, for at most 15 s;
   after that the sending reports a write error.
 - **Multiple connections and object comparison** – a modal window of one connection (confirmation, *Reset password*,
   *New Object*, settings) briefly blocks all windows of the application (one UI thread); two windows of the same domain
   do not see each other's changes immediately (live refresh or F5 helps), just like two ADUC consoles. The comparison is
-  read-only and puts side by side two objects from **different** windows; a missing value and a missing right to read it
+  read-only (apart from the *Copy memberships* wizard that the operator starts) and puts side by side two objects of
+  **different** windows, or two of one window (*Compare…*); a missing value and a missing right to read it
   look the same ("no value (or no read permission)"). Membership covers only groups from the domain of the given side
   – no groups of other domains of the forest and no memberships through foreign security principals (FSP members are
   only counted); the group and member lists are truncated to 5000 entries per side, and nested membership
@@ -3355,7 +3865,7 @@ simplifications in what already works.
 - **Group Policy (K2)** – verified on a fake directory and on the Samba 4.19 lab (SYSVOL through `smbclient`); writing
   to SYSVOL on Windows, the WPF windows and screenshot 23 are verified only by CI on Windows. Two-way compatibility of
   backups with GPMC, the GPMC permission level masks, the query format of WMI filters and the behavior of a GPO created
-  in AD Manager on a client (`gpresult /h`) will be confirmed by the pilot. GPO changes go to the window's controller –
+  in Sternik AD on a client (`gpresult /h`) will be confirmed by the pilot. GPO changes go to the window's controller –
   when it is not the PDC emulator, the tabs show a warning (switching is manual only). The operator's permissions are not
   checked up front (a missing right = an error in the preview results, the SYSVOL files return to their state before
   the change). Security settings are edited on the K4 tab (without the firewall, file and registry permissions and the
@@ -3374,27 +3884,37 @@ simplifications in what already works.
 - **Certificate Services (P1) – not verified on Windows Server AD with AD CS.** The overview is read-only and reads
   LDAP only: the *Enroll* right on the CA itself is assumed (*Authenticated Users*), while the CA configuration (ESC6,
   ESC7, ESC8, ESC11, ESC16), its updates (ESC15), the enforcement of strong mapping on the DCs (ESC10) and the KDC's
-  certificate store stay unknown until P4; OCSP – reachability only; KDC events – P5. From a child domain window the CA
+  certificate store stay unknown until P4b; OCSP – reachability only; KDC events – P5. From a child domain window the CA
   computers of the root domain and the trustees of other domains of the forest are not resolved (account count
   unknown). Samba has no AD CS, so everything but the LDAPS probe was verified on a fake directory; the windows and the
   screenshots 36–39 – only Windows CI; consistency with `pkiview.msc`, `certtmpl.msc`, Certipy and Locksmith will be
   confirmed by the pilot ([list](docs/en/CERTIFICATES.md#11-limitations-and-pilot)).
-- **Event logs (E1 and part of E2) – not verified on Windows Server AD.** Verified with tests on fake logs and with UI
-  tests on Windows. The pilot will confirm reading real computers over RPC and `.evtx` files, and a comparison with
-  LockoutStatus, EventCombMT and Event Viewer. Reading works only over RPC (WinRM later). The other Track E analyses
-  (Kerberos and RC4, NTLM, LDAP signing, logon history, account and group changes, DC health) come in later stages
-  ([EVENT-LOGS.md, chapter 7](docs/en/EVENT-LOGS.md#7-limitations-and-pilot)).
-- **PowerShell window (R1) – nobody has seen it on a screen yet.** Automated tests on Linux and Windows cover the
-  engine, the commands and the window. The pilot will check the coloured text, the completion list, screen readers,
-  real Group Policy logging, WDAC/AppLocker and a real Windows Server AD. There are no write commands and no RSAT
-  modules yet (R2, R3). PowerShell 7.6 makes `AdMng.exe` about 38 MB larger
-  ([POWERSHELL.md, chapter 12](docs/en/POWERSHELL.md#12-limitations-and-pilot)).
+- **Event logs (E1, E2 and part of E3) – not verified on Windows Server AD.** Verified with tests on fake logs and with
+  UI tests on Windows. The pilot will confirm
+  reading real computers over RPC and `.evtx` files, the logged formats the history and the hardening readiness depend on
+  (the newer 4768 and 4769 fields, the order of the values in 2886–2889), and a comparison with LockoutStatus, EventCombMT
+  and Event Viewer. The logons on a computer have not read a Windows computer yet; the pilot
+  must confirm the logged fields and the Remote Desktop log's permissions. Reading works only over RPC (WinRM later). LDAP channel binding, NTLM/Operational, the KDC events,
+  member server logs and DC health come in later stages
+  ([EVENT-LOGS.md, chapter 10](docs/en/EVENT-LOGS.md#10-limitations-and-pilot)).
+- **PowerShell window (R1 and parts of R2) – nobody has seen it on a screen yet.** Automated tests on Linux and
+  Windows cover the engine, the commands and the window, new objects and generated passwords included. The pilot will check the coloured text, the completion list, the panel of the pending plan and the passwords of
+  the preview, screen readers, real Group Policy logging, WDAC/AppLocker and a real Windows Server AD (password setting over
+  LDAPS and signed LDAP, the DC's password policy and creation rights). A part of R2 and the RSAT modules (R3) are still
+  missing. PowerShell 7.6 makes `AdMng.exe` about 38 MB larger
+  ([POWERSHELL.md, chapter 13](docs/en/POWERSHELL.md#13-limitations-and-pilot)).
 - **Interface renewal (V1, V2) – checked by tests, not by eye.** Nobody has yet looked at the status line, the action
-  buttons, status pills, empty lists, motion, the Mica background, High Contrast or the taskbar progress on a screen,
-  or heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2)). Stopping finishes
-  the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays,
-  and you undo it with the rollback plan. An execution left in the background loses its window, and with it its
-  results, *Retry failed* and *Undo*; the changes are in the session log.
+  buttons, status pills, empty lists, motion, the Mica background, High Contrast or the taskbar progress on a screen, or
+  heard them with a screen reader ([PILOT.md, 3.8](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). Stopping finishes
+  the object in progress, but not a whole action made of several objects: a new GPO stopped between its parts stays, and
+  you undo it with the rollback plan. An execution left in the background loses its window, and with it its results,
+  *Retry failed* and *Undo*; the changes are in the session log.
+- **Settings window (V5a, in 1.0.0) – checked by tests, not by eye.** Nobody has looked at the eleven pages, the
+  marks and the highlight of a search result in the light, dark and High Contrast themes, or at 1366 × 768 with 125 %
+  scaling, or heard them with a screen reader ([PILOT.md, I9](docs/en/PILOT.md#38-interface-renewal-v1-v2-v5a)). The
+  chapter of the guide in a page header is text, not a link (the guides are not shipped with the program); the window
+  stays modal; an older version that saves its settings sets the new ones back to their defaults
+  ([SETTINGS.md, chapter 16](docs/en/SETTINGS.md#16-limitations-and-pilot)).
 - **"Empty groups" filter** checks the `member` attribute and skips the default primary groups of the domain (Domain
   Users, Domain Guests, Domain Computers, Domain Controllers, Read-only Domain Controllers – by the domain SID); a custom
   group that is the primary group (`primaryGroupID`) of some accounts and has no other members may still be shown as
@@ -3415,7 +3935,8 @@ simplifications in what already works.
 | Bulk membership | F2 | F2 | F2 (nesting) | F2 | – |
 | CSV import (update / create) | F2 / F3 | F2 / F3 | F2 / F3 | F2 / F3 | – |
 | Mail / Exchange | F1 (tab), F3 (full) | – | F3 | F1, F3 | – |
-| Assigning RFID cards (next release) | F3 | – | – | – | – |
+| Assigning RFID cards | F3 | – | – | – | – |
+| Finding the owner of a card | F3 | – | – | F3 | – |
 | AD Recycle Bin | F4 | F4 | F4 | F4 | F4 (subtree) |
 | LAPS, BitLocker | – | F5 | – | – | – |
 | Delegation, ACL | F5–F6 | F5–F6 | F5–F6 | F5–F6 | F6 |
@@ -3427,6 +3948,7 @@ simplifications in what already works.
 | Inventory, reports, remote actions | – | K1 | – | – | – |
 | Group Policy: what it will get, links, inheritance | K5 (*What will the user get…*) | K5 (*What will the computer get…*) | – | – | K2 (links, blocking inheritance), K5 (new accounts in the container) |
 | Certificates on accounts (*Published Certificates*, *Name Mappings*, *Key Credentials*) | P1 (read), P3 (changes) | P1 (read), P3 (changes) | – | P1 (*Published Certificates*) | – |
+| Signing certificates for many people (*Issue certificates…*) | P2a + P4a | – | P2a + P4a (members) | – | P2a + P4a (accounts in the OU) |
 
 </details>
 
@@ -3451,7 +3973,7 @@ next phases:
 6. **CSV data source** (HR system?): format, encoding, uniqueness of `employeeID`.
 7. **Exchange:** on-premises, hybrid or only Entra/Exchange Online; whether address changes should go through AD.
 8. **Rarely used ADUC tabs in use** (RDS, Dial-in) – decides the scope of phase 6; certificates – Track P.
-9. **Messages to users (track U):** sending through the Watchdog service (recommended) or directly from AD_MNG; the
+9. **Messages to users (track U):** sending through the Watchdog service (recommended) or directly from Sternik AD; the
    sender mailbox (e.g. a shared helpdesk mailbox) and the reply address; who can send and to how many people at once;
    template content and footer approved by security (phishing protection) and the DPO (GDPR); whether copies stay in
    Sent Items; whether automatic reminders should replace the current scripts and with which thresholds.
@@ -3482,9 +4004,10 @@ next phases:
   10, often missing on Windows Server 2019 and 2022); without it the window shows the HTML source.
 - The *Correspondence* window (U5) and sending messages to users through Outlook require **classic Outlook**
   (Microsoft 365 Apps or Office 2016+) with a mail profile on the same computer, running at the same privilege level as
-  AD Manager (both without *Run as administrator*) – see [CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md#1-requirements).
-- Assigning RFID cards (next release) needs a card reader in keyboard mode (keyboard emulation), e.g. an Elatec TWN4
-  MultiTech – see [CARDS.md](docs/en/CARDS.md#2-the-reader).
+  Sternik AD (both without *Run as administrator*) – see [CORRESPONDENCE.md](docs/en/CORRESPONDENCE.md#1-requirements).
+- Assigning RFID cards needs a card reader in keyboard mode (keyboard emulation), e.g. an Elatec TWN4 MultiTech – see
+  [CARDS.md](docs/en/CARDS.md#2-the-reader); finding the owner of a card works with such a reader or a number typed
+  by hand.
 - To build: .NET SDK 10.0.
 
 **Ready-made version**
@@ -3522,7 +4045,7 @@ are shared by all windows; each window shows pinned and recently opened containe
 are modal for the whole program (they briefly block the other windows too). Details:
 [docs/dev/multi-window.md](docs/dev/multi-window.md).
 
-**AdMng Watchdog** (since version 0.3.0 – a Debian 12 or 13 server, amd64) is in the same release as the packages
+**Sternik Watchdog** (since version 0.3.0 – a Debian 12 or 13 server, amd64) is in the same release as the packages
 `admng-watchdog_<version>-1_amd64.deb` (one for both Debian versions) and `admng-openwec_…-deb12_amd64.deb` /
 `admng-openwec_…-deb13_amd64.deb` (the receiver of events from the domain controllers, GPL-3.0 – its sources are
 attached as `admng-openwec-…-source.tar.xz`), and between releases as the CI artifacts **admng-watchdog-deb** and
@@ -3531,13 +4054,16 @@ repository. Step-by-step installation (service account and keytab, permissions, 
 [docs/en/WATCHDOG-LINUX.md](docs/en/WATCHDOG-LINUX.md). The Windows service (archive `AdMng-Watchdog-0.2.0-win-x64.zip`) is
 only in release 0.2.0 and will not be developed further.
 
+File and package names use the identifier AdMng: the program is `AdMng.exe` in the archive
+`AdMng-<version>-win-x64.zip`, and the packages of Sternik Watchdog are `admng-…`.
+
 <details>
 <summary><b>How a release is made</b></summary>
 
 A release is created by the `.github/workflows/release.yml` workflow when a new description
 `docs/releases/v<version>.md` reaches a release branch (its first line may name the commit:
 `<!-- release-commit: <sha> -->`) or when a `v<version>` tag is pushed. The workflow builds and tests that commit on
-Windows (AD Manager; screenshots only for a major release `X.0.0` or when the notes contain
+Windows (Sternik AD; screenshots only for a major release `X.0.0` or when the notes contain
 `<!-- screenshots -->`) and on Linux (Debian packages of the Watchdog and OpenWEC with an installation test on
 Debian 12 and 13), creates the tag and the release with the application archive, the packages, the OpenWEC sources,
 the screenshots (if any) and SHA-256 checksums; a later change of the description only updates the release description.
@@ -3570,7 +4096,7 @@ The solution also builds on Linux (the WPF application is only compiled there); 
 systems.
 
 <details>
-<summary><b>AdMng Watchdog</b> – tests, lab and service smoke test</summary>
+<summary><b>Sternik Watchdog</b> – tests, lab and service smoke test</summary>
 
 Each test project in a separate `dotnet test` call:
 
@@ -3624,32 +4150,47 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 
 | Document | About |
 |---|---|
-| 🎯 [Goals](docs/en/GOALS.md) | what AD Manager is for and for whom, product goals and their measures, the rules that never bend, what it is not, where we are, the goals of the next releases and the road to 1.0 (proposals) |
-| 🏗 [Architecture](docs/en/ARCHITECTURE.md) | layers, directory session, change pipeline, UI, security, AdMng Watchdog, tests |
+| 🎯 [Goals](docs/en/GOALS.md) | what Sternik AD is for and for whom, product goals and their measures, the rules that never bend, what it is not, where we are, the goals of the next releases and the goals after 1.0 (proposals) |
+| 🏗 [Architecture](docs/en/ARCHITECTURE.md) | layers, directory session, change pipeline, UI, security, Sternik Watchdog, tests |
 | 📐 [Architecture decision records (ADR)](docs/en/adr/) | why WPF .NET 10, S.DS.P, no local data, one change pipeline, a session pinned to a DC … |
 | 🔬 [Research findings](docs/en/RESEARCH.md) | `dsa.msc`, ADAC, competing products, LDAP techniques |
-| 🛡 [AdMng Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
-| 🐧 [AdMng Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
-| 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot |
-| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window (next release): setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot |
+| 🛡 [Sternik Watchdog](docs/en/WATCHDOG.md) | features and configuration of the monitoring service |
+| 🐧 [Sternik Watchdog on Linux](docs/en/WATCHDOG-LINUX.md) | step-by-step deployment: AD, domain controllers, Debian server, packages, pilot, rollback |
+| 👥 [Creating multiple accounts](docs/en/CREATING-ACCOUNTS.md) | the *Multiple accounts…* wizard: pasting from Excel, CSV and `.xlsx`, column recognition, naming rules and the counter (kd201…), UPNs and addresses, initial passwords, the check, the change plan, results, undo, privacy, pilot; *Copy…* for one existing account |
+| 📤 [Extracting values](docs/en/EXTRACT-VALUES.md) | the *Extract values* window: sources, object types and conditions, columns, formats with a live preview, copying and saving to a file, recipes, privacy, limitations and pilot |
+| 📊 [Reports](docs/en/REPORTS.md) | the *Large groups*, *Object counts per OU* and *Membership of several users* windows: how to open them, scope, users from a selection, the basket or a pasted list, filters, counting nested members, matrix and paths, hand-off to the batch editor and the basket, CSV export, privacy, limitations and pilot |
+| ⚖ [Comparing objects and OUs](docs/en/COMPARE.md) | *Compare…* on two objects (attributes, membership, members, the *Copy memberships* wizard) and *Compare OUs…* (matching, compared attributes, states, copy and CSV export, incomplete results), privacy, limitations and pilot |
+| 🗂 [Saved queries](docs/en/SAVED-QUERIES.md) | the *Saved queries* node of the tree: folders and queries, JSON files (views), XML import and export (the XML format is not checked with `dsa.msc` yet), privacy, limits and pilot |
+| 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot; the Exchange attributes of the *E-mail Addresses* page |
+| 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, *Copy memberships…* from one account to others, *Inactive accounts…* (disable, note, move to quarantine) and *Delete quarantined accounts…*: what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
+| 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |
+| 📋 [Spreadsheet editor](docs/en/SHEET.md) | the *Edit in a sheet* window: rows and columns, editing in the grid, pasting from Excel, marks and conflicts, preview and undo, privacy, limits and pilot |
+| 🔁 [Synchronising group members](docs/en/GROUP-SYNC.md) | the *Synchronise group members* window: the group and the source (a list, a container or a saved view), the comparison and why members are left alone, removing and privileged groups, preview and undo, privacy, limits and pilot |
+| 💳 [Assigning RFID cards](docs/en/CARDS.md) | the *Assign cards…* window: setting up the TWN4 reader, the check scan, scanning, corrections, the number printed on a card and *Compare with a stored card*, the settings, the card stack, the keyboard and the guard, the duplicate check, security, limitations and pilot; the *Find card owner…* window: what is searched, the answer and its actions, the history, at a desk; card attributes and their formats |
 | 🖥 [Computers](docs/en/COMPUTERS.md) | computer review and reports, account life cycle, remote actions over WinRM, WinRM through Group Policy |
-| 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons; requirements (firewall, group, auditing) |
+| 🗝 [Delegation of control](docs/en/DELEGATION.md) | *Delegate Control* and the *delegation review*: the tasks and what they write, the plan, warnings and typed confirmations, what counts as a delegation, filters and CSV export, removing entries with undo, privacy, limitations and pilot |
+| 🗃 [Rarer property tabs](docs/en/ADUC-TABS.md) | the *Dial-in* tab of users and computers, the *UNIX Attributes* tab of users and groups and the *Password Replication Policy* of a read-only domain controller: what is written, warnings, what the tabs do not do, limitations and pilot |
+| 🧰 [Helpdesk](docs/en/HELPDESK.md) | change history of an object, LAPS passwords, BitLocker recovery keys and their search by key ID, password policy of a user and of the domain, permission options (protection from deletion, password change, manager updates members), the read-only *Security* tab |
+| 📋 [Event logs](docs/en/EVENT-LOGS.md) | event log reader for DCs, servers, workstations and `.evtx` files, lockout source, failed logons, account and group history, logons on a computer, hardening readiness (RC4, NTLM, unsigned LDAP); requirements (firewall, group, auditing) |
 | 📜 [Group Policy](docs/en/GROUP-POLICY.md) | Group Policy Objects in the tree, the *Group Policy* tab, GPO operations, security filtering, WMI filters, delegation, backups, comparison, settings editors, the "what will the computer get" model, Group Policy diagnostics, searching and copying settings, GPO cleanup |
 | 🏛 [Certificate Services](docs/en/CERTIFICATES.md) | read-only overview of the forest's PKI (stage P1): the *Public Key Services* node, CAs, NTAuth, CRLs, health, the HTTP URL check, the LDAPS certificates of the domain controllers, templates and enrollment rights, the ESC security review and its differences from Certipy and Locksmith, strong mapping and NTAuth readiness, certificate tabs on accounts, key masking, privacy and network, pilot |
 | 📨 [Correspondence](docs/en/CORRESPONDENCE.md) | the *Correspondence (Outlook)* window: recipients from files and from AD, fields, message, preview, sending through Outlook, the "already sent" journal, queries to mailbox owners, replies, troubleshooting, pilot |
-| ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stage R1): opening it, AD Manager's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, keyboard, troubleshooting, pilot |
+| ⚙ [Settings](docs/en/SETTINGS.md) | the settings window: the eleven categories and every setting with its default, search, marks and saving, restoring defaults, export and import, what is kept where |
+| 🌐 [DNS](docs/en/DNS.md) | DNS zones and records from AD: the zone list, the records of a zone, search in all zones, stale and deleted records, export, the DNS security review (chapter 7), changing records through the change plan (chapter 8), what this stage does not cover |
+| 🔌 [DHCP](docs/en/DHCP.md) | DHCP servers, read only: the authorised servers from AD, what reading a server needs, scopes and options, leases, reservations and the search by name, IP or MAC address, findings, export, what this stage does not cover |
+| ⌨ [PowerShell window](docs/en/POWERSHELL.md) | the *PowerShell* window (stages R1, R2a and R2b): opening it, Sternik AD's read commands with examples, escaping, results and the grid, exporting, history in memory only, ConstrainedLanguage and the trusted mode, what Group Policy logging does to it, changing and creating objects and resetting passwords through the pending plan, keyboard, troubleshooting, pilot |
 | ✅ [Pilot](docs/en/PILOT.md) | pilot checklist for Windows Server AD: environment, readiness check, scenarios with a Microsoft tool for comparison, reporting problems, results |
 | 🧪 [Test lab](tools/testlab/README.md) | Samba AD DC with "Polish company" data; [Watchdog in the lab](tools/testlab/watchdog/README.md) |
 | 🧑‍💻 [Developer notes](CLAUDE.md) | rules, project layout, commands, conventions (English) |
 
 ## 📄 License
 
-AD Manager and AdMng Watchdog are released under the [Apache 2.0](LICENSE) license – © 2025–2026 AD_MNG contributors,
+Sternik AD and Sternik Watchdog are released under the [Apache 2.0](LICENSE) license – © 2025–2026 AD_MNG contributors,
 see also [NOTICE](NOTICE).
 
 Exception: the files of the `admng-openwec` package in [`packaging/admng-openwec`](packaging/admng-openwec) are, like
 OpenWEC itself, licensed under GPL-3.0 ([details](packaging/admng-openwec/debian/copyright)). OpenWEC runs as a separate
-process and is not linked with AdMng Watchdog, so the GPL does not cover the AD_MNG code.
+process and is not linked with Sternik Watchdog, so the GPL does not cover the code of Sternik AD and Sternik Watchdog.
 
 ## 🔏 Code signing policy
 
@@ -3673,16 +4214,16 @@ Team roles:
 This program will not transfer any information to other networked systems unless specifically requested by the user
 or the person installing or operating it.
 
-AD Manager connects only to the domain controllers and servers the operator specifies (LDAP, WinRM, event logs, the
-AdMng Watchdog service, mail). It has only two connections to the internet, both at the operator's explicit request:
-downloading the ADMX templates of the Edge, Chrome and Firefox browsers (*Update templates…*) and – when the AIA, CDP or
-OCSP URLs in the forest's certificates name servers on the internet – *Check HTTP URLs* in the PKI overview (without
-credentials). The program has no telemetry and no automatic updates, and the HTML message preview does not fetch remote
-images or other resources. AdMng Watchdog sends notifications only to the channels configured by the service
-administrator.
+Sternik AD connects only to the domain controllers and servers the operator specifies (LDAP, WinRM, event logs, the
+Sternik Watchdog service, mail, the certification authority over DCOM). It has only two connections to the internet,
+both at the operator's explicit request: downloading the ADMX templates of the Edge, Chrome and Firefox browsers
+(*Update templates…*) and – when the AIA, CDP or OCSP URLs in the forest's certificates name servers on the internet –
+*Check HTTP URLs* in the PKI overview (without credentials). The program has no telemetry and no automatic updates, and
+the HTML message preview does not fetch remote images or other resources. Sternik Watchdog sends notifications only to
+the channels configured by the service administrator.
 
 ---
 
 <div align="center">
-<sub>AD Manager · WPF .NET 10 · live LDAP, zero directory data on disk · <a href="#top">⬆ back to top</a></sub>
+<sub>Sternik AD · WPF .NET 10 · live LDAP, zero directory data on disk · <a href="#top">⬆ back to top</a></sub>
 </div>

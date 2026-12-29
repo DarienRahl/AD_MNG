@@ -74,6 +74,41 @@ public sealed class LargeContainerVlvTests(LabFixture lab)
         Assert.True(beyond.Items.Count == 0 || beyond.Offset == Count, $"{beyond.Items.Count} items at {beyond.Offset}");
     }
 
+    /// <summary>
+    /// A seek with entries before its target - the anchored window of a locate on a DC that positions offset windows only
+    /// approximately (<see cref="VirtualRowList.ServerEstimates"/>): the server returns the entries before the target
+    /// (fewer at the start of the list), the target and the entries after it, and reports the target's position, not the
+    /// first entry's; in both directions and by offset too. A negative count of entries before is refused.
+    /// </summary>
+    [Fact]
+    public async Task Seek_WithEntriesBeforeTheTarget_ReturnsThem_AndTheTargetsPosition()
+    {
+        LabSettings.RequireLab();
+        var ct = TestContext.Current.CancellationToken;
+        var search = Search(await LargeOuAsync());
+        var descendingSearch = search with { Sort = new SortKey(Attr.Name, Descending: true) };
+
+        var middle = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(1500), BeforeCount = 99, Count = 100 }, ct);
+        var start = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(5), BeforeCount = 99, Count = 10, ContextId = middle.ContextId }, ct);
+        var end = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(Count - 3), BeforeCount = 4, Count = 10 }, ct);
+        var descending = await lab.Admin.GetVirtualListPageAsync(descendingSearch, new VirtualListRequest { SeekValue = Name(1500), BeforeCount = 3, Count = 2 }, ct);
+        var byOffset = await lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { Offset = 100, BeforeCount = 3, Count = 2 }, ct);
+
+        Assert.Equal(1500, middle.Offset);
+        Assert.Equal(Count, middle.TotalCount);
+        Assert.Equal(Enumerable.Range(1401, 199).Select(Name), middle.Items.Select(i => i.Name));
+        Assert.Equal(5, start.Offset);
+        Assert.Equal(Enumerable.Range(0, 15).Select(Name), start.Items.Select(i => i.Name));
+        Assert.Equal(Count - 3, end.Offset);
+        Assert.Equal(Enumerable.Range(Count - 7, 7).Select(Name), end.Items.Select(i => i.Name));
+        Assert.Equal(Count - 1 - 1500, descending.Offset);
+        Assert.Equal([Name(1503), Name(1502), Name(1501), Name(1500), Name(1499)], descending.Items.Select(i => i.Name));
+        Assert.Equal(100, byOffset.Offset);
+        Assert.Equal(Enumerable.Range(97, 5).Select(Name), byOffset.Items.Select(i => i.Name));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => lab.Admin.GetVirtualListPageAsync(search, new VirtualListRequest { SeekValue = Name(1), BeforeCount = -1 }, ct));
+    }
+
     [Fact]
     public async Task VirtualRowList_ReadsPagesOnDemand_SeeksAndRefreshes()
     {
@@ -116,6 +151,13 @@ public sealed class LargeContainerVlvTests(LabFixture lab)
         Assert.Equal(2000, await rows.FindPrefixAsync("kontakt 2", r => r.Name));
         Assert.Null(await rows.FindPrefixAsync("Zenon", r => r.Name));
 
+        // Samba answers exactly: every window starts where it was asked and holds the rows up to its count, the last one
+        // too - the list never takes it for a DC whose numbers are estimates.
+        await rows.EnsureLoadedAsync(Count - 1);
+        Assert.Equal(Name(Count - 1), rows.GetLoaded(Count - 1)?.Name);
+        Assert.Equal(Count, rows.Count);
+        Assert.False(rows.WindowsShowEstimates);
+
         var descendingSearch = search with { Sort = new SortKey(Attr.Name, Descending: true) };
         using (var descending = new VirtualRowList(
             await lab.Admin.GetVirtualListPageAsync(descendingSearch, new VirtualListRequest { Count = 100 }, ct),
@@ -138,11 +180,83 @@ public sealed class LargeContainerVlvTests(LabFixture lab)
             Assert.Equal(Count + 1, rows.Count);
             Assert.Equal("Kontakt 0000a Żółw", rows.GetLoaded(1)?.Name);
             Assert.True(rows.CachedPageCount <= 4);
+            Assert.False(rows.ServerEstimates);
         }
         finally
         {
             await lab.Admin.DeleteAsync(added, subtree: false, CancellationToken.None);
         }
+    }
+
+    /// <summary>
+    /// The list's server context is evicted by other virtual lists on the same session (another tab, a refresh, the
+    /// probe of another container): Samba keeps a few contexts per connection and refuses an older one
+    /// (unavailableCriticalExtension, LDAP 12). The list's seek - the locate of the quick search, type-to-find - is sent
+    /// once more without the context, through the list's own session (one DC), and finds the row.
+    /// </summary>
+    [Fact]
+    public async Task VirtualRowList_Seek_AfterOtherListsEvictedItsContext_SeeksAgainWithoutIt()
+    {
+        LabSettings.RequireLab();
+        var ct = TestContext.Current.CancellationToken;
+        var search = Search(await LargeOuAsync());
+        await using var session = await LabFixture.ConnectAsync(LabSettings.Plain(LabSettings.AdminUser), LabSettings.AdminPassword, cancellationToken: ct);
+        var context = new RowContext(
+            new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL")),
+            new AttributeFormatter(session.Schema),
+            DomainPolicy.Unknown,
+            DateTimeOffset.UtcNow);
+        var requests = new List<(VirtualListRequest Request, DirectoryException? Error)>();
+        using var rows = new VirtualRowList(
+            await session.GetVirtualListPageAsync(search, new VirtualListRequest { Count = 100 }, ct),
+            100,
+            async (request, token) =>
+            {
+                try
+                {
+                    var page = await session.GetVirtualListPageAsync(search, request, token);
+                    lock (requests)
+                    {
+                        requests.Add((request, null));
+                    }
+
+                    return page;
+                }
+                catch (DirectoryException ex)
+                {
+                    lock (requests)
+                    {
+                        requests.Add((request, ex));
+                    }
+
+                    throw;
+                }
+            },
+            obj => new ObjectRowViewModel(obj, context),
+            () => ObjectRowViewModel.CreatePlaceholder(context),
+            new InlineDispatcher(),
+            maxCachedPages: 4);
+        await rows.EnsureLoadedAsync(1500);
+        Assert.Equal(Name(1500), rows.GetLoaded(1500)?.Name);
+
+        // Other virtual lists of the same session, each a new server list (no context).
+        for (var i = 0; i < 8; i++)
+        {
+            var other = search with { Sort = new SortKey(Attr.Name, Descending: i % 2 == 0) };
+            await session.GetVirtualListPageAsync(other, new VirtualListRequest { Offset = i, Count = 5 }, ct);
+        }
+
+        requests.Clear();
+        Assert.Equal(2345, await rows.SeekAsync(Name(2345)));
+
+        Assert.Equal(Name(2345), rows.GetLoaded(2345)?.Name);
+        var seeks = requests.Where(r => r.Request.SeekValue is not null).ToList();
+        Assert.Equal(2, seeks.Count);
+        Assert.NotNull(seeks[0].Request.ContextId);
+        Assert.Equal(12, seeks[0].Error?.LdapResultCode);
+        Assert.Null(seeks[1].Request.ContextId);
+        Assert.Null(seeks[1].Error);
+        Assert.False(rows.ServerEstimates);
     }
 
     private static DirectorySearch Search(string ou) => new()

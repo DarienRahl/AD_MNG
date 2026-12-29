@@ -67,6 +67,9 @@ public sealed partial class DialogService : IGroupPolicyDialogs
         });
     }
 
+    /// <summary>How long a picker waits to hear that the folder it should open in exists.</summary>
+    private static readonly TimeSpan StartFolderWait = TimeSpan.FromSeconds(2);
+
     public Task<bool> ShowCopySettingsAsync(GpoCopySettingsViewModel dialog)
     {
         ArgumentNullException.ThrowIfNull(dialog);
@@ -76,13 +79,14 @@ public sealed partial class DialogService : IGroupPolicyDialogs
     /// <summary>The system folder picker (the only place a backup may go: a folder the operator chooses, rule 1).</summary>
     public async Task<string?> PickFolderAsync(string title, string? initialFolder)
     {
+        var start = await StartFolderAsync(initialFolder).ConfigureAwait(true);
         string? folder = null;
         await OnUiThreadAsync(() =>
         {
             var dialog = new OpenFolderDialog { Title = title, Multiselect = false };
-            if (!string.IsNullOrWhiteSpace(initialFolder) && System.IO.Directory.Exists(initialFolder))
+            if (start is not null)
             {
-                dialog.InitialDirectory = initialFolder;
+                dialog.InitialDirectory = start;
             }
 
             var owner = _windows.GetOwner();
@@ -94,5 +98,28 @@ public sealed partial class DialogService : IGroupPolicyDialogs
             return folder is not null;
         }).ConfigureAwait(true);
         return folder;
+    }
+
+    /// <summary>
+    /// The folder a file or folder picker opens in: <paramref name="folder"/> when it exists and says so in time, else null (the
+    /// system then chooses). Asked off the UI thread and only briefly: a share that does not answer would otherwise hold the
+    /// program for as long as the network waits, here and again inside the picker.
+    /// </summary>
+    private static async Task<string?> StartFolderAsync(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return null;
+        }
+
+        try
+        {
+            var exists = Task.Run(() => System.IO.Directory.Exists(folder));
+            return await exists.WaitAsync(StartFolderWait).ConfigureAwait(false) ? folder : null;
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
     }
 }

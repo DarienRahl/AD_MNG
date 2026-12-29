@@ -348,7 +348,7 @@ public sealed partial class RecipientsPageViewModel
             return;
         }
 
-        var pattern = SafePattern(_downloadsPattern);
+        var pattern = SafePattern(Services.Settings.Current.Correspondence.DownloadsPattern);
         string? newest;
         try
         {
@@ -538,10 +538,7 @@ public sealed partial class RecipientsPageViewModel
         return (added, Localizer.Format(L.CorrespondenceRecipients.ExclusionsAdded, added, _excluded.Count));
     }
 
-    /// <summary>A file name pattern without directories (a pattern with a path falls back to the default).</summary>
-    private static string SafePattern(string pattern) =>
-        string.IsNullOrWhiteSpace(pattern) || pattern.Contains("..", StringComparison.Ordinal) || pattern.IndexOfAny(['/', '\\', ':']) >= 0
-            || pattern.IndexOfAny(Path.GetInvalidFileNameChars().Where(c => c is not '*' and not '?').ToArray()) >= 0
-            ? CorrespondenceSettings.DefaultDownloadsPattern
-            : pattern.Trim();
+    /// <summary>A file name pattern without directories (an empty pattern or one with a path falls back to the default).</summary>
+    private static string SafePattern(string? pattern) =>
+        !string.IsNullOrWhiteSpace(pattern) && CorrespondenceSettings.IsValidDownloadsPattern(pattern) ? pattern.Trim() : CorrespondenceSettings.DefaultDownloadsPattern;
 }

@@ -152,3 +152,9 @@ Without a connector (or with a single DC) only the current DC is read.
 * App: UI test (Tools menu → window → run → tile → list), smoke test entry, screenshot `17-account-review.png`.
 * Lab (Samba): own OU with users in every state (locked, expired, expiring, never logged on, FGPP via a PSO), the review
   against the real DC, clean-up.
+
+## 8. Added later
+
+[p3-daily-small.md](p3-daily-small.md): the *Locked now* list has *Bad password attempts (all DCs)* (`badPwdCount` and
+`badPasswordTime` from every DC, per DC, never summed, read like the exact last logon of chapter 5), and the *Inactive*,
+*Never logged on* and *Disabled* lists hand accounts over to the inactive accounts wizard.

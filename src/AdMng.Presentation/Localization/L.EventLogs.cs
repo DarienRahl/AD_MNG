@@ -275,6 +275,27 @@ public static partial class L
         /// <summary>{0} = the domain.</summary>
         public const string ReportTitle = "EvtLog.ReportTitle";
 
+        /// <summary>The warning of the event log documents when the DC list could not be read; {0} = the DCs checked.</summary>
+        public const string DcListUnread = "EvtLog.DcListUnread";
+
+        /// <summary>The same for a summary line; {0} = the DCs checked.</summary>
+        public const string DcListUnreadSummary = "EvtLog.DcListUnreadSummary";
+
+        /// <summary>Appended to a sentence about the DCs; {0} = the DCs checked.</summary>
+        public const string DcCheckedOnly = "EvtLog.DcCheckedOnly";
+
+        /// <summary>No log was read completely and the DC list could not be read.</summary>
+        public const string DcListUnreadNothing = "EvtLog.DcListUnreadNothing";
+
+        /// <summary>Without the DC list a DC that relayed attempts cannot be told from a client.</summary>
+        public const string DcListUnreadRelays = "EvtLog.DcListUnreadRelays";
+
+        /// <summary>Above the sources of the reader; {0} = the one DC offered.</summary>
+        public const string DcListUnreadSources = "EvtLog.DcListUnreadSources";
+
+        /// <summary>No event matches, and the DC list could not be read; {0} = the DC read.</summary>
+        public const string NoRecordsListUnknown = "EvtLog.NoRecordsListUnknown";
+
         /// <summary>"Zapisz zapytanie" with a new name when the limit is reached; {0} = the limit.</summary>
         public const string SavedQueriesFull = "EvtLog.SavedQueriesFull";
     }

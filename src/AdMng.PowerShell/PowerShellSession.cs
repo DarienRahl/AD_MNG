@@ -15,9 +15,9 @@ using SmaPowerShell = System.Management.Automation.PowerShell;
 namespace AdMng.PowerShell;
 
 /// <summary>
-/// One window's PowerShell session (docs/dev/r1-powershell-window.md 4.1): one runspace made from the AD Manager initial
+/// One window's PowerShell session (docs/dev/r1-powershell-window.md 4.1): one runspace made from the Sternik AD initial
 /// session state - an allow-list of commands (<see cref="CommandGuards"/>) - never shared with another window, with the custom host
-/// and AD Manager's commands. It refuses what the text of a command would do past that list (<see cref="InputGuard"/>), runs one
+/// and Sternik AD's commands. It refuses what the text of a command would do past that list (<see cref="InputGuard"/>), runs one
 /// pipeline at a time and streams what the pipeline produces as <see cref="PowerShellOutputItem"/>s, in memory only. No job
 /// outlives its command: a job left in the session's job repository is stopped when the command ends, on Stop and on dispose. A
 /// command that Stop cannot end (stuck in .NET code) is left to its thread after the grace period, and the session goes on in a new
@@ -494,7 +494,7 @@ public sealed class PowerShellSession : IPowerShellSession
 
     /// <summary>
     /// The engine's default state (it brings the formatting and type data, the providers and the built-in variables) reduced to the
-    /// window's allow-list of commands (<see cref="CommandGuards.Apply"/>), plus AD Manager's commands.
+    /// window's allow-list of commands (<see cref="CommandGuards.Apply"/>), plus Sternik AD's commands.
     /// </summary>
     private static InitialSessionState CreateInitialState(PowerShellSessionOptions options)
     {
@@ -514,12 +514,21 @@ public sealed class PowerShellSession : IPowerShellSession
         state.Variables.Add(new SessionStateVariableEntry(
             "PSModuleAutoLoadingPreference",
             PSModuleAutoLoadingPreference.None,
-            "Modules are not loaded automatically in the AD Manager PowerShell window."));
+            "Modules are not loaded automatically in the Sternik AD PowerShell window."));
         CommandGuards.Apply(state);
         AdmFormats.Apply(state);
         foreach (var entry in AdmCommands.Entries())
         {
             state.Commands.Add(entry);
+        }
+
+        if (options.PlanHost is not null)
+        {
+            // The commands that fill the window's pending plan (R2a): only a window that has a plan offers them.
+            foreach (var entry in AdmCommands.PlanEntries())
+            {
+                state.Commands.Add(entry);
+            }
         }
 
         foreach (var entry in options.ExtraCommands)
@@ -575,6 +584,9 @@ public sealed class PowerShellSession : IPowerShellSession
     private Engine CreateEngine(PSLanguageMode mode)
     {
         _options.RunspaceCreating?.Invoke(Interlocked.Increment(ref _runspaces));
+
+        // Before anything of the window's engine is compiled: no [adsi], WMI or CIM session in ConstrainedLanguage (rule 5).
+        ConstrainedTypeGuard.Apply();
         var raw = new WindowHostRawUserInterface(Volatile.Read(ref _width));
         var host = new WindowHost(_version, _culture, raw);
         var runspace = RunspaceFactory.CreateRunspace(host, CreateInitialState(_options));
@@ -587,9 +599,10 @@ public sealed class PowerShellSession : IPowerShellSession
         runspace.Open();
         try
         {
+            SetInitialLocation(runspace, _options.InitialLocation);
             runspace.SessionStateProxy.InvokeCommand.PostCommandLookupAction = ScriptFileGuard.DropScriptFiles;
             var setup = SetUp(runspace);
-            WindowRegistry.Register(runspace, new WindowEntry(_options.Context, setup.Bridge));
+            WindowRegistry.Register(runspace, new WindowEntry(_options.Context, setup.Bridge, _options.PlanHost));
             runspace.SessionStateProxy.LanguageMode = mode;
             return new Engine(runspace, host, raw, setup.Jobs, setup.OutDefault);
         }
@@ -598,6 +611,30 @@ public sealed class PowerShellSession : IPowerShellSession
             WindowRegistry.Remove(runspace);
             runspace.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Sets the runspace's location to <paramref name="folder"/> (docs/dev/microsoft-store.md D28), taken literally – its name may hold
+    /// brackets –; nothing when it is empty or the engine cannot enter it (a Documents folder on a share that is gone): the runspace then
+    /// keeps the process's current directory, and the window works as before.
+    /// </summary>
+    private static void SetInitialLocation(Runspace runspace, string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            return;
+        }
+
+        try
+        {
+            runspace.SessionStateProxy.Path.SetLocation(WildcardPattern.Escape(folder));
+        }
+        catch (Exception error) when (error is ItemNotFoundException or System.Management.Automation.DriveNotFoundException or ProviderNotFoundException
+            or PSArgumentException or PSNotSupportedException or PSInvalidOperationException or ArgumentException or IOException
+            or UnauthorizedAccessException)
+        {
+            // Not there or not allowed: the process's current directory stays the location.
         }
     }
 
@@ -925,6 +962,9 @@ public sealed class PowerShellSession : IPowerShellSession
         var ps = SmaPowerShell.Create();
         ps.Runspace = engine.Runspace;
         ps.AddScript(script, useLocalScope: false);
+
+        // A script the history would not take (a plain-text secret, or a text it cannot judge): no error of it quotes a line (ErrorText).
+        var hidesSource = !PowerShellHistoryPolicy.ShouldRemember(script);
         var output = new PSDataCollection<PSObject>();
         if (objects)
         {
@@ -943,14 +983,14 @@ public sealed class PowerShellSession : IPowerShellSession
             // its -Transcript is bound to false: a parameter bound here is never taken from $PSDefaultParameterValues, where one allowed
             // line ('Out-Default:Transcript' = $true) would otherwise send the output of Out-Default to the transcript only.
             ps.Commands.Commands[0].MergeMyResults(PipelineResultTypes.Error, PipelineResultTypes.Output);
-            ps.AddCommand(new CmdletInfo(WindowOutputCommand.Name, typeof(WindowOutputCommand)));
+            ps.AddCommand(new CmdletInfo(WindowOutputCommand.Name, typeof(WindowOutputCommand))).AddParameter("HideSource", hidesSource);
             ps.AddCommand(engine.OutDefault).AddParameter("Transcript", false);
 
             // Nothing is expected here; whatever still reaches the pipeline's own error stream is shown rather than lost.
             ps.Streams.Error.DataAdded += (_, e) => sink.Post(new PowerShellTextItem(PowerShellStream.Error, ps.Streams.Error[e.Index].ToString() + "\n"));
         }
 
-        var run = new ActiveRun(engine, ps, channel, stop, sink);
+        var run = new ActiveRun(engine, ps, channel, stop, sink) { HidesSource = hidesSource };
         lock (_sync)
         {
             _run = run;
@@ -1003,7 +1043,7 @@ public sealed class PowerShellSession : IPowerShellSession
             {
                 state = PowerShellRunState.Failed;
                 hadErrors = true;
-                run.Sink.Post(new PowerShellTextItem(PowerShellStream.Error, ErrorText.Describe(error) + "\n"));
+                run.Sink.Post(new PowerShellTextItem(PowerShellStream.Error, ErrorText.Describe(error, quoteScript: !run.HidesSource) + "\n"));
             }
         }
         else if (stopped || run.Ps.InvocationStateInfo.State == PSInvocationState.Stopped)
@@ -1072,7 +1112,7 @@ public sealed class PowerShellSession : IPowerShellSession
 
         // The engine's stop waits until the pipeline stopped. BeginStop waits on a foreground thread of its own, which for a pipeline
         // that never returns would keep the process alive after its last window closed; the window stops on a background thread.
-        var stopper = new Thread(() => StopPipeline(run.Ps)) { IsBackground = true, Name = "AD Manager PowerShell stop" };
+        var stopper = new Thread(() => StopPipeline(run.Ps)) { IsBackground = true, Name = "Sternik AD PowerShell stop" };
         stopper.Start();
         _ = Task.Delay(_grace, _time).ContinueWith(_ => Leave(run), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
@@ -1085,7 +1125,7 @@ public sealed class PowerShellSession : IPowerShellSession
             return;
         }
 
-        var stopper = new Thread(() => StopPipeline(completion.Ps)) { IsBackground = true, Name = "AD Manager PowerShell completion stop" };
+        var stopper = new Thread(() => StopPipeline(completion.Ps)) { IsBackground = true, Name = "Sternik AD PowerShell completion stop" };
         stopper.Start();
         _ = Task.Delay(_grace, _time).ContinueWith(_ => LeaveCompletion(completion), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
@@ -1263,6 +1303,9 @@ public sealed class PowerShellSession : IPowerShellSession
         public CancellationTokenSource Stop { get; }
 
         public OutputSink Sink { get; }
+
+        /// <summary>The script carries a plain-text secret: the text of its terminating error quotes no line.</summary>
+        public bool HidesSource { get; init; }
 
         /// <summary>Set (to 1) by the first stop request.</summary>
         public int StopRequested;

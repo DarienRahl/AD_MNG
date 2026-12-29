@@ -485,12 +485,14 @@ public sealed class CorrespondenceWindowTests
     [Fact]
     public Task SettingsTab_ShowsTheOutlookSection_ForTheOutlookTransport() => WpfTestHost.RunAsync(async () =>
     {
-        await using var context = await UiTestContext.CreateAsync(language: "pl");
+        // The window is left with unsaved settings: its close question (docs/dev/v5-settings.md D10) is answered, never shown.
+        await using var context = await UiTestContext.CreateAsync(
+            language: "pl", configure: services => services.Replace(ServiceDescriptor.Singleton<IDialogService>(new ScriptedDialogService { ConfirmAnswer = true })));
         var settings = context.Services.GetRequiredService<IDialogViewModelFactory>().CreateSettings();
         var window = (SettingsWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(settings);
         UiTestSupport.ShowOffScreen(window);
         await window.Initialization;
-        window.SettingsTabs.SelectedItem = window.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         await UiTestSupport.WaitForIdleAsync();
         var messages = settings.Messages!;
 

@@ -94,6 +94,9 @@ public static partial class L
     {
         public const string WindowTitleConnected = "Shell.WindowTitleConnected";
 
+        /// <summary>{0} = the canonical path of the start container (N7) that could not be opened.</summary>
+        public const string StartLocationNotOpened = "Shell.StartLocationNotOpened";
+
         /// <summary>{0} = domain, {1} = account (with the ordinal of a second identical window), {2} = app title.</summary>
         public const string WindowTitleConnection = "Shell.WindowTitleConnection";
 
@@ -370,6 +373,9 @@ public static partial class L
         public const string Delegation = "Pages.Delegation";
         public const string Location = "Pages.Location";
         public const string ManagedBy = "Pages.ManagedBy";
+        public const string DialIn = "Pages.DialIn";
+        public const string UnixAttributes = "Pages.UnixAttributes";
+        public const string PasswordReplication = "Pages.PasswordReplication";
     }
 
     public static class Settings
@@ -407,5 +413,251 @@ public static partial class L
         public const string InactiveDays = "Settings.InactiveDays";
         public const string LiveUpdates = "Settings.LiveUpdates";
         public const string OutOfRange = "Settings.OutOfRange";
+
+        // ---- The settings renewal (docs/dev/v5-settings.md): the window's own words. The texts of the categories and cards
+        // are a key family of the catalog (Settings.Category.{id}, Settings.Card.{id}.Title/.Description/.Keywords); the
+        // choices of the new settings are families of DisplayNames (Settings.Startup.{choice} ...).
+
+        /// <summary><em>On</em> – a switch that is on (D5), and a default in a tool tip.</summary>
+        public const string On = "Settings.On";
+
+        /// <summary><em>Off</em>.</summary>
+        public const string Off = "Settings.Off";
+
+        /// <summary><em>Export and copy</em> – the section of <em>Lists and export</em>.</summary>
+        public const string ExportSection = "Settings.ExportSection";
+
+        /// <summary><em>Preview and dates</em> – the expander of <em>E-mail messages</em> (N11).</summary>
+        public const string PreviewAndDatesSection = "Settings.PreviewAndDatesSection";
+
+        /// <summary>
+        /// <em>Guide:</em> – the words before the category's chapter of the settings guide in the page header (D4, unit 5); the
+        /// chapter itself is <see cref="AdMng.Presentation.Settings.Catalog.SettingCategory.GuideKey"/>.
+        /// </summary>
+        public const string GuideHeading = "Settings.GuideHeading";
+
+        /// <summary><em>As in Windows</em> – the automatic CSV separator in a tool tip (without the separator itself).</summary>
+        public const string CsvSeparatorAutomaticShort = "Settings.CsvSeparatorAutomaticShort";
+
+        /// <summary><em>{0}: at most {1} characters.</em></summary>
+        public const string TooLong = "Settings.TooLong";
+
+        /// <summary><em>{0}: a file name pattern without a folder, for example *kontakty*.csv.</em></summary>
+        public const string DownloadsPatternInvalid = "Settings.DownloadsPatternInvalid";
+
+        /// <summary><em>Pinned container: {0}</em> – an entry of <em>Open after connecting</em> (N7).</summary>
+        public const string StartLocationPinnedItem = "Settings.StartLocationPinnedItem";
+
+        /// <summary>The note while <em>Connect at once</em> is chosen (N1, D16): Shift, and only the first window.</summary>
+        public const string StartupNote = "Settings.StartupNote";
+
+        /// <summary><em>Takes effect after the program is restarted.</em> – the note of a changed background.</summary>
+        public const string RestartNote = "Settings.RestartNote";
+
+        /// <summary><em>Restore default columns</em> – the action of <em>Your own columns</em> (N13, on Save).</summary>
+        public const string ClearColumns = "Settings.ClearColumns";
+
+        /// <summary>
+        /// <em>{0} ({1})</em> – a stored time zone the list lacks (N11, D17): the zone's display name and the stored id, so it
+        /// never reads like the listed zone it stands for.
+        /// </summary>
+        public const string TimeZoneOwnEntry = "Settings.TimeZoneOwnEntry";
+
+        /// <summary>The marks of a card (D6) and its restore (D9).</summary>
+        public static class Marks
+        {
+            /// <summary><em>Custom</em> – the pill of a preference that differs from its default.</summary>
+            public const string Custom = "Settings.Marks.Custom";
+
+            /// <summary><em>Default: {0}</em> – the tool tip of the pill.</summary>
+            public const string DefaultValue = "Settings.Marks.DefaultValue";
+
+            /// <summary><em>Not set</em> – an empty configuration value.</summary>
+            public const string NotSet = "Settings.Marks.NotSet";
+
+            /// <summary><em>Restore the default</em> – the tool tip of the restore button when the default has no short text.</summary>
+            public const string Restore = "Settings.Marks.Restore";
+
+            /// <summary><em>Restore the default ({0})</em> – its tool tip with the default.</summary>
+            public const string RestoreValue = "Settings.Marks.RestoreValue";
+
+            /// <summary><em>Restore the default: {0}</em> – its name for a screen reader, {0} the card's title.</summary>
+            public const string RestoreName = "Settings.Marks.RestoreName";
+        }
+
+        /// <summary>The unsaved changes (D6, D10, D11).</summary>
+        public static class Unsaved
+        {
+            /// <summary><em>Unsaved changes: {0}</em> – the footer (a colon, no plural forms).</summary>
+            public const string Count = "Settings.Unsaved.Count";
+
+            /// <summary><em>Discard unsaved changes ({0})?</em> – Cancel, Esc and the title bar with unsaved changes.</summary>
+            public const string Discard = "Settings.Unsaved.Discard";
+
+            /// <summary><em>{0}, unsaved changes: {1}</em> – the automation name of a category item.</summary>
+            public const string CategoryName = "Settings.Unsaved.CategoryName";
+
+            /// <summary><em>{0}, has a value that is not valid</em> – the same, for a category with an error.</summary>
+            public const string CategoryInvalid = "Settings.Unsaved.CategoryInvalid";
+
+            /// <summary><em>Show</em> – the button of the error note: selects the category of the value.</summary>
+            public const string ShowError = "Settings.Unsaved.ShowError";
+        }
+
+        /// <summary>Restoring defaults (D9): only the draft changes; Save writes it.</summary>
+        public static class Reset
+        {
+            /// <summary><em>Restore defaults in this category</em> – the preferences of the category.</summary>
+            public const string Category = "Settings.Reset.Category";
+
+            /// <summary><em>Restore all defaults…</em></summary>
+            public const string AllButton = "Settings.Reset.AllButton";
+
+            /// <summary>The box of <em>Restore all defaults</em>: also the configuration.</summary>
+            public const string AlsoConfiguration = "Settings.Reset.AlsoConfiguration";
+
+            /// <summary><em>Restore all defaults?</em> – the question's title.</summary>
+            public const string AllTitle = "Settings.Reset.AllTitle";
+
+            /// <summary>The question without the box: preferences only.</summary>
+            public const string AllPreferences = "Settings.Reset.AllPreferences";
+
+            /// <summary>The question with the box: preferences and the configuration.</summary>
+            public const string AllWithConfiguration = "Settings.Reset.AllWithConfiguration";
+        }
+
+        /// <summary>The search of the settings (D8).</summary>
+        public static class Search
+        {
+            /// <summary><em>Search settings (Ctrl+F)</em></summary>
+            public const string Placeholder = "Settings.Search.Placeholder";
+
+            /// <summary><em>Results for “{0}”: {1}</em></summary>
+            public const string Results = "Settings.Search.Results";
+
+            /// <summary><em>No setting matches “{0}”.</em></summary>
+            public const string NoResults = "Settings.Search.NoResults";
+
+            /// <summary><em>Clear search</em></summary>
+            public const string Clear = "Settings.Search.Clear";
+
+            /// <summary><em>Search results</em> – the name of the page of results and of its list.</summary>
+            public const string Title = "Settings.Search.Title";
+        }
+
+        /// <summary><em>Advanced</em> – the expander of <em>Connections</em> that holds the time limits (N3, N4).</summary>
+        public const string AdvancedSection = "Settings.AdvancedSection";
+
+        /// <summary><em>Categories of the settings</em> – the name of the category list for a screen reader (D2).</summary>
+        public const string CategoriesName = "Settings.CategoriesName";
+
+        /// <summary><em>Settings: {0}</em> – the palette entry of a category (D8), {0} its name.</summary>
+        public const string PaletteEntry = "Settings.PaletteEntry";
+
+        /// <summary>Export and import of the settings (D15) and the settings folder (D13), in <em>Saved data</em>.</summary>
+        public static class Transfer
+        {
+            /// <summary><em>Export…</em></summary>
+            public const string ExportButton = "Settings.Transfer.ExportButton";
+
+            /// <summary><em>Import…</em></summary>
+            public const string ImportButton = "Settings.Transfer.ImportButton";
+
+            /// <summary>The export's box of the operator's own addresses and the SMTP server (ticked by default).</summary>
+            public const string MailSenderGroup = "Settings.Transfer.MailSenderGroup";
+
+            /// <summary>The export's box of the saved connections (unticked by default).</summary>
+            public const string ConnectionsGroup = "Settings.Transfer.ConnectionsGroup";
+
+            /// <summary><em>Save or cancel your changes first.</em> – why Export is disabled.</summary>
+            public const string SaveFirst = "Settings.Transfer.SaveFirst";
+
+            /// <summary><em>Settings exported to {0}.</em> – {0} the file name.</summary>
+            public const string Exported = "Settings.Transfer.Exported";
+
+            /// <summary>The lead of a failed export.</summary>
+            public const string ExportFailed = "Settings.Transfer.ExportFailed";
+
+            /// <summary><em>Imported settings: {0} (categories: {1}) – not saved yet. Check them and click Save.</em></summary>
+            public const string Imported = "Settings.Transfer.Imported";
+
+            /// <summary>An import that changed nothing: every value of the file is already the draft's.</summary>
+            public const string ImportedNothing = "Settings.Transfer.ImportedNothing";
+
+            /// <summary>The SMTP pin and the TLS warning are confirmed on each computer (the line of a trust fallback).</summary>
+            public const string TrustNote = "Settings.Transfer.TrustNote";
+
+            /// <summary>The lead of a failed import.</summary>
+            public const string ImportFailed = "Settings.Transfer.ImportFailed";
+
+            /// <summary><em>This is not a settings file of {0}.</em> – {0} = <see cref="App.ShortTitle"/>.</summary>
+            public const string NotASettingsFile = "Settings.Transfer.NotASettingsFile";
+
+            /// <summary><em>Open folder</em></summary>
+            public const string OpenFolder = "Settings.Transfer.OpenFolder";
+
+            /// <summary>The settings folder could not be opened.</summary>
+            public const string FolderNotOpened = "Settings.Transfer.FolderNotOpened";
+        }
+
+        /// <summary>The buttons of the link cards (D12, D13): each closes the window and runs a palette command.</summary>
+        public static class Link
+        {
+            /// <summary><em>Manage…</em> – the saved filters.</summary>
+            public const string Manage = "Settings.Link.Manage";
+
+            /// <summary><em>Open account review</em></summary>
+            public const string OpenAccountReview = "Settings.Link.OpenAccountReview";
+
+            /// <summary><em>Open event logs</em></summary>
+            public const string OpenEventLogs = "Settings.Link.OpenEventLogs";
+
+            /// <summary><em>Open Correspondence (Outlook)</em></summary>
+            public const string OpenCorrespondence = "Settings.Link.OpenCorrespondence";
+
+            /// <summary><em>Open computer review</em></summary>
+            public const string OpenComputerReview = "Settings.Link.OpenComputerReview";
+
+            /// <summary><em>Open Watchdog</em></summary>
+            public const string OpenWatchdog = "Settings.Link.OpenWatchdog";
+        }
+
+        /// <summary>The <em>Cards</em> category (D14): the summary of the card settings and the attribute pickers.</summary>
+        public static class Cards
+        {
+            /// <summary><em>{0} · {1} · schema of {2}</em> – the attribute, its syntax and the domain whose schema was read.</summary>
+            public const string AttributeInSchema = "Settings.Cards.AttributeInSchema";
+
+            /// <summary><em>{0} · not in the schema of {1}</em></summary>
+            public const string AttributeNotInSchema = "Settings.Cards.AttributeNotInSchema";
+
+            /// <summary><em>Connect to choose the card attribute and see its type.</em> – the pickers without a session.</summary>
+            public const string ConnectToChoose = "Settings.Cards.ConnectToChoose";
+
+            /// <summary><em>The reader sends</em> – the label of the reader's input.</summary>
+            public const string ReaderSends = "Settings.Cards.ReaderSends";
+
+            /// <summary><em>Stored as</em> – the label of the stored output.</summary>
+            public const string StoredAs = "Settings.Cards.StoredAs";
+
+            /// <summary><em>Confirmed with a check scan</em> – the pill (Ok).</summary>
+            public const string Confirmed = "Settings.Cards.Confirmed";
+
+            /// <summary><em>Not confirmed – the next card walk starts with a check scan</em> – the pill (Attention).</summary>
+            public const string NotConfirmed = "Settings.Cards.NotConfirmed";
+
+            /// <summary><em>Also searched: {0}</em> – the <em>Also look in</em> names without a session.</summary>
+            public const string AlsoSearched = "Settings.Cards.AlsoSearched";
+        }
+
+        /// <summary>The units after a number box (D5).</summary>
+        public static class Unit
+        {
+            /// <summary><em>s</em> – seconds.</summary>
+            public const string Seconds = "Settings.Unit.Seconds";
+
+            /// <summary><em>objects</em> / <em>obiektów</em>.</summary>
+            public const string Objects = "Settings.Unit.Objects";
+        }
     }
 }

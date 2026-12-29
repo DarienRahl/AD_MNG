@@ -99,7 +99,12 @@ public sealed class MainWindowTests
         shell.CommandPalette.FilterText = "odśw";
         await UiTestSupport.WaitForIdleAsync();
         shell.CommandPalette.CloseCommand.Execute(null);
-        window.FilterToggle.IsChecked = false;
+        Assert.True(window.FilterToggle.IsChecked);
+        await shell.ToggleFilterChipsCommand.ExecuteAsync(null);
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.False(window.FilterToggle.IsChecked);
+        Assert.False(window.FiltersMenuItem.IsChecked);
+        Assert.False(ViewState.GetShowFilterChips(window));
         await shell.ToggleDetailsPaneCommand.ExecuteAsync(null);
         await UiTestSupport.WaitForIdleAsync();
         Assert.Equal(Visibility.Collapsed, window.DetailsPane.Visibility);
@@ -319,13 +324,19 @@ public sealed class MainWindowTests
             await appearance.SetThemeCommand.ExecuteAsync(ThemePreference.Dark);
             await UiTestSupport.WaitForIdleAsync();
             Assert.Equal(ThemePreference.Dark, theme.Current);
+            Assert.Equal("Theme", window.ThemeMenu.Header);
 
             await appearance.SetLanguageCommand.ExecuteAsync("pl");
             await UiTestSupport.WaitForIdleAsync();
             Assert.Equal("pl-PL", localizer.Culture.Name);
             // The domain first (several connection windows may be open), then the account and the application.
             Assert.StartsWith(@"contoso.test – CONTOSO\Administrator – ", window.Title, StringComparison.Ordinal);
-            Assert.EndsWith("Użytkownicy i komputery usługi Active Directory", window.Title, StringComparison.Ordinal);
+            Assert.EndsWith(" – Sternik AD", window.Title, StringComparison.Ordinal);
+
+            // The title names the product in both languages (RN-D5), so a text of the window proves the switch: the View
+            // menu's Theme item is a live Tr binding ("Theme" above, before the switch).
+            Assert.Equal("Motyw", window.ThemeMenu.Header);
+            Assert.Equal(localizer[L.Settings.Theme], window.ThemeMenu.Header);
         }
         finally
         {
@@ -448,6 +459,37 @@ public sealed class MainWindowTests
         Assert.Equal(Visibility.Collapsed, none.Visibility);
         Assert.False(none.IsVisible);
 
+        context.AssertHealthy();
+    });
+
+    /// <summary>
+    /// The Find window's results are an object list outside the main window: their quick filter row follows the setting of
+    /// every connection window too (settings renewal N6), also while the window is open.
+    /// </summary>
+    [Fact]
+    public Task TheFindWindowsResults_FollowTheQuickFilterRowSetting() => WpfTestHost.RunAsync(async () =>
+    {
+        await using var context = await UiTestContext.CreateAsync();
+        await context.ConnectAsync();
+        var settings = context.Services.GetRequiredService<ISettingsStore>();
+        await settings.UpdateAsync(s => s.ShowFilterChips = false);
+        var find = context.Services.GetRequiredService<IDialogViewModelFactory>().CreateFind(context.Company.EmployeesOu);
+        var findWindow = (FindWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(find);
+        UiTestSupport.ShowOffScreen(findWindow);
+        await UiWait.InitializedAsync(findWindow.Initialization);
+        findWindow.NameBox.Text = "Kowalski";
+        ControlHost.Press(findWindow.FindNowButton);
+        await UiWait.UntilAsync(
+            () => find.HasSearched && !find.Results.IsLoading && find.Results.Items.Count > 0,
+            "search results");
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.False(ViewState.GetShowFilterChips(findWindow));
+        Assert.Equal(Visibility.Collapsed, findWindow.ResultsView.QuickFilterChipsRow.Visibility);
+
+        await settings.UpdateAsync(s => s.ShowFilterChips = true);
+        await UiWait.UntilAsync(() => findWindow.ResultsView.QuickFilterChipsRow.Visibility == Visibility.Visible, "the row to show");
+
+        Assert.True(ViewState.GetShowFilterChips(findWindow));
         context.AssertHealthy();
     });
 

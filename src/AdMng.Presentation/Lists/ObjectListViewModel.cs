@@ -68,8 +68,8 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
     // it changed meanwhile (a rename removes one row and adds another - the count alone stays the same).
     private int _rowsVersion;
 
-    // InactiveDays the Inactive chip's title (and an active chip's query) were built with.
-    private int _inactiveDays;
+    // The days the Inactive and Expiring chips' titles (and an active chip's query) were built with (N5).
+    private QuickFilterDays _days;
     private RowContext? _rowContext;
     private DirectorySearch? _lastSearch;
     private SortKey? _serverSort;
@@ -81,6 +81,11 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
     private bool _disposed;
     private bool _settingChips;
     private string _nothingLoadedText = string.Empty;
+
+    // The columns shown are the operator's own, stored for the location's layout key (read from the settings or saved by this
+    // list): when the settings no longer hold them - "Restore default columns" of the settings window (N13) - the list shows
+    // the default columns again.
+    private bool _columnsFromLayout;
 
     // The first read of what is shown (V2b-5b): placeholder rows stand in for the rows until it has delivered rows or ended,
     // and never for a reload of a list that was shown already. A read that failed or was stopped before its first row showed
@@ -111,7 +116,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         _session = session ?? (() => services.Sessions.Current);
         _layoutSaver = new Debouncer(services.Time, LayoutSaveDelay);
         _liveRefresh = new Debouncer(services.Time, LiveUpdateDelay);
-        _inactiveDays = services.Settings.Current.InactiveDays;
+        _days = QuickFilterDays.From(services.Settings.Current);
         Status = new PageStatusHolder(services.Localizer, services.Dispatcher, services.StatusLog);
         foreach (var kind in Enum.GetValues<QuickFilterKind>())
         {
@@ -378,6 +383,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         if (selectDn is not null)
         {
             _pendingSelectionKey = DnKey.For(selectDn);
+            _locateRequest = (_pendingSelectionKey, selectDn);
         }
 
         return ShowLocationAsync(location);
@@ -406,6 +412,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         }
 
         _pendingSelectionKey = key;
+        _locateRequest = (key, distinguishedName);
         if (IsVirtual && !IsLoading)
         {
             SelectPendingVirtualAsync().Forget();
@@ -848,7 +855,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         var chips = FilterChips.Where(c => c.IsActive).Select(c => c.Kind).ToList();
         if (chips.Count > 0)
         {
-            filter = QuickFilters.Combine(filter, chips, _services.Time.GetUtcNow(), settings.InactiveDays, domainSid);
+            filter = QuickFilters.Combine(filter, chips, _services.Time.GetUtcNow(), QuickFilterDays.From(settings), domainSid);
         }
 
         _clientPlan = null;
@@ -1715,11 +1722,43 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
     private void BuildColumns(ListLocation location)
     {
         var settings = _services.Settings.Current;
-        IEnumerable<(string Attribute, double Width)> columns =
-            settings.ColumnLayouts.TryGetValue(location.ColumnLayoutKey, out var layout) && layout.Count > 0
-                ? layout.Select(e => (e.Attribute, e.Width))
-                : location.DefaultColumns.Select(a => (a, 0d));
+        _columnsFromLayout = settings.ColumnLayouts.TryGetValue(location.ColumnLayoutKey, out var layout) && layout.Count > 0;
+        IEnumerable<(string Attribute, double Width)> columns = _columnsFromLayout
+            ? layout!.Select(e => (e.Attribute, e.Width))
+            : location.DefaultColumns.Select(a => (a, 0d));
         ReplaceColumns(columns);
+    }
+
+    /// <summary>
+    /// The operator's own columns of the shown location are no longer in the settings (N13: "Restore default columns", saved
+    /// in the settings window): the default columns again, read anew when they need attributes the last read did not ask for.
+    /// A layout save still waiting for its delay (a width changed a moment before) is dropped: it would store the columns
+    /// again as the operator's own.
+    /// </summary>
+    private void RestoreDefaultColumnsWhenForgotten()
+    {
+        if (!_columnsFromLayout || Location is not { } location
+            || (_services.Settings.Current.ColumnLayouts.TryGetValue(location.ColumnLayoutKey, out var layout) && layout.Count > 0))
+        {
+            return;
+        }
+
+        _layoutSaver.Cancel();
+        var requested = _lastSearch?.Attributes ?? [];
+        BuildColumns(location);
+        if (_localSortAttribute is not null)
+        {
+            SetSortIndicator(_localSortAttribute, _localSortDescending);
+        }
+        else if (_serverSort is not null)
+        {
+            SetSortIndicator(_serverSort.Attribute, _serverSort.Descending);
+        }
+
+        if (Columns.Any(c => !ColumnSets.IsPseudo(c.Attribute) && !requested.Contains(c.Attribute, StringComparer.OrdinalIgnoreCase)))
+        {
+            LoadAsync().Forget();
+        }
     }
 
     private void ReplaceColumns(IEnumerable<(string Attribute, double Width)> columns)
@@ -1788,6 +1827,7 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         }
 
         var entries = Columns.Where(c => c.IsVisible).Select(c => new ColumnLayoutEntry(c.Attribute, c.Width)).ToList();
+        _columnsFromLayout = true;
         return _services.Settings.UpdateAsync(s => s.ColumnLayouts[key] = entries);
     }
 
@@ -1820,9 +1860,12 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
         }
     }
 
-    private string ChipTitle(QuickFilterKind kind) => kind == QuickFilterKind.Inactive
-        ? _services.Localizer.Format(DisplayNames.ChipKey(kind), _services.Settings.Current.InactiveDays)
-        : _services.Localizer[DisplayNames.ChipKey(kind)];
+    private string ChipTitle(QuickFilterKind kind) => kind switch
+    {
+        QuickFilterKind.Inactive => _services.Localizer.Format(DisplayNames.ChipKey(kind), _services.Settings.Current.InactiveDays),
+        QuickFilterKind.Expiring => _services.Localizer.Format(DisplayNames.ChipKey(kind), _services.Settings.Current.ExpiringDays),
+        _ => _services.Localizer[DisplayNames.ChipKey(kind)],
+    };
 
     /// <summary>
     /// The chips of the saved filters (sorted by name). Returns true when an active filter changed or disappeared: the
@@ -1882,17 +1925,36 @@ public sealed partial class ObjectListViewModel : ObservableObject, IShellDocume
             LoadAsync().Forget();
         }
 
-        var days = _services.Settings.Current.InactiveDays;
-        if (_disposed || days == _inactiveDays)
+        if (!_disposed)
+        {
+            RestoreDefaultColumnsWhenForgotten();
+        }
+
+        var days = QuickFilterDays.From(_services.Settings.Current);
+        if (_disposed || days == _days)
         {
             // Most settings changes (column widths, recent containers...) do not concern the chips.
             return;
         }
 
-        _inactiveDays = days;
-        var inactive = FilterChips.Single(c => c.Kind == QuickFilterKind.Inactive);
-        inactive.Title = ChipTitle(QuickFilterKind.Inactive);
-        if (inactive.IsActive && Location is not null)
+        var previous = _days;
+        _days = days;
+        var reload = false;
+        foreach (var (kind, changed) in new[]
+        {
+            (QuickFilterKind.Inactive, days.Inactive != previous.Inactive),
+            (QuickFilterKind.Expiring, days.Expiring != previous.Expiring),
+        })
+        {
+            if (changed)
+            {
+                var chip = FilterChips.Single(c => c.Kind == kind);
+                chip.Title = ChipTitle(kind);
+                reload |= chip.IsActive;
+            }
+        }
+
+        if (reload && Location is not null)
         {
             // The rows were read with the previous threshold: the chip's title and the list must agree.
             LoadAsync().Forget();

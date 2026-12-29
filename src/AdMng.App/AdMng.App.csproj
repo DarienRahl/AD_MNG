@@ -6,16 +6,22 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>AdMng.App</RootNamespace>
     <AssemblyName>AdMng</AssemblyName>
+    <!-- The file description of AdMng.exe (Task Manager, Explorer); the file keeps its name (ADR-0011, RN-D6). -->
+    <AssemblyTitle>Sternik AD</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Sources and build script: tools/icon (SVG → multi-size ICO). -->
     <ApplicationIcon>Assets\AdMng.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <!-- P4a: the CA client (DCOM/RPC to the CA the operator chose, docs/dev/p-certificate-services.md 3.5). App only - no Watchdog project references it. -->
+    <ProjectReference Include="..\AdMng.CertificateAuthority\AdMng.CertificateAuthority.csproj" />
     <ProjectReference Include="..\AdMng.Core\AdMng.Core.csproj" />
     <ProjectReference Include="..\AdMng.Directory\AdMng.Directory.csproj" />
     <ProjectReference Include="..\AdMng.EventLogs\AdMng.EventLogs.csproj" />
     <ProjectReference Include="..\AdMng.Mail\AdMng.Mail.csproj" />
     <ProjectReference Include="..\AdMng.Outlook\AdMng.Outlook.csproj" />
+    <!-- P2a: the key files, the EOBO CMS and the issuer (System.Security.Cryptography.Pkcs, 3.3, 3.8). App only. -->
+    <ProjectReference Include="..\AdMng.Pki\AdMng.Pki.csproj" />
     <!-- Track R, stage R1: the embedded PowerShell 7 engine of the PowerShell window (ADR-0010). App only - no Watchdog project references it. -->
     <ProjectReference Include="..\AdMng.PowerShell\AdMng.PowerShell.csproj" />
     <ProjectReference Include="..\AdMng.Presentation\AdMng.Presentation.csproj" />
@@ -27,6 +33,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <!-- U1c: the rendered preview of messages (WebView2Host, HtmlPreviewView); the source view is the fallback. -->
     <PackageReference Include="Microsoft.Web.WebView2" />
+    <!-- P2a: the QR code of the ready SMS with a generated password, rendered in memory (Pki/QrCodeImageConverter.cs). -->
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\AdMng.ico" />

@@ -604,11 +604,12 @@ public class ObjectListViewModelTests
     /// <summary>
     /// Polls a condition. Work that does not run on the test's UI thread (pool threads, the inline test dispatcher) may
     /// change a collection while the condition enumerates it - that read simply counts as "not yet". The last evaluation
-    /// lets an exception of the condition through.
+    /// lets an exception of the condition through. Only a hang takes as long as the limit, on a loaded machine too.
     /// </summary>
     internal static async Task WaitUntilAsync(Func<bool> condition)
     {
-        for (var i = 0; i < 500; i++)
+        var deadline = Environment.TickCount64 + 30_000;
+        while (Environment.TickCount64 < deadline)
         {
             if (Evaluate(condition))
             {

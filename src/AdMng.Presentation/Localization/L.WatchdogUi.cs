@@ -211,6 +211,11 @@ public static partial class L
         public const string UserMessagingPerDay = "Watchdog.Ui.UserMessagingPerDay";
         public const string UserMessagingSenders = "Watchdog.Ui.UserMessagingSenders";
         public const string UserMessagingSendersHint = "Watchdog.Ui.UserMessagingSendersHint";
+        public const string NotificationNamesTitle = "Watchdog.Ui.NotificationNamesTitle";
+        public const string NotificationNamesHint = "Watchdog.Ui.NotificationNamesHint";
+        public const string InstanceName = "Watchdog.Ui.InstanceName";
+        public const string SubjectPrefix = "Watchdog.Ui.SubjectPrefix";
+        public const string SubjectPrefixHint = "Watchdog.Ui.SubjectPrefixHint";
         public const string SmtpUserName = "Watchdog.Ui.SmtpUserName";
         public const string SnapshotObjects = "Watchdog.Ui.SnapshotObjects";
         public const string SourceConfidence = "Watchdog.Ui.SourceConfidence";

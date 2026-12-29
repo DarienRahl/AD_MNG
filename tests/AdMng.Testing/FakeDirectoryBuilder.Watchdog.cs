@@ -5,7 +5,7 @@ using AdMng.Core.Ldap;
 namespace AdMng.Testing;
 
 /// <summary>
-/// AdMng Watchdog additions of the builder (watchdog specification 4.3): <see cref="AddWatchdogInfrastructure"/> seeds
+/// Watchdog additions of the builder (watchdog specification 4.3): <see cref="AddWatchdogInfrastructure"/> seeds
 /// what a real domain has and the watchdog reads (PDC with its NTDS Settings object, wellKnownObjects, domain policy,
 /// CN=System with GPOs, AdminSDHolder and the PSO container, FSMO holder objects, forest singletons, PKI containers),
 /// plus helpers for the objects only the watchdog tests need. Nothing of this is created by the constructor.

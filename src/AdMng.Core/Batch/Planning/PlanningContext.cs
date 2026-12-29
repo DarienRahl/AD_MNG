@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Batch.Creation;
 using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
@@ -23,7 +24,9 @@ internal sealed class PlanningContext
 
     private readonly ConcurrentDictionary<string, Lazy<Task<EffectivePermissions>>> _permissions = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, Lazy<Task<DirectoryObject?>>> _references = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, Lazy<Task<DirectoryObject?>>> _managers = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ClassAttributeSets> _classSets = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Lazy<Task<ForestInfo?>> _forest;
 
     public PlanningContext(IDirectorySession session, PlanningOptions options, CancellationToken cancellationToken)
     {
@@ -31,6 +34,7 @@ internal sealed class PlanningContext
         Options = options;
         CancellationToken = cancellationToken;
         HasSchema = session.Schema.Attributes.Count > 0;
+        _forest = new Lazy<Task<ForestInfo?>>(LoadForestAsync);
     }
 
     public IDirectorySession Session { get; }
@@ -63,10 +67,21 @@ internal sealed class PlanningContext
         return _permissions.GetOrAdd(Key(dn), _ => new Lazy<Task<EffectivePermissions>>(() => LoadPermissionsAsync(dn))).Value;
     }
 
+    /// <summary>The domains of the forest, read once per planning run; null when the partitions cannot be read.</summary>
+    public Task<ForestInfo?> GetForestAsync() => _forest.Value;
+
     /// <summary>Reads a referenced object once per planning run (null when it does not exist).</summary>
     public Task<DirectoryObject?> GetReferenceAsync(string dn) =>
         _references.GetOrAdd(Key(dn), _ => new Lazy<Task<DirectoryObject?>>(
             () => Session.GetAsync(dn, ReferenceAttributes, CancellationToken))).Value;
+
+    /// <summary>
+    /// A manager (<c>managedBy</c>, for "Manager can update membership list") read once per planning run; null when it cannot
+    /// be read.
+    /// </summary>
+    public Task<DirectoryObject?> GetManagerAsync(string dn) =>
+        _managers.GetOrAdd(Key(dn), _ => new Lazy<Task<DirectoryObject?>>(
+            () => Security.PermissionOptionReader.ReadManagerAsync(Session, dn, CancellationToken))).Value;
 
     /// <summary>
     /// Reads the remaining values of attributes the server returned only partially. AD returns at most MaxValRange
@@ -109,6 +124,18 @@ internal sealed class PlanningContext
         _classSets.GetOrAdd(string.Join('|', objectClasses), _ => new ClassAttributeSets(
             new HashSet<string>(Schema.GetAllowedAttributes(objectClasses), StringComparer.OrdinalIgnoreCase),
             new HashSet<string>(Schema.GetMandatoryAttributes(objectClasses), StringComparer.OrdinalIgnoreCase)));
+
+    private async Task<ForestInfo?> LoadForestAsync()
+    {
+        try
+        {
+            return await ForestScope.ReadAsync(Session, CancellationToken).ConfigureAwait(false);
+        }
+        catch (DirectoryException)
+        {
+            return null;
+        }
+    }
 
     private async Task<EffectivePermissions> LoadPermissionsAsync(string dn)
     {

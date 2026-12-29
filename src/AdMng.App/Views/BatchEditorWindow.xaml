@@ -30,7 +30,7 @@
         Height="796"
         MinWidth="860"
         MinHeight="540"
-        b:CardScanInput.Walk="{Binding Cards, Mode=OneWay}"
+        b:CardScanInput.Target="{Binding Cards, Mode=OneWay}"
         WindowStartupLocation="CenterOwner">
   <Window.Resources>
     <!-- The editor view model for places that have another DataContext (operation cards, CSV mapping rows). -->
@@ -336,6 +336,23 @@
           <RadioButton Margin="16,0,0,0"
                        Content="{l:Tr BatchUi.FlagOff}"
                        IsChecked="{Binding Clear}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <!-- One of ADUC's permission-based options (docs/dev/p5-acl.md): which one, and on or off. -->
+    <DataTemplate DataType="{x:Type batch:PermissionOptionEditorViewModel}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource EditorLabel}" Text="{l:Tr BatchUi.Option}" />
+        <ComboBox AutomationProperties.Name="{l:Tr BatchUi.Option}"
+                  DisplayMemberPath="Text"
+                  ItemsSource="{Binding Options, Mode=OneWay}"
+                  SelectedItem="{Binding SelectedOption}" />
+        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+          <RadioButton Content="{l:Tr PermissionOptions.Choice.On}" IsChecked="{Binding Enable}" />
+          <RadioButton Margin="16,0,0,0"
+                       Content="{l:Tr PermissionOptions.Choice.Off}"
+                       IsChecked="{Binding Disable}" />
         </StackPanel>
       </StackPanel>
     </DataTemplate>

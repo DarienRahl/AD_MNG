@@ -6,6 +6,7 @@ using AdMng.App.Views;
 using AdMng.Core.Messaging;
 using AdMng.Presentation.AccountReview;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.UserMessages;
 using AdMng.Testing;
@@ -92,12 +93,14 @@ public sealed class UserMessagesWindowTests
     [Fact]
     public Task SettingsTab_ShowsTheMessageSettings_InPolish() => WpfTestHost.RunAsync(async () =>
     {
-        await using var context = await UiTestContext.CreateAsync(language: "pl");
+        // The window is left with unsaved settings: its close question (docs/dev/v5-settings.md D10) is answered, never shown.
+        await using var context = await UiTestContext.CreateAsync(
+            language: "pl", configure: services => services.Replace(ServiceDescriptor.Singleton<IDialogService>(new ScriptedDialogService { ConfirmAnswer = true })));
         var settings = context.Services.GetRequiredService<Presentation.Dialogs.IDialogViewModelFactory>().CreateSettings();
         var window = (SettingsWindow)context.Services.GetRequiredService<IWindowService>().CreateWindow(settings);
         UiTestSupport.ShowOffScreen(window);
         await window.Initialization;
-        window.SettingsTabs.SelectedItem = window.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         await UiTestSupport.WaitForIdleAsync();
 
         Assert.Equal("Wiadomości e-mail", window.MessagesTab.Header);

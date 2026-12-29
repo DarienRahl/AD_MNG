@@ -365,11 +365,13 @@ public sealed partial class PowerShellGridViewModel : WindowViewModelBase, IHasP
         var started = new StrongBox<bool>();
         try
         {
-            // The separator of the operator's region (';' in Poland), whatever the language of the program. Stop ends the write between
-            // two rows (audit TI-3: it could end it only before the file was opened).
-            var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
+            // The separator and the encoding of the program's CSV exports (the separator of the operator's region by default, whatever the
+            // language of the program). Stop ends the write between two rows (audit TI-3: it could end it only before the file was opened).
+            var format = Services.CsvExport;
+            var delimiter = format.Delimiter;
             await CsvFiles.WriteAsync(
                 path,
+                format.Encoding,
                 writer =>
                 {
                     started.Value = true;

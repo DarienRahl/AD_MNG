@@ -1,7 +1,7 @@
 namespace AdMng.Watchdog.Contracts.Configuration;
 
 /// <summary>
-/// Messages to users submitted by AD Manager through <c>POST /api/v1/user-messages</c> (README U1b): sent over the SMTP
+/// Messages to users submitted by Sternik AD through <c>POST /api/v1/user-messages</c> (README U1b): sent over the SMTP
 /// channel (<see cref="SmtpSettings"/>) through the outbox. Off by default. The limits count submitted messages of all
 /// callers in a sliding window (the last 60 minutes / 24 hours).
 /// </summary>

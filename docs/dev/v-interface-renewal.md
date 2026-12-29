@@ -1,7 +1,8 @@
 # Track V – Interface renewal (look, motion, icons) – design note
 
-Status: **proposal for the owner** (2026-11-10), of which stages V1 and V2 are built since – their as-built records are in
-section 8 and win where they differ from the plan; V3–V7 are not implemented. It plans a renewal of the AD
+Status: **proposal for the owner** (2026-11-10), of which stages V1 and V2 are built since, and the settings part of V5
+ahead of V3 and V4 (V5a, designed in [v5-settings.md](v5-settings.md)) – their as-built records are in section 8 and win
+where they differ from the plan; V3, V4, the rest of V5, V6 and V7 are not implemented. It plans a renewal of the AD
 Manager interface so that the look partly, and the ease of use strongly, match the reference the owner named: *Harden
 System Security* and *AppControl Manager* (WinUI 3) – "it is about the animations and so on" – with a new icon set.
 
@@ -555,6 +556,12 @@ together:
 **Recommendation: N2**, with N1 reconsidered when tracks C or N add areas of their own. Under 1000 px the tree becomes
 a flyout opened from a button; the strip stays.
 
+**Owner's decision of 2026-12-15:** the *Certificates* area gets a window of its own before V3 and V4 – the
+*Certificates* window of P2a + P4a
+([p-certificate-services.md, section 3](p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design)),
+built in today's style and restyled in V6 – so choosing the area opens that window, as the *Public Key Services* tree
+node does from P2a + P4a on.
+
 ### 6.3 What moves out of today's menus
 
 The five menus hold 131 items. Proposal (what stays reachable where):
@@ -595,6 +602,9 @@ the left and cards on the right: icon, title, one line of description, the contr
 expander. The whole card operates its control. Settings sections are in the search index. The section names kept by
 tests (`GeneralTab`, `MessagesTab`, `ComputersTab`, `PkiSection`, `OutlookSection`, `SalutationsSection`) stay as
 names of the new sections.
+
+*As built (V5a, ahead of V3 and V4):* a modal window, not yet a page – see *V5a as built* under V5 in section 8 and
+[v5-settings.md](v5-settings.md).
 
 ### 6.7 Feedback, one place each
 
@@ -2763,7 +2773,9 @@ Windows UI test with the real `DialogService` and the real Recycle Bin window
   (filter, Total/Displayed, columns, export, selection menu, selected count) on the document lists; the fixed part
   names of 6.1; compact density tokens everywhere; tooltip and access-key sweep on the pages touched; copy audit.
 - **Files:** the document templates of `MainWindow.xaml` and their views (`EventLogs/`, `GroupPolicy/`, `Pki/`,
-  `Readiness/`, `Views/Watchdog/`, `ObjectListView.xaml`); `Presentation` document view models; `Strings*.resx`.
+  `Readiness/`, `Views/Watchdog/`, `ObjectListView.xaml`); `Presentation` document view models; `Strings*.resx`. From
+  P2a + P4a on, the `Pki/` documents are pages of the *Certificates* window and already carry the 6.1 part names; the
+  window itself is restyled in V6.
 - **Tests:** skeleton source test; description and guide link per document in both languages with link check; list
   toolbar tests on one list of each kind.
 - **Screenshots and docs:** every document picture; guides get the same page names as the program.
@@ -2789,22 +2801,46 @@ Windows UI test with the real `DialogService` and the real Recycle Bin window
 
 ### V5 – Settings as cards, one dialog style, teaching tips (M)
 
-- **Scope:** settings page with categories and cards (6.6); one dialog layout; teaching tips for at most eight
-  places; *What's new* card.
-- **Files:** `Views/SettingsWindow.xaml`, `Views/MessageDialogWindow.xaml`, `Services/DialogService*.cs`,
-  `Presentation/Settings`, `Presentation/Dialogs`.
-- **Tests:** `DialogWindowTests` and settings tests follow; safe default button test over all confirmations.
-- **Screenshots and docs:** settings and dialog pictures; guides' settings chapters.
+- **Scope:** one dialog layout; teaching tips for at most eight places; *What's new* card. The settings with categories
+  and cards (6.6) were pulled ahead as **V5a** (below); what V5 still owes them is the move into the main window as a
+  page, which comes with V4's shell.
+- **Files:** `Views/MessageDialogWindow.xaml`, `Services/DialogService*.cs`, `Presentation/Dialogs`.
+- **Tests:** `DialogWindowTests` follow; safe default button test over all confirmations.
+- **Screenshots and docs:** dialog pictures.
 - **Exit criteria:** every destructive confirmation defaults to the safe button and names the domain; every setting
-  is found by search.
-- **Risks:** the Messages settings (salutations, Outlook) are large and specific.
+  is found by search (met by V5a for the settings window).
+- **Risks:** none left from the settings; the dialogs are many and small.
+
+#### V5a as built (settings as cards, ahead of V3 and V4)
+
+The owner asked to "substantially expand the program's settings, with clarity and the program's new style", so the
+settings part of V5 was designed and built on its own, before V3 and V4: [v5-settings.md](v5-settings.md) is the design
+(decisions D1–D20, new settings N1–N13, the owner's answers to its section 10) and its section 9 says, unit by unit,
+what was built. In short:
+
+- **The window** stays a modal dialog of the connection window (owner's answer 2), 960 × 680 DIP and resizable down to
+  760 × 560: the search box and eleven categories in three groups on the left (`CategoryList`, selected by id), the page
+  on the right (`SettingsPages`, a `TabControl` without a tab strip, a plain pane for UI Automation), the status line
+  above both, the footer with the unsaved count, *Save* and *Cancel*. The page skeleton follows 6.1: a header (area
+  icon, name as heading level 1, one sentence, the chapter of the guide `SETTINGS.md` / `USTAWIENIA.md` as text), then
+  the cards in a `ScrollViewer`, so V3's `PageHeader` can replace the header without anything else moving.
+- **New controls** that V3–V5 reuse: `SettingsCard`, `SettingsExpander`, `SettingsPages`; styles `Ad.SettingsCard`,
+  `Ad.SettingsRow`, `Ad.SettingsExpander`, `Ad.SettingsNav`, `Ad.SettingsPages`, `Ad.Switch`, `Ad.SettingsResult`; the
+  first use of `Motion.Highlight` (a search result's card, 2 s; an outline without motion).
+- **The model** is a catalog of every setting (`Settings/Catalog/`: categories, cards, kinds P/C/L/S/T, export groups)
+  that drives search, the *Custom* / *Not set* marks, the resets, the dirty-only Save, export and import, the palette
+  entries `settings.<id>`, and a reflection test that no persisted setting is outside it.
+- **Not done here and left where the note leaves it:** the settings as a page in the main window (V4); one dialog style
+  for the confirmations of the window (V5); the *Guide* as a link (question 12 of section 9: the guides are not shipped
+  and GitHub is not decided); remembering the window size (V4's persisted layout); a look at it on a screen – pilot
+  scenario I9 (PILOT.md 3.8); the README picture `45-settings.png` is in the README pair since RN-U9 of the rename.
 
 ### V6 – The large windows (L)
 
 - **Scope:** skeleton, cards, tokens and density in `PropertiesWindow` (2,340 lines), `CorrespondenceWindow`
   (1,742), `BatchEditorWindow` (1,505), `AccountReviewWindow` (1,116), `UserMessagesWindow` (905),
-  `CompareObjectsWindow`, `RecycleBinWindow`, `ComputerReviewWindow` and the bulk-create wizard; property sheet
-  header card.
+  `CompareObjectsWindow`, `RecycleBinWindow`, `ComputerReviewWindow`, the bulk-create wizard and the *Certificates*
+  window of P2a + P4a (built before V3, the owner's decision of 2026-12-15); property sheet header card.
 - **Tests and screenshots:** the window tests and pictures of each.
 - **Exit criteria:** no window of the program is left in the old look; G6 holds for the whole app.
 - **Risks:** sheer volume (about 11,000 lines of XAML); the rich message editor.
@@ -2821,22 +2857,30 @@ Windows UI test with the real `DialogService` and the real Recycle Bin window
 
 **Decided by the owner on 2026-11-10:** V1 comes first, before R1. The rest of the table stays a proposal.
 
-The agreed feature order is R1 (PowerShell window), then P2 (certificate issuance), then N (DNS and DHCP). A renewal
-stage never blocks a feature, and a new feature window is written against the newest renewed parts, so nothing is
-restyled twice:
+**Decided by the owner on 2026-12-15:** the certificates stage P2a + P4a – the *Certificates* window, signing
+certificates for many people (.pfx and .sig files) and working with the CA
+([p-certificate-services.md, section 3](p-certificate-services.md#3-p2a--p4a--the-certificates-window-signing-certificates-for-many-people-and-work-with-the-ca-design))
+– comes before V3, in the next bigger release, so its row sits above V3; the window is built in today's style (the
+V1/V2 parts and the fixed part names of 6.1) and restyled in V6 with the other large windows, the one window restyled
+twice.
+
+The agreed feature order is R1 (PowerShell window), then P2a + P4a (the *Certificates* window), then N (DNS and DHCP).
+A renewal stage never blocks a feature, and a new feature window is written against the newest renewed parts, so
+nothing is restyled twice except the *Certificates* window (restyled in V6):
 
 | Release (in order) | Feature | Renewal | Why together |
 |---|---|---|---|
 | next | – | V1 | small, visible, sets tokens and icons before new windows appear |
 | then | R1 | V2 | the PowerShell window is the first user of the status line and of "cancel where you started" |
+| then | P2a + P4a | – | the owner's decision of 2026-12-15: before V3, built with the V1/V2 parts and the 6.1 part names, restyled in V6 |
 | then | – | V3 | page skeleton before the next large feature |
-| then | P2 | – | P2 pages are born with the skeleton |
 | then | – | V4 | the shell change gets a release of its own |
 | then | N (first stage) | V5 | new area in the strip; settings as cards |
 | then | – | V6, V7 | the large windows, then the audit |
 
-**As built:** V1 and V2 are built; R1 and V3 are next in the table. The PowerShell window is the first window written against the status
-line, the action button and the close question of V2 (the recipe is `docs/dev/v2-status-controls.md`).
+**As built:** V1, V2, R1 and V5a are built; P2a + P4a is next, then V3. The PowerShell window is the first window
+written against the status line, the action button and the close question of V2 (the recipe is
+`docs/dev/v2-status-controls.md`).
 
 ## 9. Open questions for the owner
 

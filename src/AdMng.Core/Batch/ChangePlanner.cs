@@ -15,7 +15,7 @@ namespace AdMng.Core.Batch;
 /// request order to an in-memory working copy (templates see the values produced by earlier operations), drops
 /// no-ops and validates the result (schema, permissions, uniqueness, protected objects).
 /// </summary>
-public sealed class ChangePlanner : IChangePlanner
+public sealed partial class ChangePlanner : IChangePlanner
 {
     /// <summary>Attributes always read for every target.</summary>
     public static IReadOnlyList<string> BaseAttributes { get; } =
@@ -62,18 +62,33 @@ public sealed class ChangePlanner : IChangePlanner
         var context = new PlanningContext(session, options ?? new PlanningOptions(), cancellationToken);
         var createdAt = _timeProvider.GetUtcNow();
         var analysis = RequestAnalysis.Create(request, _templates);
+        var checkMail = context.Options.CheckMailAddresses || analysis.HasMailOperations;
+        if (checkMail)
+        {
+            analysis.RequireMailAttributes();
+        }
+
+        // The forest-wide UPN check tells an object's own value from another's by objectGUID.
+        if (context.Options.CheckUpnForest)
+        {
+            analysis.Require(Attr.ObjectGuid);
+        }
+
         await analysis.ResolveReferencesAsync(context).ConfigureAwait(false);
 
         var targets = DistinctTargets(request.TargetDns);
-        var drafts = new ObjectPlanDraft[targets.Count];
+        var entryOnly = EntryOnlyTargets(request, analysis, targets);
+        var drafts = new ObjectPlanDraft[targets.Count + entryOnly.Count];
         var completed = 0;
         var reportGate = new Lock();
         await Parallel.ForEachAsync(
-            Enumerable.Range(0, targets.Count),
+            Enumerable.Range(0, drafts.Length),
             new ParallelOptions { MaxDegreeOfParallelism = context.MaxDegreeOfParallelism, CancellationToken = cancellationToken },
             async (index, _) =>
             {
-                drafts[index] = await PlanObjectAsync(context, analysis, targets[index], index + 1).ConfigureAwait(false);
+                drafts[index] = index < targets.Count
+                    ? await PlanObjectAsync(context, analysis, targets[index], index + 1).ConfigureAwait(false)
+                    : await PermissionOptionPlanning.PlanParentEntryChildAsync(context, entryOnly[index - targets.Count]).ConfigureAwait(false);
 
                 // Counted and reported under one lock, so the reports of parallel workers arrive in order.
                 lock (reportGate)
@@ -83,18 +98,35 @@ public sealed class ChangePlanner : IChangePlanner
             }).ConfigureAwait(false);
 
         PlanValidation.ValidateFinalDnsInBatch(drafts);
-        if (context.Options.CheckUniqueness)
-        {
-            await PlanValidation.ValidateUniquenessAsync(context, drafts).ConfigureAwait(false);
-        }
+        await ValidateAcrossObjectsAsync(context, drafts, checkMail).ConfigureAwait(false);
+
+        // Protecting also changes the parent containers, after every object is checked: a parent is written only for children
+        // that will run. The containers come first, so that a stopped run does not leave a child protected without one.
+        IReadOnlyList<ObjectPlanDraft> containers = analysis.PermissionOptions.Count > 0
+            ? await PermissionOptionPlanning.PlanParentsAsync(context, drafts).ConfigureAwait(false)
+            : [];
+        var first = containers.ToHashSet();
 
         return new ChangePlan
         {
-            Objects = drafts.Select(d => d.Build()).ToArray(),
+            Objects = containers.Concat(drafts.Where(d => !first.Contains(d))).Select(d => d.Build()).ToArray(),
             Title = request.Title,
             CreatedAt = createdAt,
             Server = session.Info.Server,
         };
+    }
+
+    /// <summary>The objects of <see cref="BatchRequest.ParentEntryDns"/> that are not targets, when protecting is asked.</summary>
+    private static List<string> EntryOnlyTargets(BatchRequest request, RequestAnalysis analysis, List<string> targets)
+    {
+        if (request.ParentEntryDns.Count == 0
+            || !analysis.PermissionOptions.TryGetValue(PermissionOption.ProtectFromDeletion, out var protect) || !protect)
+        {
+            return [];
+        }
+
+        var asked = targets.Select(PlanningContext.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. DistinctTargets(request.ParentEntryDns).Where(d => !asked.Contains(PlanningContext.Key(d)))];
     }
 
     private static List<string> DistinctTargets(IReadOnlyList<string> targets)
@@ -113,6 +145,118 @@ public sealed class ChangePlanner : IChangePlanner
         return result;
     }
 
+    /// <summary>One object of a pending plan: where it was last seen, its objectGUID and its own operations.</summary>
+    internal sealed record PlanTarget(string DistinguishedName, Guid ObjectGuid, IReadOnlyList<BatchOperation> Operations);
+
+    /// <summary>
+    /// Plans objects that have their own operations (the pending plan, docs/dev/r2-powershell-writes.md 5.2) in one planning
+    /// run - referenced groups and containers are read once - with the checks across objects of <see cref="PlanAsync"/>. An
+    /// object is read at its distinguished name and must still have its objectGUID; otherwise it is searched for by objectGUID
+    /// (<see cref="ObjectKeyResolver"/>, batched). The drafts are in the order of <paramref name="targets"/>.
+    /// </summary>
+    internal async Task<ObjectPlanDraft[]> PlanTargetsAsync(
+        PlanningContext context,
+        IReadOnlyList<PlanTarget> targets,
+        IProgress<int>? progress)
+    {
+        var analyses = new RequestAnalysis[targets.Count];
+        for (var i = 0; i < targets.Count; i++)
+        {
+            analyses[i] = RequestAnalysis.Create(new BatchRequest([targets[i].DistinguishedName], targets[i].Operations), _templates);
+            analyses[i].Require(Attr.ObjectGuid);
+            await analyses[i].ResolveReferencesAsync(context).ConfigureAwait(false);
+        }
+
+        var checkMail = context.Options.CheckMailAddresses || analyses.Any(a => a.HasMailOperations);
+        if (checkMail)
+        {
+            foreach (var analysis in analyses)
+            {
+                analysis.RequireMailAttributes();
+            }
+        }
+
+        var found = new DirectoryObject?[targets.Count];
+        var parallel = new ParallelOptions { MaxDegreeOfParallelism = context.MaxDegreeOfParallelism, CancellationToken = context.CancellationToken };
+        await Parallel.ForEachAsync(Enumerable.Range(0, targets.Count), parallel, async (i, _) =>
+        {
+            found[i] = await ReadTargetAsync(context, targets[i].DistinguishedName, targets[i].ObjectGuid, analyses[i]).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+
+        var moved = Enumerable.Range(0, targets.Count).Where(i => found[i] is null).ToList();
+        if (moved.Count > 0)
+        {
+            var resolver = new ObjectKeyResolver(context, Attr.ObjectGuid, kind: null, searchBaseDn: null, [Attr.DistinguishedName, Attr.ObjectGuid]);
+            await resolver.ResolveAsync(moved.Select(i => targets[i].ObjectGuid.ToString("D"))).ConfigureAwait(false);
+            await Parallel.ForEachAsync(moved, parallel, async (i, _) =>
+            {
+                if (resolver.GetMatches(targets[i].ObjectGuid.ToString("D")) is [var match, ..])
+                {
+                    found[i] = await ReadTargetAsync(context, match.DistinguishedName, targets[i].ObjectGuid, analyses[i]).ConfigureAwait(false);
+                }
+            }).ConfigureAwait(false);
+        }
+
+        var drafts = new ObjectPlanDraft[targets.Count];
+        var completed = 0;
+        var reportGate = new Lock();
+        await Parallel.ForEachAsync(Enumerable.Range(0, targets.Count), parallel, async (i, _) =>
+        {
+            drafts[i] = found[i] is { } current
+                ? await PlanReadAsync(context, analyses[i], current, i + 1).ConfigureAwait(false)
+                : MissingDraft(targets[i].DistinguishedName);
+            lock (reportGate)
+            {
+                progress?.Report(++completed);
+            }
+        }).ConfigureAwait(false);
+
+        PlanValidation.ValidateFinalDnsInBatch(drafts);
+        await ValidateAcrossObjectsAsync(context, drafts, checkMail).ConfigureAwait(false);
+
+        return drafts;
+    }
+
+    /// <summary>The checks that need every object of the plan: uniqueness, the address checks when they run, the rare tabs.</summary>
+    private static async Task ValidateAcrossObjectsAsync(PlanningContext context, IReadOnlyList<ObjectPlanDraft> drafts, bool checkMail)
+    {
+        if (context.Options.CheckUniqueness)
+        {
+            await PlanValidation.ValidateUniquenessAsync(context, drafts, includeMail: !checkMail).ConfigureAwait(false);
+            if (context.Options.CheckUpnForest)
+            {
+                await CheckUpnForestAsync(context, drafts).ConfigureAwait(false);
+            }
+        }
+
+        if (checkMail)
+        {
+            await CheckMailAsync(context, drafts).ConfigureAwait(false);
+        }
+
+        await RareTabValidation.ValidateAsync(context, drafts).ConfigureAwait(false);
+    }
+
+    /// <summary>The object at <paramref name="dn"/>, or null when there is none or it is another object.</summary>
+    private static async Task<DirectoryObject?> ReadTargetAsync(PlanningContext context, string dn, Guid objectGuid, RequestAnalysis analysis)
+    {
+        if (!DistinguishedName.TryParse(dn, out var parsed) || parsed.IsRoot)
+        {
+            return null;
+        }
+
+        var current = await context.Session.GetAsync(dn, analysis.Attributes, context.CancellationToken).ConfigureAwait(false);
+        return current?.ObjectGuid == objectGuid ? current : null;
+    }
+
+    private static ObjectPlanDraft MissingDraft(string target)
+    {
+        var name = DistinguishedName.TryParse(target, out var parsed) && !parsed.IsRoot ? parsed.Name : target;
+        var missing = new ObjectPlanDraft(target, name, null);
+        missing.Issues.Add(PlanValidation.Error(IssueCodes.NotFound, $"The object '{target}' does not exist (any more)."));
+        return missing;
+    }
+
     private async Task<ObjectPlanDraft> PlanObjectAsync(PlanningContext context, RequestAnalysis analysis, string target, int counter)
     {
         if (!DistinguishedName.TryParse(target, out var parsedTarget) || parsedTarget.IsRoot)
@@ -123,13 +267,14 @@ public sealed class ChangePlanner : IChangePlanner
         }
 
         var current = await context.Session.GetAsync(target, analysis.Attributes, context.CancellationToken).ConfigureAwait(false);
-        if (current is null)
-        {
-            var missing = new ObjectPlanDraft(target, parsedTarget.Name, null);
-            missing.Issues.Add(PlanValidation.Error(IssueCodes.NotFound, $"The object '{target}' does not exist (any more)."));
-            return missing;
-        }
+        return current is null
+            ? MissingDraft(target)
+            : await PlanReadAsync(context, analysis, current, counter).ConfigureAwait(false);
+    }
 
+    /// <summary>Plans the operations of <paramref name="analysis"/> for an object that was read with its attributes.</summary>
+    private async Task<ObjectPlanDraft> PlanReadAsync(PlanningContext context, RequestAnalysis analysis, DirectoryObject current, int counter)
+    {
         current = await context.CompleteRangedValuesAsync(current).ConfigureAwait(false);
 
         var draft = new ObjectPlanDraft(current.DistinguishedName, ObjectPlanDraft.DisplayNameOf(current), current);
@@ -152,6 +297,17 @@ public sealed class ChangePlanner : IChangePlanner
         draft.FinalizeAttributes();
         await PlanValidation.ValidateAttributeChangesAsync(context, draft, permissions).ConfigureAwait(false);
         await CheckFinalDnAsync(context, draft).ConfigureAwait(false);
+        if (analysis.PermissionOptions.Count > 0)
+        {
+            // After the attributes: the manager and "must change password" of the same request count.
+            await PermissionOptionPlanning.PlanObjectAsync(context, draft, analysis.PermissionOptions).ConfigureAwait(false);
+        }
+
+        if (draft.Move is { } move)
+        {
+            await DeletionProtectionPlanning.WarnAboutMoveAsync(context, draft, move).ConfigureAwait(false);
+        }
+
         return draft;
     }
 
@@ -197,6 +353,7 @@ public sealed class ChangePlanner : IChangePlanner
         if (delete.IncludeSubtree)
         {
             await PlanValidation.WarnAboutComputerChildrenAsync(context, draft, step).ConfigureAwait(false);
+            await DeletionProtectionPlanning.WarnAboutDeleteAsync(context, draft, step).ConfigureAwait(false);
             return;
         }
 
@@ -214,6 +371,8 @@ public sealed class ChangePlanner : IChangePlanner
                 "The object contains other objects; delete it including the subtree or remove the child objects first."));
             break;
         }
+
+        await DeletionProtectionPlanning.WarnAboutDeleteAsync(context, draft, step).ConfigureAwait(false);
     }
 
     /// <summary>A rename/move must not collide with an existing object (checked with <see cref="PlanningOptions.CheckUniqueness"/>).</summary>
@@ -234,7 +393,7 @@ public sealed class ChangePlanner : IChangePlanner
     }
 
     /// <summary>Request-level preparation shared by all targets: parsed templates, regexes, referenced groups and containers.</summary>
-    private sealed class RequestAnalysis
+    private sealed partial class RequestAnalysis
     {
         private readonly Dictionary<string, GroupReference> _groups = new(StringComparer.OrdinalIgnoreCase);
 
@@ -268,6 +427,12 @@ public sealed class ChangePlanner : IChangePlanner
 
         public MoveTarget? Move { get; private set; }
 
+        /// <summary>Adds an attribute to read for every target.</summary>
+        public void Require(string attribute) => AddAttributes(attribute);
+
+        /// <summary>The permission options of the request and the value wanted of each (docs/dev/p5-acl.md).</summary>
+        public Dictionary<PermissionOption, bool> PermissionOptions { get; } = [];
+
         public static RequestAnalysis Create(BatchRequest request, ITemplateEngine templates)
         {
             var analysis = new RequestAnalysis(request.Operations);
@@ -288,6 +453,18 @@ public sealed class ChangePlanner : IChangePlanner
                 {
                     analysis.RequestErrors.Add(PlanValidation.Error(IssueCodes.InvalidCombination, $"Only one {name} operation is allowed per batch."));
                 }
+            }
+
+            var permissionOperations = operations.OfType<SetPermissionOptionOperation>().ToList();
+            if (permissionOperations.GroupBy(o => o.Option).Any(g => g.Select(o => o.Enabled).Distinct().Count() > 1))
+            {
+                analysis.RequestErrors.Add(PlanValidation.Error(IssueCodes.InvalidCombination, "A permission option cannot be turned on and off at once."));
+            }
+
+            // With delete the request is refused anyway (above).
+            if (permissionOperations.Count > 0 && operations.Any(o => o is MoveOperation or RenameOperation))
+            {
+                analysis.RequestErrors.Add(PlanValidation.Error(IssueCodes.InvalidCombination, "Permission options cannot be combined with move or rename."));
             }
 
             for (var i = 0; i < operations.Count; i++)
@@ -366,6 +543,20 @@ public sealed class ChangePlanner : IChangePlanner
                     CheckAttributeName(index, findReplace.Attribute);
                     PrepareFindReplace(index, findReplace);
                     break;
+                case SetPermissionOptionOperation permission:
+                    if (!Enum.IsDefined(permission.Option))
+                    {
+                        OperationErrors[index] ??= PlanValidation.Error(IssueCodes.InvalidValue, "Unknown permission option.");
+                        break;
+                    }
+
+                    PermissionOptions[permission.Option] = permission.Enabled;
+                    if (permission.Option == PermissionOption.ManagerCanUpdateMembership)
+                    {
+                        AddAttributes(Attr.ManagedBy);
+                    }
+
+                    break;
                 case SetAccountEnabledOperation { Enabled: false }:
                     DeletesOrDisables = true;
                     break;
@@ -405,6 +596,28 @@ public sealed class ChangePlanner : IChangePlanner
                     MovesDeletesOrRenames = true;
                     DeletesOrDisables = true;
                     Delete = delete;
+                    break;
+                case AddMailAliasOperation addAlias:
+                    PrepareMailPattern(index, addAlias.Address, templates);
+                    break;
+                case SetPrimaryMailOperation setPrimary:
+                    PrepareMailPattern(index, setPrimary.Address, templates);
+                    break;
+                case SetPrimaryMailAddressOperation setPrimaryAddress:
+                    PrepareMailAddress(index, setPrimaryAddress.Address);
+                    break;
+                case ChangeUpnSuffixOperation changeSuffix:
+                    PrepareUpnSuffix(index, changeSuffix);
+                    break;
+                case RemoveMailDomainOperation removeDomain:
+                    HasMailOperations = true;
+                    CheckMailDomain(index, removeDomain.Domain);
+                    break;
+                case AlignMailOperation:
+                    HasMailOperations = true;
+                    break;
+                case MarkQuarantineOperation quarantine:
+                    PrepareQuarantineMark(index, quarantine);
                     break;
             }
         }
@@ -521,7 +734,7 @@ public sealed class ChangePlanner : IChangePlanner
     }
 
     /// <summary>Applies the operations of the request to one object.</summary>
-    private sealed class ObjectOperationPlanner
+    private sealed partial class ObjectOperationPlanner
     {
         private readonly ChangePlanner _owner;
         private readonly PlanningContext _context;
@@ -631,6 +844,30 @@ public sealed class ChangePlanner : IChangePlanner
                     break;
                 case RemoveFromGroupsOperation removeFromGroups:
                     ApplyMembership(removeFromGroups.GroupDns, add: false);
+                    break;
+                case SetPermissionOptionOperation:
+                    // Planned after the attribute changes (PermissionOptionPlanning).
+                    break;
+                case AddMailAliasOperation addAlias:
+                    ApplyAddMailAlias(addAlias);
+                    break;
+                case SetPrimaryMailOperation setPrimary:
+                    ApplySetPrimaryMail(setPrimary);
+                    break;
+                case SetPrimaryMailAddressOperation setPrimaryAddress:
+                    ApplySetPrimaryMailAddress(setPrimaryAddress);
+                    break;
+                case ChangeUpnSuffixOperation changeSuffix:
+                    ApplyChangeUpnSuffix(changeSuffix);
+                    break;
+                case RemoveMailDomainOperation removeDomain:
+                    ApplyRemoveMailDomain(removeDomain);
+                    break;
+                case AlignMailOperation:
+                    ApplyAlignMail();
+                    break;
+                case MarkQuarantineOperation quarantine:
+                    ApplyMarkQuarantine(quarantine);
                     break;
                 default:
                     throw new NotSupportedException($"Unsupported batch operation {operation.GetType().Name}.");

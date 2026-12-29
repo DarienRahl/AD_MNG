@@ -390,7 +390,7 @@ public sealed class HostRoutingTests
 
         var items = await TestSessions.RunAsync(session, "$Host.Name; $Host.CurrentCulture.Name");
 
-        Assert.Equal("AD Manager PowerShell\npl-PL\n", TestSessions.Text(items));
+        Assert.Equal("Sternik AD PowerShell\npl-PL\n", TestSessions.Text(items));
     }
 
     [Fact]

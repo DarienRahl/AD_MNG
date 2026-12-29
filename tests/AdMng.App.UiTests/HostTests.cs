@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using AdMng.App.Connections;
 using AdMng.App.Correspondence;
@@ -56,6 +57,21 @@ public sealed class HostTests
         Assert.True(AdMng.PowerShell.PowerShellEnvironment.LeftoverScriptBlocksContained);
     }
 
+    /// <summary>
+    /// The file properties of <c>AdMng.exe</c> name the product (ADR-0011, RN-D6 of docs/dev/rename-sternik-ad.md): Task Manager and
+    /// Explorer show its file description, the Details tab and publisher rules its product name. The file keeps its name. The CI smoke
+    /// step and the release workflow check the same on the published file.
+    /// </summary>
+    [Fact]
+    public void The_program_file_names_the_product()
+    {
+        var assembly = typeof(App).Assembly;
+
+        Assert.Equal("AdMng", assembly.GetName().Name);
+        Assert.Equal("Sternik AD", assembly.GetCustomAttribute<AssemblyTitleAttribute>()?.Title);
+        Assert.Equal("Sternik AD", assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product);
+    }
+
     [Fact]
     public Task AppHost_RegistersTheUiServices_AndTheDialogWindows() => WpfTestHost.RunAsync(async () =>
     {
@@ -69,6 +85,13 @@ public sealed class HostTests
         Assert.Same(services.GetRequiredService<NotificationService>(), services.GetRequiredService<INotificationService>());
         Assert.Same(services.GetRequiredService<ThemeService>(), services.GetRequiredService<IThemeService>());
         Assert.IsType<AppPaths>(services.GetRequiredService<IAppPaths>());
+        Assert.IsType<FolderLauncher>(services.GetRequiredService<IFolderLauncher>());
+
+        // The edition (docs/dev/microsoft-store.md D12): the test process runs without package identity, as the zip edition.
+        var distribution = Assert.IsType<AppDistribution>(services.GetRequiredService<IAppDistribution>());
+        Assert.Equal((false, null, AppPackageOrigin.Unknown, null),
+            (distribution.IsPackaged, distribution.PackageFamilyName, distribution.PackageOrigin, distribution.InheritedPackageFamilyName));
+        Assert.Same(distribution, context.CreateConnection().GetRequiredService<Presentation.Diagnostics.ProblemReportServices>().Distribution);
         Assert.NotNull(services.GetRequiredService<IChangePlanner>());
         Assert.NotNull(services.GetRequiredService<IBatchExecutor>());
         Assert.NotNull(services.GetRequiredService<IRollbackPlanner>());
@@ -101,9 +124,21 @@ public sealed class HostTests
         Assert.True(windows.IsRegistered(typeof(SavedViewEditorViewModel)));
         Assert.True(windows.IsRegistered(typeof(ColumnChooserViewModel)));
         Assert.True(windows.IsRegistered(typeof(ObjectComparisonViewModel)));
+        Assert.True(windows.IsRegistered(typeof(OuComparisonViewModel)));
         Assert.True(windows.IsRegistered(typeof(AccountReviewViewModel)));
         Assert.True(windows.IsRegistered(typeof(Presentation.Filters.SavedFiltersViewModel)));
         Assert.True(windows.IsRegistered(typeof(Presentation.Filters.FilterEditorViewModel)));
+
+        // Find card owner (docs/dev/phase3-card-lookup.md L2): the window of the lookup's view model, which the factory of a connection
+        // window creates with that window's tones and its Show in the tree.
+        Assert.True(windows.IsRegistered(typeof(Presentation.BatchEditing.Cards.CardOwnerLookupViewModel)));
+        Assert.Contains(
+            services.GetServices<WindowRegistration>(),
+            r => r.ViewModelType == typeof(Presentation.BatchEditing.Cards.CardOwnerLookupViewModel) && r.WindowType == typeof(Cards.CardOwnerWindow));
+        using (var lookup = services.GetRequiredService<Presentation.Dialogs.IDialogViewModelFactory>().CreateCardOwnerLookup())
+        {
+            Assert.Same(cards.Feedback, lookup.Feedback);
+        }
         Assert.Same(services.GetRequiredService<DialogService>(), services.GetRequiredService<IObjectComparisonLauncher>());
         Assert.Same(services.GetRequiredService<ILocalizer>(), TranslationSource.Localizer);
 
@@ -132,6 +167,7 @@ public sealed class HostTests
         typeof(Presentation.Correspondence.ICorrespondenceDialogs),
         typeof(Presentation.Correspondence.ICorrespondenceLauncher),
         typeof(Presentation.PowerShell.IPowerShellWindowActions),
+        typeof(Presentation.Changes.IPendingPlanDialogs),
     ];
 
     [Fact]
@@ -209,6 +245,8 @@ public sealed class HostTests
         typeof(Core.Computers.Remote.IHostAddressResolver),
         typeof(AppearanceService),
         typeof(IconStyleService),
+        typeof(IFolderLauncher),
+        typeof(IAppDistribution),
         typeof(MotionService),
         typeof(ISysvolFileReader),
         typeof(WebView2Host),
@@ -327,6 +365,40 @@ public sealed class HostTests
         first.DismissCommand.Execute(null);
         Assert.Equal(NotificationService.MaxVisible - 1, notifications.Toasts.Count);
         Assert.All(notifications.Toasts, toast => Assert.False(toast.IsLeaving));
+        context.AssertHealthy();
+    });
+
+    [Fact]
+    public Task NotificationService_KeepsEachToastAsLongAsTheSettingsSay() => WpfTestHost.RunAsync(async () =>
+    {
+        // Settings renewal N2 (docs/dev/v5-settings.md): Normal 5–12 s by kind, Longer twice that, Until I close them no timer -
+        // read at each toast, so a saved choice counts from the next toast on; the fifth toast still pushes out the oldest.
+        await using var context = await UiTestContext.CreateAsync();
+        var notifications = context.Services.GetRequiredService<NotificationService>();
+        var settings = context.Services.GetRequiredService<Presentation.Settings.ISettingsStore>();
+
+        notifications.Show(NotificationSeverity.Error, "Błąd – standardowo");
+        notifications.Show(NotificationSeverity.Info, "Informacja – standardowo");
+        Assert.Equal(TimeSpan.FromSeconds(12), notifications.Toasts[0].Timer?.Interval);
+        Assert.Equal(TimeSpan.FromSeconds(5), notifications.Toasts[1].Timer?.Interval);
+
+        await settings.UpdateAsync(s => s.NotificationDuration = Presentation.Settings.NotificationDurationChoice.Longer, TestContext.Current.CancellationToken);
+        notifications.Show(NotificationSeverity.Warning, "Ostrzeżenie – dłużej");
+        Assert.Equal(TimeSpan.FromSeconds(16), notifications.Toasts[^1].Timer?.Interval);
+        Assert.Equal(TimeSpan.FromSeconds(12), notifications.Toasts[0].Timer?.Interval);
+
+        await settings.UpdateAsync(s => s.NotificationDuration = Presentation.Settings.NotificationDurationChoice.UntilClosed, TestContext.Current.CancellationToken);
+        for (var i = 1; i <= NotificationService.MaxVisible + 1; i++)
+        {
+            notifications.Show(NotificationSeverity.Error, $"Błąd do zamknięcia {i}");
+        }
+
+        await UiTestSupport.WaitForIdleAsync();
+        Assert.Equal(NotificationService.MaxVisible, notifications.Toasts.Count);
+        Assert.Equal("Błąd do zamknięcia 2", notifications.Toasts[0].Message);
+        Assert.All(notifications.Toasts, toast => Assert.Null(toast.Timer));
+        notifications.Toasts[0].DismissCommand.Execute(null);
+        Assert.Equal(NotificationService.MaxVisible - 1, notifications.Toasts.Count);
         context.AssertHealthy();
     });
 }

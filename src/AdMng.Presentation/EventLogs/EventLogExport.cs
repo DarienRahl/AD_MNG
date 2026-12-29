@@ -21,8 +21,12 @@ public sealed record EventLogExportTable(string? Heading, IReadOnlyList<string> 
 /// </summary>
 public static class EventLogExport
 {
-    /// <summary>Asks for a CSV file and writes the main table (the first) with the personal-data note; true when written.</summary>
-    public static async Task<bool> ExportCsvAsync(DialogServices services, ICsvCodec csv, string title, string fileTitle, EventLogExportTable table)
+    /// <summary>
+    /// Asks for a CSV file and writes the main table (the first) with the personal-data note; true when written.
+    /// <paramref name="notes"/> (what the table does not cover) follow the personal-data note, one line each.
+    /// </summary>
+    public static async Task<bool> ExportCsvAsync(DialogServices services, ICsvCodec csv, string title, string fileTitle, EventLogExportTable table,
+        IReadOnlyList<string>? notes = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(csv);
@@ -35,10 +39,16 @@ public static class EventLogExport
             return false;
         }
 
-        var delimiter = CsvFiles.ListSeparator(services.Regional.Culture);
-        return await WriteAsync(services, title, path, table.Rows.Count, writer =>
+        var format = services.CsvExport;
+        var delimiter = format.Delimiter;
+        return await WriteAsync(services, title, path, table.Rows.Count, format.Encoding, writer =>
         {
             csv.Write(writer, [localizer[L.EventLogs.PersonalDataNote]], [], delimiter, protectFormulas: true);
+            foreach (var note in notes ?? [])
+            {
+                csv.Write(writer, [note], [], delimiter, protectFormulas: true);
+            }
+
             csv.Write(writer, table.Headers, table.Rows, delimiter, protectFormulas: true);
         }).ConfigureAwait(true);
     }
@@ -57,7 +67,7 @@ public static class EventLogExport
         }
 
         var html = Html(localizer, fileTitle, subtitle, notes, tables);
-        return await WriteAsync(services, title, path, tables.Sum(t => t.Rows.Count), writer => writer.Write(html)).ConfigureAwait(true);
+        return await WriteAsync(services, title, path, tables.Sum(t => t.Rows.Count), CsvFiles.Utf8WithBom, writer => writer.Write(html)).ConfigureAwait(true);
     }
 
     /// <summary>The HTML page: one self-contained document, every text encoded, no scripts or external resources.</summary>
@@ -146,11 +156,11 @@ public static class EventLogExport
     private static string FileName(DialogServices services, string title, string extension) =>
         Path.ChangeExtension(ListExportSnapshot.SuggestFileName(title, services.Time.GetLocalNow()), extension);
 
-    private static async Task<bool> WriteAsync(DialogServices services, string title, string path, int count, Action<TextWriter> write)
+    private static async Task<bool> WriteAsync(DialogServices services, string title, string path, int count, Encoding encoding, Action<TextWriter> write)
     {
         try
         {
-            await CsvFiles.WriteAsync(path, write).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, encoding, write).ConfigureAwait(true);
             services.Notifications.Show(NotificationSeverity.Success, services.Localizer.Format(L.Files.Exported, count, Path.GetFileName(path)));
             return true;
         }

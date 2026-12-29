@@ -17,9 +17,10 @@ namespace AdMng.App.Cards;
 /// the typed entry (<see cref="CardLineInput"/>), the focus of the box that is shown, the current person scrolled into view, the
 /// double-click that makes a row current, the live regions, which WPF does not announce by itself, the flash that is the visual
 /// twin of every tone (D4) and the brief highlight of the row the Last line names (D3). The window's keyboard behaviour
-/// (<see cref="CardScanInput"/>) takes the lines of the scan box while the step is loaded.
+/// (<see cref="CardScanInput"/>) takes the lines of the scan box while the step is loaded: the step is the view of its scan box
+/// (<see cref="ICardScanView"/>).
 /// </summary>
-public partial class CardWalkView : UserControl
+public partial class CardWalkView : UserControl, ICardScanView
 {
     /// <summary>How long the scan box and the current person flash after a tone (D4).</summary>
     internal static readonly TimeSpan FlashTime = TimeSpan.FromMilliseconds(400);
@@ -77,6 +78,15 @@ public partial class CardWalkView : UserControl
 
     /// <summary>The line end of the scan box (tests).</summary>
     internal CardLineInput ScanLine { get; }
+
+    TextBox ICardScanView.ScanBox => ScanBox;
+
+    CardLineInput ICardScanView.ScanLine => ScanLine;
+
+    /// <summary>The typed entry's box while the entry is open: it ends its own lines (D4).</summary>
+    TextBox? ICardScanView.OpenTypedBox => Walk?.IsTypedEntryOpen == true ? TypedBox : null;
+
+    void ICardScanView.FocusInput() => FocusInput();
 
     /// <summary>The line end of the typed entry (tests).</summary>
     internal CardLineInput TypedLine { get; }

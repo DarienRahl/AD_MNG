@@ -10,7 +10,7 @@ public sealed record PowerShellPolicyNote(string Message, PageStatusLog Log);
 
 /// <summary>
 /// The lasting note of the window (track R, decision D7): what the policies of this workstation record, where, and that
-/// AD Manager does not get around them. Plain sentences, in the wording of the status line (docs/dev/v-interface-renewal.md 4.5).
+/// Sternik AD does not get around them. Plain sentences, in the wording of the status line (docs/dev/v-interface-renewal.md 4.5).
 /// </summary>
 public static class PowerShellPolicyNotes
 {

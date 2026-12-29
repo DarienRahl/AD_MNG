@@ -57,6 +57,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
     private readonly WindowsReleaseCatalog _catalog;
     private readonly ComputerActions _actions;
     private readonly IHostAddressResolver? _resolver;
+    private readonly EventLogs.EventLogLauncher? _eventLogs;
     private readonly SerialCancellation _runs = new();
     private readonly SerialCancellation _reads = new();
     private readonly Debouncer _refreshDebouncer;
@@ -90,7 +91,8 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         DomainControllerReader domainControllers,
         WindowsReleaseCatalog catalog,
         ComputerActions actions,
-        IHostAddressResolver? resolver = null)
+        IHostAddressResolver? resolver = null,
+        EventLogs.EventLogLauncher? eventLogs = null)
         : base(services)
     {
         _views = views ?? throw new ArgumentNullException(nameof(views));
@@ -99,6 +101,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _actions = actions ?? throw new ArgumentNullException(nameof(actions));
         _resolver = resolver;
+        _eventLogs = eventLogs;
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         Status.PropertyChanged += (_, e) =>
         {
@@ -374,10 +377,11 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         var columns = Columns.Select(c => c.Id).Append(ComputerReviewColumns.DistinguishedName).ToList();
         var headers = columns.Select(c => Localizer[ComputerReviewFormatter.ColumnKey(c)]).ToList();
         var rows = Items.Select(r => (IReadOnlyList<string>)[.. columns.Select(c => r[c])]).ToList();
-        var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -419,13 +423,24 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         StatusText = Localizer.Format(L.ComputerReview.ReadingDomainControllers, rows.Count);
         try
         {
-            var reads = await Task.Run(() => _domainControllers.ReadAsync(session, Dns(rows), [Attr.LastLogon], token), token).ConfigureAwait(true);
+            var read = await Task.Run(() => _domainControllers.ReadWithListAsync(session, Dns(rows), [Attr.LastLogon], token), token).ConfigureAwait(true);
             if (!ReferenceEquals(run, _run) || reading.IsEnded)
             {
                 return;
             }
 
+            var reads = read.Reads;
             var answered = reads.Where(r => r.Succeeded).ToList();
+            if (answered.Count == 0)
+            {
+                // Nothing was read: the list stays as it was, and no computer is said never to have logged on.
+                reading.CompleteError(
+                    PageStatusText.Failure(Localizer[L.ComputerReviewStatus.ExactFailed], DomainControllerRead.DescribeFailures(reads), Localizer[L.Feedback.RetryNext]),
+                    new PageStatusLog(L.ComputerReviewStatus.ExactFailed),
+                    new PageStatusAction(Localizer[L.Common.Retry], ReadExactLastLogonCommand));
+                return;
+            }
+
             var active = 0;
             foreach (var target in rows)
             {
@@ -441,10 +456,17 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
                     .OrderByDescending(v => v.Time)
                     .FirstOrDefault();
                 var before = row.Reports.Contains(ComputerReport.Inactive) || row.Reports.Contains(ComputerReport.NeverLoggedOn);
+                if (read.OnlyServer is not null && row.Facts.ExactLastLogon is { } earlier && (best.Time is null || earlier > best.Time))
+                {
+                    // Only one DC was asked this time: a logon seen by an earlier read stays seen.
+                    best = (row.Facts.ExactLastLogonServer ?? string.Empty, earlier);
+                }
+
                 var updated = row.Facts with
                 {
                     ExactLastLogon = best.Time,
                     ExactLastLogonServer = best.Time is null ? null : best.Server,
+                    ExactLastLogonOnlyServer = read.OnlyServer,
                     HasExactLastLogon = true,
                 };
                 Place(run, updated with { Status = run.Evaluate(updated) });
@@ -463,14 +485,21 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
             // could not be read - each named with why - it is an "attention". Their names are on screen only - the log copy
             // has the numbers.
             var failed = reads.Count - answered.Count;
-            var message = Localizer.Format(L.ComputerReview.ExactDone, answered.Count, reads.Count, active);
+            var message = read.OnlyServer is { } only
+                ? Localizer.Format(L.ComputerReviewStatus.ExactNotListed, only, active)
+                : Localizer.Format(L.ComputerReview.ExactDone, answered.Count, reads.Count, active);
             if (targets.Count > rows.Count)
             {
                 message = Localizer.Format(L.ComputerReview.ExactChecked, rows.Count, targets.Count) + " " + message;
             }
 
             var log = new PageStatusLog(L.ComputerReview.ExactDone, answered.Count, reads.Count, active);
-            if (failed == 0)
+            if (read.OnlyServer is not null)
+            {
+                // The list of DCs was not read: "1 of 1" would claim the whole domain.
+                reading.CompleteAttention(message, new PageStatusLog(L.ComputerReviewStatus.ExactNotListed, active));
+            }
+            else if (failed == 0)
             {
                 reading.CompleteDone(message, log);
             }
@@ -673,6 +702,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         }
 
         message += Environment.NewLine + Localizer.Format(L.Computers.TypeDomainToConfirm, domain);
+        message = RecycleBinWarning.Before(Localizer, session.Info, message);
         if (await Services.Dialogs.ConfirmTypedAsync(title, message, domain).ConfigureAwait(true))
         {
             await Services.Coordinator.ApplyAsync(new ChangeRequest(Dns(rows), [new DeleteOperation(IncludeSubtree: withChildren)], title)).ConfigureAwait(true);
@@ -701,6 +731,21 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
 
         await Services.Coordinator.ApplyAsync(new ChangeRequest(Dns(rows), [new SetValuesOperation(Attr.ManagedBy, [picked[0]])], Localizer[L.ComputerReview.SetOwner])).ConfigureAwait(true);
     }
+
+    /// <summary>"Logowania na tym komputerze…" is offered (the window has the event log documents).</summary>
+    public bool IsLogonsAvailable => _eventLogs?.IsAvailable == true;
+
+    /// <summary>"Logowania na tym komputerze…" of the selected computer (the document opens in the main window).</summary>
+    [RelayCommand(CanExecute = nameof(CanShowLogons))]
+    private void ShowLogons()
+    {
+        if (Selection is [var row])
+        {
+            _eventLogs?.OpenComputerLogons(row.Dn, row.Name);
+        }
+    }
+
+    private bool CanShowLogons() => IsLogonsAvailable && HasSingleSelection();
 
     [RelayCommand(CanExecute = nameof(HasSingleSelection))]
     private Task RemoteActionsAsync() =>
@@ -1040,7 +1085,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
                 return new ReviewScope(ScopeDn ?? throw new ScopeException(Localizer[L.ComputerReview.ScopeNotChosen]), SearchScope.Subtree, null);
             case AccountReviewScopeKind.SavedView:
                 var view = (SavedView is { } option ? _views.FindView(option.Value) : null) ?? throw new ScopeException(Localizer[L.ComputerReview.ViewNotFound]);
-                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, Services.Settings.Current.InactiveDays, null);
+                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, QuickFilterDays.From(Services.Settings.Current), null);
                 return new ReviewScope(view.ResolveBaseDn(nc), view.Scope, filter);
             case AccountReviewScopeKind.GroupMembers:
                 var groupDn = ScopeDn ?? throw new ScopeException(Localizer[L.ComputerReview.ScopeNotChosen]);
@@ -1178,6 +1223,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
                     HasExactLastLogon = true,
                     ExactLastLogon = existing.Facts.ExactLastLogon,
                     ExactLastLogonServer = existing.Facts.ExactLastLogonServer,
+                    ExactLastLogonOnlyServer = existing.Facts.ExactLastLogonOnlyServer,
                 };
                 facts = facts with { Status = run.Evaluate(facts) };
             }
@@ -1512,6 +1558,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         RemoteActionsCommand.NotifyCanExecuteChanged();
         RemoteDesktopCommand.NotifyCanExecuteChanged();
         PingCommand.NotifyCanExecuteChanged();
+        ShowLogonsCommand.NotifyCanExecuteChanged();
         OpenCommand.NotifyCanExecuteChanged();
     }
 

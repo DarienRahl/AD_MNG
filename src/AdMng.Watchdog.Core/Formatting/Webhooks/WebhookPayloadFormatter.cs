@@ -91,17 +91,19 @@ public static class WebhookPayloadFormatter
         return new RenderedHttpMessage { Body = body, WebhookEventType = WebhookEventTypes.Heartbeat, Title = "watchdog.heartbeat" };
     }
 
-    /// <summary>The <c>watchdog.test</c> payload of a test send.</summary>
+    /// <summary>The <c>watchdog.test</c> payload of a test send; its <c>message</c> names the installation by its instance name
+    /// ("Sternik Watchdog – test message").</summary>
     public static RenderedHttpMessage Test(NotificationContext context, DateTimeOffset sentAt)
     {
         ArgumentNullException.ThrowIfNull(context);
+        var title = context.Text.Format("Card.TestTitle", context.InstanceName);
         var body = Write(WebhookEventTypes.Test, sentAt, writer =>
         {
             writer.WriteNumber("schemaVersion", SchemaVersion);
             writer.WriteString("instance", context.InstanceName);
-            writer.WriteString("message", context.Text.Get("Card.TestTitle"));
+            writer.WriteString("message", title);
         });
-        return new RenderedHttpMessage { Body = body, WebhookEventType = WebhookEventTypes.Test, Title = context.Text.Get("Card.TestTitle") };
+        return new RenderedHttpMessage { Body = body, WebhookEventType = WebhookEventTypes.Test, Title = title };
     }
 
     private static byte[] Write(string type, DateTimeOffset timestamp, Action<Utf8JsonWriter> writeData)

@@ -620,7 +620,13 @@ public static class PkiSamples
         "CN=Kontoso Wystawiający CA," + "CN=Enrollment Services," + PublicKeyServicesDn, IssuingCaHost, "jan.kowalski@contoso.test",
         "http://pki.contoso.test/CertEnroll/Kontoso%20Wystawiaj!0105cy%20CA.crl", "S-1-5-21-3623811015-3361044348-30300820-1103",
         "Polityka wysokiej pewności", "GG_Księgowość_Certyfikaty", "Łukasz Wiśniewski", "Żółć-Gęślą-Jaźń",
+
+        // P2a (3.12): a key-file password (printable ASCII) – no ToString may print the password a record carries.
+        SamplePassword,
     ];
+
+    /// <summary>The key-file password of the record samples (12+ printable ASCII characters, as the typed-password rule wants).</summary>
+    public const string SamplePassword = "Hx7#Kp2@Wm9$";
 
     /// <summary>The Freshest CRL extension (RFC 5280 4.2.1.15, 5.2.6).</summary>
     public const string FreshestCrlOid = "2.5.29.46";
@@ -709,7 +715,7 @@ public static class PkiSamples
     }
 
     /// <summary>szOID_NTDS_CA_SECURITY_EXT: GeneralNames with one otherName <c>1.3.6.1.4.1.311.25.2.1</c> holding the SID as ASCII.</summary>
-    private static byte[] SidExtension(string sid)
+    internal static byte[] SidExtension(string sid)
     {
         var writer = new AsnWriter(AsnEncodingRules.DER);
         writer.PushSequence();

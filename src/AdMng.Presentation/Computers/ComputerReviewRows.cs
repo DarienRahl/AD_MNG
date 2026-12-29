@@ -44,6 +44,9 @@ public sealed record ComputerReviewFacts
 
     public string? ExactLastLogonServer { get; init; }
 
+    /// <summary>The one DC asked because the domain's list could not be read (other DCs may have a later logon), else null.</summary>
+    public string? ExactLastLogonOnlyServer { get; init; }
+
     /// <summary>"Dokładne ostatnie logowanie" was read for this computer.</summary>
     public bool HasExactLastLogon { get; init; }
 
@@ -84,19 +87,22 @@ public static class ComputerReviewColumns
         Location, Description, Container, Site, Address, Laps, AccountRenewed, DistinguishedName,
     ];
 
-    /// <summary>The columns of a report's list (plus site and address once sites were resolved).</summary>
+    /// <summary>
+    /// The columns of a report's list (plus site and address once sites were resolved). Every list says who owns the computer
+    /// (<c>managedBy</c>).
+    /// </summary>
     public static IReadOnlyList<string> For(ComputerReport report, bool withSites)
     {
         IReadOnlyList<string> middle = report switch
         {
             ComputerReport.EndOfSupport => [Type, System, Release, Support, LastLogon, Owner],
-            ComputerReport.Releases => [Type, System, Release, Support, LastLogon],
-            ComputerReport.Inactive => [Type, System, LastLogon, LogonDays, ExactLastLogon, Created],
-            ComputerReport.NeverLoggedOn => [Created, Creator, ExactLastLogon, Description],
+            ComputerReport.Releases => [Type, System, Release, Support, LastLogon, Owner],
+            ComputerReport.Inactive => [Type, System, LastLogon, LogonDays, ExactLastLogon, Created, Owner],
+            ComputerReport.NeverLoggedOn => [Created, Creator, ExactLastLogon, Description, Owner],
             ComputerReport.ServersWithoutOwner => [DnsName, System, Owner, LastLogon, Description],
-            ComputerReport.UnexpectedContainer => [Type, Placement, System, LastLogon],
-            ComputerReport.Disabled => [Type, System, LastLogon, Description],
-            ComputerReport.WithoutOperatingSystem => [Created, Creator, Description],
+            ComputerReport.UnexpectedContainer => [Type, Placement, System, LastLogon, Owner],
+            ComputerReport.Disabled => [Type, System, LastLogon, Description, Owner],
+            ComputerReport.WithoutOperatingSystem => [Created, Creator, Description, Owner],
             _ => [Type, System],
         };
         return withSites ? [Name, .. middle, Site, Address, Container] : [Name, .. middle, Container];
@@ -220,6 +226,13 @@ internal sealed class ComputerReviewFormatter(ILocalizer localizer, TimeZoneInfo
         if (!row.HasExactLastLogon)
         {
             return string.Empty;
+        }
+
+        if (row.ExactLastLogonOnlyServer is { } only)
+        {
+            return row.ExactLastLogon is { } seen
+                ? Localizer.Format(L.ComputerReview.ExactOnAskedOnly, Moment(seen), row.ExactLastLogonServer ?? only)
+                : Localizer.Format(L.ComputerReview.NeverOnAskedOnly, only);
         }
 
         return row.ExactLastLogon is { } exact

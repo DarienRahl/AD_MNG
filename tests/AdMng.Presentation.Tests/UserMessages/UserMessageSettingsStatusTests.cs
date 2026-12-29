@@ -45,7 +45,7 @@ public sealed class UserMessageSettingsStatusTests
         Assert.NotSame(settings.Status, tab.Status);
 
         // The window opens on "General": nothing in front, nothing to say.
-        Assert.Equal(0, settings.SelectedTabIndex);
+        Assert.Equal(SettingsViewModel.GeneralCategory, settings.SelectedCategoryId);
         Assert.Null(settings.Status.Front);
         Assert.Same(PageStatus.Empty, settings.Status.Current);
         Assert.Null(settings.Status.Lasting);
@@ -57,17 +57,17 @@ public sealed class UserMessageSettingsStatusTests
         Assert.Same(PageStatus.Empty, settings.Status.Current);
 
         // The tab comes to the front: the window shows what it says, and closes it there.
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         Assert.Same(tab.Status, settings.Status.Front);
         Assert.Same(tab.Status.Current, settings.Status.Current);
         Assert.Equal(PageStatusKind.Done, settings.Status.Current.Kind);
         Assert.True(settings.Status.CloseCommand.CanExecute(null));
 
         // Another tab: nothing in front again; back on the tab its result is still there.
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab + 1;
+        settings.SelectedCategoryId = "computers";
         Assert.Null(settings.Status.Front);
         Assert.Same(PageStatus.Empty, settings.Status.Current);
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         Assert.Equal(PageStatusKind.Done, settings.Status.Current.Kind);
         settings.Status.CloseCommand.Execute(null);
         Assert.Same(PageStatus.Empty, settings.Status.Current);
@@ -78,11 +78,11 @@ public sealed class UserMessageSettingsStatusTests
         Assert.Equal("Sender address: not a valid e-mail address.", settings.Error);
         Assert.Same(PageStatus.Empty, settings.Status.Current);
 
-        // Settings without the messages tab: the same index has nothing in front.
+        // Settings without the messages category: the same id has nothing in front.
         var harness = await B2Harness.CreateAsync();
         using var plain = harness.Factory.CreateSettings();
         Assert.Null(plain.Messages);
-        plain.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        plain.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         Assert.Null(plain.Status.Front);
         Assert.Same(PageStatus.Empty, plain.Status.Current);
     }
@@ -103,7 +103,7 @@ public sealed class UserMessageSettingsStatusTests
     {
         var scenario = await CreateAsync(CultureInfo.GetCultureInfo(culture));
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         tab.SmtpHost = "relay.contoso.test";
         tab.SmtpPort = 465;
@@ -176,7 +176,7 @@ public sealed class UserMessageSettingsStatusTests
     {
         var scenario = await CreateAsync();
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         scenario.Transport.TestResult = new SmtpConnectionTest
         {
@@ -212,7 +212,7 @@ public sealed class UserMessageSettingsStatusTests
     {
         var scenario = await CreateAsync();
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         using var test = new HeldCall();
         scenario.Transport.BeforeTestConnection = test.HoldOnce;
@@ -255,18 +255,18 @@ public sealed class UserMessageSettingsStatusTests
     [InlineData(
         "en-US",
         "The connection was not tested: Sender address: not a valid e-mail address.",
-        "The connection was not tested: Enter the SMTP password (kept in memory only until AD Manager closes).",
-        "The test message was not sent: Enter the SMTP password (kept in memory only until AD Manager closes).")]
+        "The connection was not tested: Enter the SMTP password (kept in memory only until Sternik AD closes).",
+        "The test message was not sent: Enter the SMTP password (kept in memory only until Sternik AD closes).")]
     [InlineData(
         "pl-PL",
         "Nie przetestowano połączenia: Adres nadawcy: nieprawidłowy adres e-mail.",
-        "Nie przetestowano połączenia: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia AD Managera).",
-        "Nie wysłano wiadomości testowej: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia AD Managera).")]
+        "Nie przetestowano połączenia: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia Sternika AD).",
+        "Nie wysłano wiadomości testowej: Wpisz hasło SMTP (jest przechowywane tylko w pamięci do zamknięcia Sternika AD).")]
     public async Task WhatStopsATestBeforeItStarts_IsAttention_AndThePasswordIsInNoText(string culture, string invalid, string noPassword, string noPasswordForMessage)
     {
         var scenario = await CreateAsync(CultureInfo.GetCultureInfo(culture));
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         tab.Authentication = tab.Authentications.Single(a => a.Value == SmtpAuthentication.Basic);
         tab.SmtpUserName = "helpdesk@contoso.test";
@@ -307,7 +307,7 @@ public sealed class UserMessageSettingsStatusTests
     {
         var scenario = await CreateAsync();
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         using var send = new HeldCall();
         scenario.Transport.BeforeSend = _ => send.HoldOnce();
@@ -377,7 +377,7 @@ public sealed class UserMessageSettingsStatusTests
         using (var reading = scenario.Factory.CreateSettings())
         using (var test = new HeldCall())
         {
-            reading.SelectedTabIndex = SettingsViewModel.MessagesTab;
+            reading.SelectedCategoryId = SettingsViewModel.MessagesCategory;
             scenario.Transport.BeforeTestConnection = test.HoldOnce;
             var testing = reading.Messages!.TestConnectionCommand.ExecuteAsync(null);
             try
@@ -398,7 +398,7 @@ public sealed class UserMessageSettingsStatusTests
 
         // The test message goes out: the operation declares it, so closing the window asks first - also from another tab.
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         using var send = new HeldCall();
         scenario.Transport.BeforeSend = _ => send.HoldOnce();
@@ -409,7 +409,7 @@ public sealed class UserMessageSettingsStatusTests
             sending = tab.SendTestMessageCommand.ExecuteAsync(null);
             Assert.True(await send.Held.WaitAsync(Limit, Ct));
             Assert.True(tab.Status.Operation is { Writes: OperationWrites.Messages, IsWrite: true, CanCancel: true });
-            settings.SelectedTabIndex = 0;
+            settings.SelectedCategoryId = SettingsViewModel.GeneralCategory;
 
             scenario.Harness.Dialogs.Shown.Clear();
             scenario.Harness.Dialogs.CloseAnswers.Enqueue(CloseAnswer.KeepOpen);
@@ -445,7 +445,7 @@ public sealed class UserMessageSettingsStatusTests
     {
         var scenario = await OutlookScenarioAsync(CultureInfo.GetCultureInfo(culture));
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         using var held = new SemaphoreSlim(0);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -495,7 +495,7 @@ public sealed class UserMessageSettingsStatusTests
     {
         var scenario = await OutlookScenarioAsync(CultureInfo.GetCultureInfo("en-US"));
         using var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
 
         // Outlook cannot be reached: what was tried and why - the list stays as it was.
@@ -503,7 +503,7 @@ public sealed class UserMessageSettingsStatusTests
         await tab.LoadOutlookAccountsCommand.ExecuteAsync(null);
         var failed = settings.Status.Current;
         Assert.Equal(PageStatusKind.Error, failed.Kind);
-        Assert.StartsWith("Could not read the accounts from Outlook: AD Manager runs as administrator and Outlook does not", failed.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Could not read the accounts from Outlook: Sternik AD runs as administrator and Outlook does not", failed.Message, StringComparison.Ordinal);
         Assert.Equal("Settings.Status.OutlookFailed", failed.Log.ToString());
         Assert.True(failed.CanClose);
         Assert.Empty(tab.OutlookAccounts);
@@ -557,7 +557,7 @@ public sealed class UserMessageSettingsStatusTests
     {
         var scenario = await CreateAsync();
         var settings = scenario.Factory.CreateSettings();
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         using var test = new HeldCall();
         scenario.Transport.BeforeTestConnection = test.HoldOnce;
@@ -592,7 +592,7 @@ public sealed class UserMessageSettingsStatusTests
             harness.Sessions, harness.Localizer, harness.Dispatcher, harness.Settings, harness.Errors, harness.Changes, harness.Time, harness.Dialogs, harness.Files,
             harness.Clipboard, harness.Notifications, harness.Coordinator, harness.Activities, lists, harness.Regional);
         using var settings = new SettingsViewModel(services, harness.Theme, scenario.Services);
-        settings.SelectedTabIndex = SettingsViewModel.MessagesTab;
+        settings.SelectedCategoryId = SettingsViewModel.MessagesCategory;
         var tab = settings.Messages!;
         tab.Authentication = tab.Authentications.Single(a => a.Value == SmtpAuthentication.Basic);
         tab.SmtpUserName = "helpdesk@contoso.test";

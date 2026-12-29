@@ -9,7 +9,7 @@ namespace AdMng.Core.GroupPolicy.Management;
 /// <summary>
 /// Any Group Policy Preferences file (<c>Machine|User/Preferences/&lt;Type&gt;/&lt;Type&gt;.xml</c>) as an editable document
 /// for the K7 copy, remove and merge planners (docs/dev/k-computers-and-gpo.md 21.5): items are cloned and removed as
-/// whole elements, so item-level targeting, common options and attributes no editor of AD Manager knows survive. Items
+/// whole elements, so item-level targeting, common options and attributes no editor of Sternik AD knows survive. Items
 /// are listed in the order and with the ids <see cref="GppXmlParser.Parse"/> gives them (<c>uid</c>, else
 /// <c>&lt;Element&gt;#n</c> counted over every item of the file), each with its ancestor <c>Collection</c> elements.
 /// Written as <see cref="Security.GppGroupsDocument"/> writes Groups.xml: UTF-8 with BOM, declaration, no indentation.

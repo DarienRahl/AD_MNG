@@ -57,7 +57,7 @@
     <value>(secure string)</value>
   </data>
   <data name="Context.Missing" xml:space="preserve">
-    <value>This command works only in an AD Manager PowerShell window that is connected to a domain.</value>
+    <value>This command works only in a Sternik AD PowerShell window that is connected to a domain.</value>
   </data>
   <data name="Directory.AccessDenied" xml:space="preserve">
     <value>Access denied: the account of this window may not read it.</value>
@@ -174,7 +174,7 @@
     <value>'{0}' is not an attribute name.</value>
   </data>
   <data name="Search.Secret" xml:space="preserve">
-    <value>'{0}' holds secrets: AD Manager does not search by the value of a secret attribute.</value>
+    <value>'{0}' holds secrets: Sternik AD does not search by the value of a secret attribute.</value>
   </data>
   <data name="Search.Unknown" xml:space="preserve">
     <value>The schema of this domain has no attribute '{0}'. Press Tab after -Attribute to see the attribute names.</value>
@@ -184,5 +184,272 @@
   </data>
   <data name="Services.Unavailable" xml:space="preserve">
     <value>This window cannot do that: the program did not give it the means.</value>
+  </data>
+  <data name="Plan.Missing" xml:space="preserve">
+    <value>This window has no pending change plan.</value>
+  </data>
+  <data name="Plan.TooManyObjects" xml:space="preserve">
+    <value>More than {0} objects: nothing was added to the plan.</value>
+  </data>
+  <data name="Plan.Ambiguous" xml:space="preserve">
+    <value>'{0}' names more than one object (for example '{1}' and '{2}'): give a distinguished name or an objectGUID.</value>
+  </data>
+  <data name="Plan.NoGuid" xml:space="preserve">
+    <value>The objectGUID of '{0}' could not be read, so it cannot be added to the plan.</value>
+  </data>
+  <data name="Plan.ShouldProcess" xml:space="preserve">
+    <value>Add to the pending plan ({0})</value>
+  </data>
+  <data name="Plan.Refused" xml:space="preserve">
+    <value>'{0}' was not added: {1}</value>
+  </data>
+  <data name="Plan.Refused.Conflict" xml:space="preserve">
+    <value>'{0}' was not added: {1} (The other change: '{2}'.)</value>
+  </data>
+  <data name="Plan.DeleteCombined" xml:space="preserve">
+    <value>'{0}' already has other changes in the plan, and a delete cannot be combined with them. Clear-AdmPlan empties the plan.</value>
+  </data>
+  <data name="Plan.Changed" xml:space="preserve">
+    <value>The plan changed while the command ran: nothing was added. Run the command again.</value>
+  </data>
+  <data name="Plan.Full" xml:space="preserve">
+    <value>The plan holds at most {0} objects: nothing was added. Run or clear the plan first.</value>
+  </data>
+  <data name="Plan.NoChange.One" xml:space="preserve">
+    <value>{0} object needs no change and is not in the plan: {1}.</value>
+  </data>
+  <data name="Plan.NoChange.Few" xml:space="preserve">
+    <value>{0} objects need no change and are not in the plan, for example: {1}.</value>
+  </data>
+  <data name="Plan.NoChange.Many" xml:space="preserve">
+    <value>{0} objects need no change and are not in the plan, for example: {1}.</value>
+  </data>
+  <data name="Plan.Empty" xml:space="preserve">
+    <value>The pending plan is empty.</value>
+  </data>
+  <data name="Plan.Preview.Unavailable" xml:space="preserve">
+    <value>This window cannot show the preview of the plan.</value>
+  </data>
+  <data name="Plan.Clear.Target.One" xml:space="preserve">
+    <value>the pending plan with {0} object</value>
+  </data>
+  <data name="Plan.Clear.Target.Few" xml:space="preserve">
+    <value>the pending plan with {0} objects</value>
+  </data>
+  <data name="Plan.Clear.Target.Many" xml:space="preserve">
+    <value>the pending plan with {0} objects</value>
+  </data>
+  <data name="Plan.Clear.Action" xml:space="preserve">
+    <value>Clear the plan</value>
+  </data>
+  <data name="Plan.Note.Skipped" xml:space="preserve">
+    <value>Will not run: {0}</value>
+  </data>
+  <data name="Plan.Change.None" xml:space="preserve">
+    <value>(no change)</value>
+  </data>
+  <data name="Plan.Change.AddMember" xml:space="preserve">
+    <value>Add to group</value>
+  </data>
+  <data name="Plan.Change.RemoveMember" xml:space="preserve">
+    <value>Remove from group</value>
+  </data>
+  <data name="Plan.Change.Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Plan.Change.Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Plan.Change.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Plan.Change.DeleteSubtree" xml:space="preserve">
+    <value>Delete with its content</value>
+  </data>
+  <data name="Plan.Change.ValueAdd" xml:space="preserve">
+    <value>{0} (add)</value>
+  </data>
+  <data name="Plan.Change.ValueRemove" xml:space="preserve">
+    <value>{0} (remove)</value>
+  </data>
+  <data name="Plan.Change.Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Plan.Change.Account" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="Plan.Account.Locked" xml:space="preserve">
+    <value>locked</value>
+  </data>
+  <data name="Plan.Account.Unlocked" xml:space="preserve">
+    <value>unlocked</value>
+  </data>
+  <data name="Plan.Account.Enabled" xml:space="preserve">
+    <value>enabled</value>
+  </data>
+  <data name="Plan.Account.Disabled" xml:space="preserve">
+    <value>disabled</value>
+  </data>
+  <data name="Plan.Value.Bytes" xml:space="preserve">
+    <value>'{0}': binary values are not set here.</value>
+  </data>
+  <data name="Plan.Value.Date" xml:space="preserve">
+    <value>'{0}': a date is not taken here; give the value as the directory stores it (text or a number).</value>
+  </data>
+  <data name="Plan.Value.Empty" xml:space="preserve">
+    <value>'{0}': an empty value or $null is not set. Use -Clear {0} to remove the values.</value>
+  </data>
+  <data name="Plan.Value.Type" xml:space="preserve">
+    <value>'{0}': a value of type {1} is not taken; give text, numbers, booleans or GUIDs.</value>
+  </data>
+  <data name="Plan.Value.Twice" xml:space="preserve">
+    <value>'{0}' is given twice: by its own parameter and by -Replace.</value>
+  </data>
+  <data name="Plan.Nothing" xml:space="preserve">
+    <value>Nothing to set: give -DisplayName, -Description, -Replace, -Add, -Remove or -Clear.</value>
+  </data>
+  <data name="Plan.Attribute.Invalid" xml:space="preserve">
+    <value>'{0}' is not an attribute name (letters, digits and '-').</value>
+  </data>
+  <data name="Plan.Attribute.Secret" xml:space="preserve">
+    <value>'{0}' holds secrets: Sternik AD does not set it with Set-AdmObject.</value>
+  </data>
+  <data name="Plan.Target.Invalid" xml:space="preserve">
+    <value>'{0}' is not a distinguished name (-TargetPath takes the DN of a container).</value>
+  </data>
+  <data name="Plan.Name.Empty" xml:space="preserve">
+    <value>The new name is empty.</value>
+  </data>
+  <data name="Plan.Rename.One" xml:space="preserve">
+    <value>Rename-AdmObject takes one object: nothing was added.</value>
+  </data>
+  <data name="Plan.New.Name.Empty" xml:space="preserve">
+    <value>The name of the new object is empty.</value>
+  </data>
+  <data name="Plan.New.Path.Invalid" xml:space="preserve">
+    <value>'{0}' is not a distinguished name (-Path takes the DN of a container).</value>
+  </data>
+  <data name="Plan.New.NoDefaultContainer" xml:space="preserve">
+    <value>The default Users container of the domain could not be read: give -Path.</value>
+  </data>
+  <data name="Plan.New.Manager.Kind" xml:space="preserve">
+    <value>'{0}' cannot be a manager: give a user or a contact.</value>
+  </data>
+  <data name="Plan.New.ManagedBy.Kind" xml:space="preserve">
+    <value>'{0}' cannot manage it: give a user, a contact or a group.</value>
+  </data>
+  <data name="Plan.New.Attribute.Secret" xml:space="preserve">
+    <value>'{0}' holds secrets: Sternik AD does not set it. A password is given only as a SecureString, with -AccountPassword or -NewPassword.</value>
+  </data>
+  <data name="Plan.New.Attribute.Twice" xml:space="preserve">
+    <value>'{0}' is given twice: by the command's own parameter and by -OtherAttributes.</value>
+  </data>
+  <data name="Plan.New.Attribute.Blocked" xml:space="preserve">
+    <value>'{0}' cannot be set with -OtherAttributes: a parameter or the directory sets it, or this kind of object does not have it.</value>
+  </data>
+  <data name="Plan.New.Attribute.Empty" xml:space="preserve">
+    <value>'{0}': an empty value or $null is not set; leave the attribute out.</value>
+  </data>
+  <data name="Plan.Cell.YesNo" xml:space="preserve">
+    <value>Only True or False (or 1 or 0) is taken here. Leave the value empty for the default.</value>
+  </data>
+  <data name="Plan.Cell.Number" xml:space="preserve">
+    <value>Only a whole number is taken here. Leave the value empty for the default.</value>
+  </data>
+  <data name="Plan.Cell.GroupCategory" xml:space="preserve">
+    <value>Only Security or Distribution is taken here. Leave the value empty for the default.</value>
+  </data>
+  <data name="Plan.Cell.Table" xml:space="preserve">
+    <value>A hashtable is taken here, not text. Leave the value empty if there are no further attributes.</value>
+  </data>
+  <data name="Plan.New.Ou.UnprotectedHint" xml:space="preserve">
+    <value>Add -ProtectedFromAccidentalDeletion $false to create the organizational unit without the protection.</value>
+  </data>
+  <data name="Plan.Change.Protection" xml:space="preserve">
+    <value>Protection from accidental deletion</value>
+  </data>
+  <data name="Plan.Change.ChildDeletion" xml:space="preserve">
+    <value>Deleting child objects</value>
+  </data>
+  <data name="Plan.Protection.On" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="Plan.Protection.Denied" xml:space="preserve">
+    <value>denied</value>
+  </data>
+  <data name="Plan.Password.NotSecure" xml:space="preserve">
+    <value>-{0} takes only a SecureString, for example (Read-Host -AsSecureString 'Password'). Text is not taken as a password, and nothing was added to the plan.</value>
+  </data>
+  <data name="Plan.Password.Empty" xml:space="preserve">
+    <value>-{0} got an empty password: nothing was added to the plan.</value>
+  </data>
+  <data name="Plan.Password.Both" xml:space="preserve">
+    <value>Give -{0} or -GeneratePassword, not both.</value>
+  </data>
+  <data name="Plan.Password.None" xml:space="preserve">
+    <value>Give the new password: -NewPassword (a SecureString, for example (Read-Host -AsSecureString 'Password')) or -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Password.LengthAlone" xml:space="preserve">
+    <value>-PasswordLength is for generated passwords: give -GeneratePassword as well.</value>
+  </data>
+  <data name="Plan.Password.Length" xml:space="preserve">
+    <value>-PasswordLength takes {0} to {1} characters.</value>
+  </data>
+  <data name="Plan.Password.Positional" xml:space="preserve">
+    <value>The command takes no further positional argument. A password is given only as a SecureString, with its parameter, for example (Read-Host -AsSecureString 'Password'); nothing was added to the plan.</value>
+  </data>
+  <data name="Plan.Password.NotAUser" xml:space="preserve">
+    <value>'{0}' is not a user: a password is set only for users.</value>
+  </data>
+  <data name="Plan.Password.EnabledWithout" xml:space="preserve">
+    <value>An enabled account needs a password: give -AccountPassword or -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Password.ChangeAtLogonWithout" xml:space="preserve">
+    <value>-ChangePasswordAtLogon needs a password: give -AccountPassword or -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Change.New.User" xml:space="preserve">
+    <value>New user</value>
+  </data>
+  <data name="Plan.Change.New.Group" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Plan.Change.New.Contact" xml:space="preserve">
+    <value>New contact</value>
+  </data>
+  <data name="Plan.Change.New.OrganizationalUnit" xml:space="preserve">
+    <value>New organizational unit</value>
+  </data>
+  <data name="Plan.Change.GroupType" xml:space="preserve">
+    <value>Group type</value>
+  </data>
+  <data name="Plan.Change.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Plan.Change.ChangeAtLogon" xml:space="preserve">
+    <value>Change password at next logon</value>
+  </data>
+  <data name="Plan.Required" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="Plan.Password.Generated" xml:space="preserve">
+    <value>generated</value>
+  </data>
+  <data name="Plan.Password.Typed" xml:space="preserve">
+    <value>typed</value>
+  </data>
+  <data name="Plan.Scope.DomainLocal" xml:space="preserve">
+    <value>domain local</value>
+  </data>
+  <data name="Plan.Scope.Global" xml:space="preserve">
+    <value>global</value>
+  </data>
+  <data name="Plan.Scope.Universal" xml:space="preserve">
+    <value>universal</value>
+  </data>
+  <data name="Plan.Category.Security" xml:space="preserve">
+    <value>security</value>
+  </data>
+  <data name="Plan.Category.Distribution" xml:space="preserve">
+    <value>distribution</value>
   </data>
 </root>

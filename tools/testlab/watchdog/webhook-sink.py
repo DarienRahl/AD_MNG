@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Webhook and Teams Workflows sink for the AdMng Watchdog lab (Python 3 standard library only).
+"""Webhook and Teams Workflows sink for the Sternik Watchdog lab (Python 3 standard library only).
 
 Listens on 127.0.0.1:${SINK_PORT:-8091} and accepts the POSTs of the watchdog's webhook and Teams channels:
 

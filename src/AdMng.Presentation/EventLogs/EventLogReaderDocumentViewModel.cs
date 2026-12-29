@@ -29,6 +29,10 @@ public sealed partial class EventLogReaderDocumentViewModel : EventLogDocumentBa
     private DateTimeOffset? _lastFrom;
     private Task? _initialization;
 
+    /// <summary>The sources of the shown run while the domain's DC list was not read (one DC is offered), else null.</summary>
+    private string? _resultChecked;
+    private bool _resultAnyRead;
+
     public EventLogReaderDocumentViewModel(EventLogServices services)
         : base(services)
     {
@@ -188,6 +192,17 @@ public sealed partial class EventLogReaderDocumentViewModel : EventLogDocumentBa
         _result = result;
         _hostTexts = hostTexts;
         _all = rows;
+        // With the DC list unread a computer added by its name can be another DC: when the offered DC is among the sources,
+        // the texts name every source that was checked. A run without it claims nothing about the domain.
+        _resultChecked = _onlyServer is not null && sources.Any(s => s.Kind == EventLogSourceKind.DomainController)
+            ? string.Join(", ", sources.Select(s => s.Host))
+            : null;
+        _resultAnyRead = result.Hosts.Any(h => h.State == EventLogHostState.Done);
+        if (_resultChecked is { } unread)
+        {
+            MarkControllerListUnread(unread);
+        }
+
         await ApplyFilterAsync().ConfigureAwait(true);
         var failed = result.Hosts.Count(h => h.State == EventLogHostState.Failed);
         if (result.Cancelled && CancelRequested)
@@ -204,6 +219,11 @@ public sealed partial class EventLogReaderDocumentViewModel : EventLogDocumentBa
             : failed > 0
                 ? Localizer.Format(L.EventLogs.StatusDoneWithFailures, result.Total.ToString("N0", Localizer.Culture), result.Hosts.Count, failed)
                 : Localizer.Format(L.EventLogs.StatusDone, result.Total.ToString("N0", Localizer.Culture), result.Hosts.Count);
+        if (_resultChecked is { } checkedOnly)
+        {
+            LoadedText += " · " + Localizer.Format(L.EventLogs.DcListUnreadSummary, checkedOnly);
+        }
+
         OnPropertyChanged(nameof(TotalCount));
         RefreshCommands();
     }
@@ -287,11 +307,16 @@ public sealed partial class EventLogReaderDocumentViewModel : EventLogDocumentBa
         ListNote = _result is null
             ? string.Empty
             : _all.Count == 0
-                ? Localizer[L.EventLogs.NoRecords]
+                ? NoRecordsText()
                 : Rows.Count == 0 ? Localizer[L.EventLogs.NoMatches] : string.Empty;
         SelectedRow = selected is not null && Rows.Contains(selected) ? selected : null;
         RefreshCommands();
     }
+
+    /// <summary>Why the list is empty: with the DC list unread never "no such event" for the domain.</summary>
+    private string NoRecordsText() => _resultChecked is not { } checkedOnly
+        ? Localizer[L.EventLogs.NoRecords]
+        : _resultAnyRead ? Localizer.Format(L.EventLogs.NoRecordsListUnknown, checkedOnly) : Localizer[L.EventLogs.DcListUnreadNothing];
 
     protected override void RefreshCommands()
     {
@@ -308,6 +333,7 @@ public sealed partial class EventLogReaderDocumentViewModel : EventLogDocumentBa
     protected override void OnSessionChangedCore()
     {
         _initialization = null;
+        SetOnlyServer(null);
         Sources.Clear();
         if (HasSession)
         {
@@ -336,6 +362,7 @@ public sealed partial class EventLogReaderDocumentViewModel : EventLogDocumentBa
         }
 
         ValidateQuery();
+        OnPropertyChanged(nameof(ControllerListNote));
     }
 
     protected override void Dispose(bool disposing)

@@ -46,7 +46,6 @@ public sealed partial class RecipientsPageViewModel : ObservableObject, IHasPage
     private readonly HashSet<string> _excluded = new(StringComparer.Ordinal);
     private readonly DirectoryFieldEditor _directoryFields;
     private IList? _selectedItems;
-    private string _downloadsPattern = CorrespondenceSettings.DefaultDownloadsPattern;
     private (bool Loaded, int Count, DateTimeOffset? Newest)? _journalState;
     private CancellationTokenSource _directoryReads = new();
 
@@ -190,12 +189,14 @@ public sealed partial class RecipientsPageViewModel : ObservableObject, IHasPage
         return [.. groups.Select(g => new RecipientUnit(RecipientGrouping.Group(g.Select(r => (r.Email, r.Name, r.Fields)), true)[0], g))];
     }
 
-    /// <summary>Takes "skip already sent", the Downloads pattern and the AD field definitions of the settings.</summary>
+    /// <summary>
+    /// Takes "skip already sent" and the AD field definitions of the settings. The Downloads pattern is read when "Load CSV
+    /// from Downloads" is pressed, so a pattern saved in the settings window meanwhile counts (settings renewal N11).
+    /// </summary>
     public void LoadFrom(CorrespondenceSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         SkipAlreadySent = settings.SkipAlreadySent;
-        _downloadsPattern = string.IsNullOrWhiteSpace(settings.DownloadsPattern) ? CorrespondenceSettings.DefaultDownloadsPattern : settings.DownloadsPattern.Trim();
         _directoryFields.Load(settings.DirectoryFields?.Where(d => d.Target == DirectoryFieldTarget.Person).ToList());
         RefreshJournalMarks();
     }
@@ -603,10 +604,11 @@ public sealed partial class RecipientsPageViewModel : ObservableObject, IHasPage
             .. columns,
         ];
         var rows = Items.Select(r => (IReadOnlyList<string>)[r.Name, r.Email, r.Source, r.Status, .. columns.Select(c => r[c])]).ToList();
-        var separator = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var separator = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => Correspondence.Csv.Write(writer, headers, rows, separator, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => Correspondence.Csv.Write(writer, headers, rows, separator, protectFormulas: true)).ConfigureAwait(true);
             ReportStatus(Localizer.Format(L.CorrespondenceRecipients.Exported, path), L.CorrespondenceRecipients.Exported, false, rows.Count);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

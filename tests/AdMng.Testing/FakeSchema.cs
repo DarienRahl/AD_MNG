@@ -14,19 +14,33 @@ public static partial class FakeSchema
     /// <param name="bulkCreate">Adds the attributes of the bulk creation wizard (<c>FakeSchema.BulkCreate.cs</c>; opt-in).</param>
     /// <param name="cards">Adds <c>serialNumber</c> on person for the card walk (<c>FakeSchema.Cards.cs</c>; opt-in).</param>
     /// <param name="caseExactSerialNumber">With <paramref name="cards"/>: <c>serialNumber</c> is matched case-exactly.</param>
+    /// <param name="cardAttributes">
+    /// Adds the auxiliary class <see cref="CardHolderClass"/> with the custom text card attributes, attached to <c>user</c>
+    /// (<c>FakeSchema.Cards.cs</c>; opt-in).
+    /// </param>
+    /// <param name="helpdesk">
+    /// Adds the LAPS, BitLocker and linked value metadata attributes (<c>FakeSchema.Helpdesk.cs</c>; opt-in).
+    /// </param>
     public static SchemaCatalog Create(
         string schemaNamingContext = DefaultSchemaNamingContext,
         bool bulkCreate = false,
         bool cards = false,
-        bool caseExactSerialNumber = false) =>
-        CreateCore(schemaNamingContext, mailboxes: true, bulkCreate, cards, caseExactSerialNumber);
+        bool caseExactSerialNumber = false,
+        bool cardAttributes = false,
+        bool helpdesk = false) =>
+        CreateCore(schemaNamingContext, mailboxes: true, bulkCreate, cards, caseExactSerialNumber, cardAttributes, helpdesk);
 
     private static SchemaCatalog CreateCore(
         string schemaNamingContext,
         bool mailboxes,
         bool bulkCreate = false,
         bool cards = false,
-        bool caseExactSerialNumber = false)
+        bool caseExactSerialNumber = false,
+        bool cardAttributes = false,
+        bool helpdesk = false,
+        bool copyUser = false,
+        bool mail = false,
+        IReadOnlyList<string>? recipientsOutsideCatalog = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(schemaNamingContext);
         var attributes = CreateAttributes();
@@ -45,12 +59,46 @@ public static partial class FakeSchema
             ExtendForCards(classes);
         }
 
+        if (cardAttributes)
+        {
+            attributes.AddRange(CreateCustomCardAttributes());
+            ExtendForCustomCardAttributes(classes);
+        }
+
+        if (helpdesk)
+        {
+            attributes.AddRange(CreateHelpdeskAttributes());
+            ExtendForHelpdesk(classes);
+        }
+
         if (mailboxes)
         {
             attributes.AddRange(CreateMailboxAttributes());
             ExtendForMailboxes(classes);
         }
 
+        if (copyUser)
+        {
+            attributes.AddRange(CreateCopyUserAttributes());
+            ExtendForCopyUser(classes);
+        }
+
+        if (mail)
+        {
+            // After the mailbox extension, which defines msExchRecipientTypeDetails.
+            attributes.AddRange(CreateMailAttributes(attributes));
+            ExtendForMail(classes);
+        }
+
+        if (recipientsOutsideCatalog is not null)
+        {
+            ExtendForExchangeRecipients(attributes, classes, recipientsOutsideCatalog);
+        }
+
+        ExtendForDhcp(attributes, classes, schemaNamingContext);
+
+        // Last: nCName and crossRef may come from the bulk creation additions above.
+        ExtendForDns(attributes, classes, schemaNamingContext);
         return new SchemaCatalog(attributes, classes, CreateDisplayNames());
     }
 
@@ -351,6 +399,7 @@ public static partial class FakeSchema
             LinkId = linkId,
             IsIndexed = name is "sAMAccountName" or "cn" or "name" or "objectGUID" or "objectSid" or "mail" or "userPrincipalName"
                 or "displayName" or "givenName" or "sn" or "objectClass" or "objectCategory",
+            IsCopiedOnDuplicate = CopiedByDefault.Contains(name),
             SchemaIdGuid = DeterministicGuid(name),
         };
 

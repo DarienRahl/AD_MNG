@@ -1,7 +1,7 @@
 namespace AdMng.Watchdog.Service.Storage.Migrations;
 
 /// <summary>
-/// Schema version 6 (README U1b): the audit of messages to users submitted by AD Manager (<c>user_messages</c>, one row per
+/// Schema version 6 (README U1b): the audit of messages to users submitted by Sternik AD (<c>user_messages</c>, one row per
 /// message id – the idempotency key): who and when, the recipient count, a SHA-256 of the recipient set and of the request
 /// (idempotency check) and the outbox row. Never an address, a subject or a body: those live only in the outbox payload,
 /// which is dropped once the message is sent (ADR-0008 as amended for U1b). Purged after

@@ -7,7 +7,7 @@ namespace AdMng.PowerShell.Hosting;
 /// <summary>
 /// The host of one window's runspace: it routes text, prompts and progress into the window. It carries nothing of the window's
 /// connection - its <c>PrivateData</c> is empty (a parallel runspace of the audit reached the directory session through it, PS-01);
-/// AD Manager's commands find their window in <see cref="WindowRegistry"/>.
+/// Sternik AD's commands find their window in <see cref="WindowRegistry"/>.
 /// </summary>
 internal sealed class WindowHost : PSHost
 {
@@ -23,7 +23,7 @@ internal sealed class WindowHost : PSHost
 
     public WindowHostUserInterface Output => _ui;
 
-    public override string Name => "AD Manager PowerShell";
+    public override string Name => "Sternik AD PowerShell";
 
     public override Version Version { get; }
 
@@ -53,7 +53,7 @@ internal sealed class WindowHost : PSHost
     public int? TakeExit() => Interlocked.Exchange(ref _exited, 0) == 1 ? Volatile.Read(ref _exitCode) : null;
 
     public override void EnterNestedPrompt() =>
-        throw new PSNotSupportedException("Nested prompts are not available in the AD Manager PowerShell window.");
+        throw new PSNotSupportedException("Nested prompts are not available in the Sternik AD PowerShell window.");
 
     public override void ExitNestedPrompt()
     {

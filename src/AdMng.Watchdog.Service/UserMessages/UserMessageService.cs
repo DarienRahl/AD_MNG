@@ -16,7 +16,7 @@ using AdMng.Watchdog.Service.Hosting;
 namespace AdMng.Watchdog.Service.UserMessages;
 
 /// <summary>
-/// Messages to users submitted by AD Manager (README U1b, <c>docs/dev/u1-user-messages.md</c> section 10): availability
+/// Messages to users submitted by Sternik AD (README U1b, <c>docs/dev/u1-user-messages.md</c> section 10): availability
 /// (<c>userMessages.enabled</c> + a complete SMTP channel), the service's own validation
 /// (<see cref="UserMessageRequestValidator"/>), idempotency by message id, the sliding hourly/daily limits and the audit
 /// row – then the message goes to the outbox (kind <see cref="DeliveryKind.UserMessage"/>) and the request waits up to
@@ -27,7 +27,7 @@ namespace AdMng.Watchdog.Service.UserMessages;
 /// <item>4xx / timeout / connection lost, a rate-limit deferral or no attempt in time → <see cref="UserMessageState.Queued"/>
 /// (202; the outbox retries per its policy and the delivery log shows the outcome);</item>
 /// <item>authentication / TLS / configuration failure of the channel → <see cref="UserMessageState.Failed"/> (200; the
-/// message is given up at once – the run in AD Manager stops).</item>
+/// message is given up at once – the run in Sternik AD stops).</item>
 /// </list>
 /// A repeated id (same caller, same content) answers the state of the first submission (waiting again while it is still
 /// queued); another caller or other content is 409 <c>idempotencyConflict</c>. The diagnostic log gets one line per
@@ -35,7 +35,7 @@ namespace AdMng.Watchdog.Service.UserMessages;
 /// </summary>
 public sealed partial class UserMessageService
 {
-    /// <summary>Value of the <c>X-AdMng-Message</c> header (as the direct SMTP transport of AD Manager writes it).</summary>
+    /// <summary>Value of the <c>X-AdMng-Message</c> header (as the direct SMTP transport of Sternik AD writes it).</summary>
     public const string MessageHeaderValue = "user-notification";
 
     private readonly IWatchdogConfigProvider _configuration;

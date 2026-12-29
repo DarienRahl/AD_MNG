@@ -3,7 +3,8 @@
 # ADR-0003: Żadnych lokalnych kopii danych katalogu
 
 - Status: przyjęta; częściowo zmieniona przez [ADR-0008](0008-watchdog-dane-w-osobnym-folderze.md) (tylko usługa AdMng
-  Watchdog)
+  Watchdog) i [ADR-0012](0012-okno-certyfikaty-klucze-i-urzad.md) (pliki kluczy certyfikatów wystawianych w imieniu
+  innych osób jako eksport operatora; ich hasła i klucze tylko w pamięci)
 - Data: 2026-10-13
 
 ## Kontekst

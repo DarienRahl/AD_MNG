@@ -40,9 +40,10 @@ public class ObjectListEmptyStateTests
         Assert.False(list.HasActiveFilter);
         Assert.False(list.ShowsSkeleton);
 
-        // The action reads the list again and the sentence waits for the answer.
+        // The action reads the list again and the sentence waits for the answer. Held before its first result: the
+        // container is empty, so a hold after the first result would not hold this read at all.
         var gate = new TaskCompletionSource();
-        harness.Directory.Hold = _ => gate.Task;
+        harness.Directory.HoldBeforeResults = _ => gate.Task;
         var reload = list.RefreshAsync();
         await ObjectListViewModelTests.WaitUntilAsync(() => list.IsLoading);
         Assert.Same(EmptyListState.None, list.EmptyState);
@@ -319,9 +320,9 @@ public class ObjectListEmptyStateTests
         gate.SetResult();
         await replace;
 
-        // A search for something else is a list that was not shown.
+        // A search for something else is a list that was not shown. Held before its first result: it finds nothing.
         var other = new TaskCompletionSource();
-        harness.Directory.Hold = _ => other.Task;
+        harness.Directory.HoldBeforeResults = _ => other.Task;
         var search = list.NavigateAsync(ListLocation.ForSearch("kowalska", Domain, "kowalska", "(anr=kowalska)"));
         await ObjectListViewModelTests.WaitUntilAsync(() => list.IsLoading);
         Assert.True(list.ShowsSkeleton);
@@ -372,12 +373,13 @@ public class ObjectListEmptyStateTests
     }
 
     /// <summary>
-    /// Waits up to a second for something a live refresh does off the test's thread (the count of rows read changes a moment
-    /// before the view is told); false when it never happens.
+    /// Waits for something a live refresh does off the test's thread (the count of rows read changes a moment before the
+    /// view is told); false when it never happens. Only that takes as long as the limit, on a loaded machine too.
     /// </summary>
     private static async Task<bool> SoonAsync(Func<bool> condition)
     {
-        for (var i = 0; i < 100 && !condition(); i++)
+        var deadline = Environment.TickCount64 + 30_000;
+        while (!condition() && Environment.TickCount64 < deadline)
         {
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }

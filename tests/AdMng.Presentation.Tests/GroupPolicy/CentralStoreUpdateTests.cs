@@ -286,7 +286,7 @@ public class CentralStoreUpdateTests
         Assert.Equal(PackageTrust.PinnedDownload, package.Trust);
         Assert.Equal("msedge.sf.dl.delivery.mp.microsoft.com", package.Signer);
         Assert.Equal(["contoso.admx"], package.AdmxFiles);
-        Assert.All(handler.Requests, r => Assert.Contains("ADManager", r.Headers.UserAgent.ToString(), StringComparison.Ordinal));
+        Assert.All(handler.Requests, r => Assert.Equal("SternikAD/1.0", r.Headers.UserAgent.ToString()));
     }
 
     [Fact]

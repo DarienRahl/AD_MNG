@@ -7,7 +7,7 @@
   R3; in the README of track R the settled entries moved to the section "Decided". The owner confirmed on 2026-11-25
   that decisions D1–D9 below are the owner's (audit question PS-11(g) of version 0.16.1)
 - Date: 2026-11-16
-- Applies to: track R in the [README](../../../README.md#track-r--powershell-window--r1-); rules 1–6 of `CLAUDE.md` stay
+- Applies to: track R in the [README](../../../README.md#track-r--powershell-window--r1-part-of-r2-); rules 1–6 of `CLAUDE.md` stay
   unchanged (the PowerShell window works within them and is no exception to any)
 - Implementation note: [`docs/dev/r1-powershell-window.md`](../../dev/r1-powershell-window.md) (binding for stage R1;
   its "R1 as built" part records what was actually built and what could not be verified)

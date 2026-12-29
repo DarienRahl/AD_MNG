@@ -2,6 +2,7 @@ using System.Windows.Threading;
 using AdMng.App.Computers;
 using AdMng.App.Connections;
 using AdMng.App.Correspondence;
+using AdMng.App.Dhcp;
 using AdMng.App.EventLogs;
 using AdMng.App.GroupPolicy;
 using AdMng.App.Localization;
@@ -28,6 +29,7 @@ using AdMng.Presentation;
 using AdMng.Presentation.AccountReview;
 using AdMng.Presentation.BatchEditing;
 using AdMng.Presentation.BatchEditing.Cards;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.Comparison;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Diagnostics;
@@ -128,7 +130,7 @@ public static class AppHost
         // Group Policy (K2): the SYSVOL writer of the session's DC and the GPO windows.
         services.AddAdMngGroupPolicyApp();
 
-        // AdMng Watchdog service (HTTPS + Kerberos; configured from the settings by WatchdogConnectionService).
+        // Sternik Watchdog service (HTTPS + Kerberos; configured from the settings by WatchdogConnectionService).
         services.AddSingleton<IWatchdogClient, WatchdogHttpClient>();
 
         // Presentation layer.
@@ -141,6 +143,11 @@ public static class AppHost
         services.AddSingleton(uiDispatcher);
         services.AddSingleton<IUiDispatcher>(uiDispatcher);
         services.AddSingleton<IAppPaths>(new AppPaths(options.SettingsDirectory));
+
+        // The edition (docs/dev/microsoft-store.md D12): zip or the Microsoft Store package, read once; the About box and the
+        // problem report show it.
+        services.AddSingleton<IAppDistribution, AppDistribution>();
+        services.AddSingleton<IFolderLauncher, FolderLauncher>();
         services.AddSingleton<IAppShutdown, ApplicationShutdown>();
         services.AddSingleton<ThemeService>();
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
@@ -153,6 +160,10 @@ public static class AppHost
         var mutedTones = options.SmokeTest || MotionService.IsTestRun(Environment.GetEnvironmentVariable(MotionService.TestRunVariable));
         services.AddSingleton(_ => new ScanFeedback(mutedTones));
         services.AddSingleton(sp => new CardServices(sp.GetRequiredService<ScanFeedback>()));
+
+        // Find card owner (docs/dev/phase3-card-lookup.md L2): its window, opened through ToolWindows (one per connection window);
+        // the view model comes from the connection's factory with these card services and the connection's IObjectLocator.
+        services.AddWindow<CardOwnerLookupViewModel, Cards.CardOwnerWindow>();
 
         // Motion (track V): one answer for the whole application; off for the whole run in a UI test run and in the
         // smoke test, so tests and screenshots always see final values.
@@ -192,6 +203,16 @@ public static class AppHost
         // ---- C2a: object dialogs (view models from IDialogViewModelFactory, opened by DialogService) ----
         services.AddWindow<PropertySheetViewModel, PropertiesWindow>();
         services.AddWindow<NewObjectViewModel, NewObjectWindow>();
+        services.AddWindow<Presentation.CopyUser.CopyUserViewModel, CopyUserWindow>();
+        services.AddWindow<Presentation.Extraction.ExtractValuesViewModel, ExtractValuesWindow>();
+        services.AddWindow<Presentation.MailAddresses.MailAddressesViewModel, MailAddressesWindow>();
+        services.AddWindow<Presentation.Sheets.SheetEditorViewModel, SheetEditorWindow>();
+        services.AddWindow<Presentation.Wizards.SurnameChangeViewModel, SurnameChangeWindow>();
+        services.AddWindow<Presentation.Wizards.CopyMembershipsViewModel, CopyMembershipsWindow>();
+        services.AddWindow<Presentation.Wizards.UpnSuffixViewModel, UpnSuffixWindow>();
+        services.AddWindow<Presentation.Wizards.InactiveAccountsViewModel, InactiveAccountsWindow>();
+        services.AddWindow<Presentation.Wizards.QuarantineDeleteViewModel, QuarantineDeleteWindow>();
+        services.AddWindow<Presentation.GroupSync.GroupSyncViewModel, GroupSyncWindow>();
         services.AddWindow<ResetPasswordViewModel, ResetPasswordWindow>();
         services.AddWindow<ObjectPickerViewModel, ObjectPickerWindow>();
         services.AddWindow<ContainerPickerViewModel, ContainerPickerWindow>();
@@ -206,14 +227,44 @@ public static class AppHost
         services.AddWindow<SettingsViewModel, SettingsWindow>();
         // ---- end C2b ----
 
+        // ---- Paste a list and the basket, phase 3 (docs/dev/p3-paste-list.md; opened through ToolWindows, one of each per connection window) ----
+        services.AddWindow<Presentation.PasteList.PasteListViewModel, PasteListWindow>();
+        services.AddWindow<Presentation.PasteList.BasketViewModel, BasketWindow>();
+
         // ---- AD Recycle Bin (opened through ToolWindows) ----
         services.AddWindow<RecycleBinViewModel, RecycleBinWindow>();
+
+        // ---- Helpdesk, phase 5 (docs/dev/p5-helpdesk.md; opened through ToolWindows, one of each per connection window) ----
+        services.AddWindow<Presentation.Helpdesk.BitLockerSearchViewModel, Helpdesk.BitLockerSearchWindow>();
+        services.AddWindow<Presentation.Helpdesk.PasswordPoliciesViewModel, Helpdesk.PasswordPoliciesWindow>();
+
+        // ---- Read-only reports, phase 4 (docs/dev/p4-reports.md; opened through ToolWindows, one of each per connection window) ----
+        services.AddWindow<Presentation.Reports.LargeGroupsViewModel, Reports.LargeGroupsWindow>();
+        services.AddWindow<Presentation.Reports.ContainerCountsViewModel, Reports.ContainerCountsWindow>();
+        services.AddWindow<Presentation.Reports.MembershipReportViewModel, Reports.MembershipReportWindow>();
+
+        // ---- Permission options of the selected objects, phase 5 (docs/dev/p5-acl.md; modeless, a window per call) ----
+        services.AddWindow<Presentation.Permissions.PermissionOptionsViewModel, Permissions.PermissionOptionsWindow>();
+
+        // Delegation, phase 6 (docs/dev/p6-delegation.md 8): the Delegate Control wizard (modal) and the delegation review
+        // (modeless, one per connection window).
+        services.AddWindow<Presentation.Delegation.DelegateControlViewModel, Delegation.DelegateControlWindow>();
+        services.AddWindow<Presentation.Delegation.DelegationReviewViewModel, Delegation.DelegationReviewWindow>();
+
+        // ---- Certyfikaty, P2a + P4a (docs/dev/p-certificate-services.md 3.4; opened through ToolWindows, one per connection window) ----
+        services.AddWindow<Presentation.Pki.Certificates.CertificatesViewModel, Views.Pki.CertificatesWindow>();
+
+        // ---- DNS record changes, track N stage N2 (docs/dev/n2-dns-writes.md 7; opened by DialogService from the records tabs) ----
+        services.AddWindow<Presentation.DnsZones.DnsRecordEditorViewModel, DnsZones.DnsRecordEditorWindow>();
 
         // ---- Account review, README U2 and U4 (opened through ToolWindows) ----
         services.AddWindow<AccountReviewViewModel, AccountReviewWindow>();
 
         // ---- Computers, K1: review, remote actions over WinRM, local tools (opened through ToolWindows / DialogService) ----
         services.AddAdMngComputersApp();
+
+        // ---- DHCP servers, track N stage N4: the read-only CIM client (AdMng.Remote); the documents are tabs of the main window ----
+        services.AddAdMngDhcpApp();
 
         // ---- Dzienniki zdarzeń, track E: the Windows reader (AdMng.EventLogs); the documents are tabs of the main window ----
         services.AddAdMngEventLogsApp();
@@ -239,9 +290,11 @@ public static class AppHost
         // (DialogService, scoped) and the windows. After AddAdMngPresentation. ----
         services.AddAdMngCorrespondenceApp();
 
-        // ---- Comparison of objects between connections (design note docs/dev/multi-window.md 8), opened by DialogService ----
+        // ---- Comparison of objects between connections (design note docs/dev/multi-window.md 8) and of two OUs, opened by DialogService ----
         services.AddScoped<IObjectComparisonLauncher>(sp => sp.GetRequiredService<DialogService>());
         services.AddWindow<ObjectComparisonViewModel, CompareObjectsWindow>();
+        // Two OUs of one domain (docs/dev/p4-compare.md 3); the two objects of a pair use the window above.
+        services.AddWindow<Presentation.Comparison.OuComparisonViewModel, CompareOusWindow>();
 
         // ---- Gotowość środowiska (stage S): the facts of this computer (registry, WebView2 probe); the tab is a document ----
         services.AddAdMngReadinessApp();
@@ -252,7 +305,7 @@ public static class AppHost
         // ---- Problem report, Pomoc → Zgłoś problem… (design note s-pilot-readiness.md 3; opened through ToolWindows) ----
         services.AddWindow<ProblemReportViewModel, ProblemReportWindow>();
 
-        // ---- PowerShell, track R stage R1 (docs/dev/r1-powershell-window.md): the embedded engine (App only), the Windows reads of the
+        // ---- PowerShell, track R stages R1 and R2a (docs/dev/r1-powershell-window.md): the embedded engine (App only), the Windows reads of the
         // policies of the workstation (both application-wide and stateless), and the actions of the window's three commands, which use
         // the dialogs and files of the connection window they belong to (scoped). The window is opened through ToolWindows. ----
         services.AddSingleton<IPowerShellSessionFactory, PowerShellSessionFactory>();
@@ -260,6 +313,10 @@ public static class AppHost
         services.AddWindow<PowerShellWindowViewModel, PowerShellWindow>();
         services.AddWindow<PowerShellGridViewModel, PowerShellGridWindow>();
         services.AddScoped<IPowerShellWindowActions>(sp => new PowerShellWindowActions(sp.GetRequiredService<DialogServices>(), sp.GetRequiredService<ICsvCodec>()));
+
+        // The preview of the window's pending change plan (R2a, docs/dev/r2-powershell-writes.md): registering it is what gives the
+        // engine the write commands, which only fill that plan.
+        services.AddScoped<IPendingPlanDialogs>(sp => sp.GetRequiredService<DialogService>());
         return services;
     }
 

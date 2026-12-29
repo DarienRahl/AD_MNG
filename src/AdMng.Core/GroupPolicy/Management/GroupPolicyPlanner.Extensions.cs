@@ -23,7 +23,7 @@ public sealed record GpoExtensionRequirement(string RelativePath, bool User, Gui
 public sealed partial class GroupPolicyPlanner
 {
     /// <summary>
-    /// The settings files the editors of AD Manager write (K3, K4) and the pairs each needs, as GPMC's editors list them:
+    /// The settings files the editors of Sternik AD write (K3, K4) and the pairs each needs, as GPMC's editors list them:
     /// Registry.pol of each half (Registry + the administrative templates tool of the half), <c>GptTmpl.inf</c> (Security),
     /// <c>audit.csv</c> (Audit Policy Configuration), <c>Groups.xml</c> (the preference core entry and Local Users and
     /// Groups).

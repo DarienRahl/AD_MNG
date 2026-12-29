@@ -88,6 +88,20 @@ public abstract partial class PropertyPageViewModel : ObservableObject
     /// <summary>The sheet was closed: a read of the page that still runs ends without a message, its token is cancelled.</summary>
     internal virtual void EndOperations() => Status.Operation?.Dispose();
 
+    /// <summary>The session of the sheet ended: a page that holds secrets drops them and turns off what reads or writes.</summary>
+    internal virtual void EndSession()
+    {
+    }
+
+    /// <summary>
+    /// A page that holds secrets drops them, and discards a read of one that still runs. The sheet calls it when it reads
+    /// the object again (also when that read fails or is stopped), when the object is deleted and when it replaces its
+    /// pages: a secret never outlives the read it was asked for in.
+    /// </summary>
+    internal virtual void DropSecrets()
+    {
+    }
+
     /// <summary>Starts a read of the page as its operation: "Reading the “Member Of” tab…", with Stop.</summary>
     private protected OperationScope BeginReading() =>
         Status.Begin(Context.Localizer.Format(L.PropertySheetStatus.PageReading, Title), new PageStatusLog(L.PropertySheetStatus.PageReading));
@@ -198,18 +212,24 @@ public sealed class FieldsPageViewModel : PropertyPageViewModel
         }
     }
 
+    /// <summary>Starts the reads of the fields that only matter while the tab is looked at, all at once.</summary>
+    public override Task ActivateAsync() => Task.WhenAll(Fields.Select(f => f.ActivateAsync()));
+
+    internal override void EndOperations()
+    {
+        base.EndOperations();
+        foreach (var field in Fields)
+        {
+            field.EndOperations();
+        }
+    }
+
     internal override IEnumerable<BatchOperation> GetOperations() => Fields.SelectMany(f => f.GetOperations()).ToList();
 
     internal override bool ShowIssue(ValidationIssue issue, string text)
     {
-        if (issue.Attribute is null)
-        {
-            return false;
-        }
-
         var shown = false;
-        foreach (var field in Fields.Where(f => f.IsDirty
-            && f.WrittenAttributes.Contains(issue.Attribute, StringComparer.OrdinalIgnoreCase)))
+        foreach (var field in Fields.Where(f => f.IsDirty && f.Shows(issue)))
         {
             field.SetIssue(text, issue.Severity == IssueSeverity.Error);
             shown = true;

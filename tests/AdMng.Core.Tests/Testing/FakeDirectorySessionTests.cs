@@ -220,6 +220,46 @@ public class FakeDirectorySessionTests
         await Assert.ThrowsAsync<ArgumentException>(() => builder.Session.GetVirtualListPageAsync(search with { Sort = null }, new VirtualListRequest(), Ct));
     }
 
+    /// <summary>
+    /// A window the real session refuses (LdapDirectorySession: a negative offset, count of entries before the target or
+    /// count estimate, fewer than one entry from the target on) is refused here too, before anything is recorded - a
+    /// product bug that sends one must not pass the fakes. Past the end of the list the fake answers like Samba (no
+    /// entry, at the count), the modelled DC like Active Directory (the last entry) unless told to answer like Samba.
+    /// </summary>
+    [Fact]
+    public async Task VirtualList_RefusesTheWindowsTheRealSessionRefuses_AndAnswersPastTheEndLikeItsDc()
+    {
+        var (builder, company) = Create();
+        var session = builder.Session;
+        var search = new DirectorySearch { BaseDn = company.EmployeesOu, Filter = "(objectClass=user)", Attributes = [Attr.Sn], Sort = new SortKey(Attr.Sn) };
+
+        foreach (var refused in new[]
+        {
+            new VirtualListRequest { Offset = -1 },
+            new VirtualListRequest { Count = 0 },
+            new VirtualListRequest { SeekValue = "K", BeforeCount = -1 },
+            new VirtualListRequest { EstimatedCount = -1 },
+        })
+        {
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => session.GetVirtualListPageAsync(search, refused, Ct));
+        }
+
+        Assert.DoesNotContain(session.Operations, o => o.Kind == FakeOperationKind.VirtualListPage);
+        var all = await session.GetVirtualListPageAsync(search, new VirtualListRequest { Count = 20 }, Ct);
+        var samba = await session.GetVirtualListPageAsync(search, new VirtualListRequest { Offset = 12, Count = 2 }, Ct);
+        session.VirtualListDc = new VirtualListDcModel();
+        var ad = await session.GetVirtualListPageAsync(search, new VirtualListRequest { Offset = 12, BeforeCount = 1, Count = 2 }, Ct);
+        session.VirtualListDc = new VirtualListDcModel { EmptyPastTheEnd = true };
+        var empty = await session.GetVirtualListPageAsync(search, new VirtualListRequest { Offset = 12, Count = 2 }, Ct);
+
+        Assert.Equal(8, all.TotalCount);
+        Assert.Equal((0, 8), (samba.Items.Count, samba.Offset));
+        Assert.Equal(7, ad.Offset);
+        Assert.Equal(all.Items.Skip(6).Select(i => i.DistinguishedName), ad.Items.Select(i => i.DistinguishedName));
+        Assert.Equal((0, 8), (empty.Items.Count, empty.Offset));
+        Assert.Equal(new VirtualListRequest { Offset = 12, BeforeCount = 1, Count = 2 }, session.Operations.Last(o => o.Kind == FakeOperationKind.VirtualListPage && o.VirtualListWindow!.BeforeCount == 1).VirtualListWindow);
+    }
+
     [Fact]
     public async Task Modify_FollowsLdapAddDeleteSemantics()
     {

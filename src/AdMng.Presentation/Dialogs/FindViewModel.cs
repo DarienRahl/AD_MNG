@@ -1,13 +1,19 @@
 using System.Collections.ObjectModel;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
+using AdMng.Core.Extraction;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
+using AdMng.Core.PasteList;
+using AdMng.Presentation.Comparison;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.PasteList;
+using AdMng.Presentation.Services;
+using AdMng.Presentation.Session;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -125,9 +131,18 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
 
     private bool _settingFilter;
 
-    public FindViewModel(DialogServices services, string? startDn)
+    // What the bindings were last told of ShowFilterChips (settings renewal N6).
+    private bool _showFilterChipsTold;
+
+    private readonly BasketService? _basket;
+    private readonly IObjectComparisonLauncher? _comparison;
+
+    public FindViewModel(
+        DialogServices services, string? startDn, BasketService? basket = null, IObjectComparisonLauncher? comparison = null)
         : base(services)
     {
+        _basket = basket;
+        _comparison = comparison;
         Kinds = [.. Enum.GetValues<FindKind>().Select(k => new Option<FindKind>(k, Localizer[DisplayNames.FindKindKey(k)]))];
         Kind = Kinds[0];
         Operators = [.. Enum.GetValues<FindOperator>().Select(o => new Option<FindOperator>(o, Localizer[DisplayNames.FindOperatorKey(o)]))];
@@ -136,8 +151,15 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
         SearchBaseDn = startDn;
         Results = services.Lists.CreateList(() => Session);
         Results.NothingLoadedText = Localizer[L.FindStatus.Hint];
+        Results.SelectionChanged += (_, _) =>
+        {
+            AddToBasketCommand.NotifyCanExecuteChanged();
+            NotifyCompare();
+        };
         Conditions.CollectionChanged += (_, _) => RegenerateFilter();
         RegenerateFilter();
+        _showFilterChipsTold = ShowFilterChips;
+        services.Settings.Changed += OnSettingsChanged;
     }
 
     public override string WindowTitle => Localizer.Format(L.Find.WindowTitle, Kind.Text);
@@ -189,6 +211,12 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
 
     /// <summary>The status line of the window: the status of the results list (see the remarks of the class).</summary>
     public PageStatusHolder Status => Results.Status;
+
+    /// <summary>
+    /// The row of quick filters above the results (settings renewal N6): the setting every connection window follows, read
+    /// from the settings (the window binds its <c>ViewState</c> to it, as the main window does to the shell's).
+    /// </summary>
+    public bool ShowFilterChips => Services.Settings.Current.ShowFilterChips;
 
     /// <summary>A search ran (the results pane is shown).</summary>
     [ObservableProperty]
@@ -288,9 +316,94 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
 
     private bool IsSessionActive(ObjectRowViewModel? row) => !IsSessionEnded;
 
+    /// <summary>"Compare…" is offered only when the host has the comparison window.</summary>
+    public bool IsCompareAvailable => _comparison is not null;
+
+    /// <summary>Why "Compare…" cannot run (the selection), or null when it can - the tool tip of the disabled entry.</summary>
+    public string? CompareDisabledReason => ComparablePair() is null ? Localizer[L.Comparison.DisabledSelectTwo] : null;
+
+    private bool CanCompare() => _comparison is not null && !IsSessionEnded && ComparablePair() is not null;
+
+    /// <summary>
+    /// "Compare…" of exactly two selected users, groups, computers or contacts; A is the first in the order of the list
+    /// (docs/dev/p4-compare.md 4).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanCompare))]
+    private Task CompareAsync() => _comparison is { } comparison && !IsSessionEnded && ComparablePair() is var (a, b)
+        ? comparison.ComparePairAsync(a, b)
+        : Task.CompletedTask;
+
+    private (string A, string B)? ComparablePair()
+    {
+        var selected = Results.Selection;
+        if (selected.Count != 2 || !selected.All(r => ObjectMatcher.CanCompare(r.Kind)))
+        {
+            return null;
+        }
+
+        var chosen = selected.ToHashSet();
+        return Results.Items.Where(chosen.Contains).ToList() is [var first, var second] ? (first.Dn, second.Dn) : null;
+    }
+
+    private void NotifyCompare()
+    {
+        CompareCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CompareDisabledReason));
+    }
+
+    /// <summary>"Add to basket" is offered only when the host has a basket.</summary>
+    public bool IsBasketAvailable => _basket is not null;
+
+    private bool CanAddToBasket() => _basket is not null && !IsSessionEnded && Session is not null
+        && Results.Selection.Any(r => BasketItem.TypeOf(r.Kind) != ExtractionObjectTypes.None);
+
+    /// <summary>
+    /// <em>Add to basket</em> of the selected results (docs/dev/p3-paste-list.md 6), in the order of the list; the status line
+    /// says how many were added and what was not.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanAddToBasket))]
+    private async Task AddToBasketAsync(CancellationToken cancellationToken)
+    {
+        if (_basket is not { } basket || !CanAddToBasket())
+        {
+            return;
+        }
+
+        // The order of the list. The results of a search are never a virtual list, so no row is still "Loading…".
+        var selected = Results.Selection.ToHashSet();
+        var dns = Results.Items.Where(selected.Contains).Select(r => r.Dn).ToList();
+        try
+        {
+            var outcome = await basket.AddAsync(dns, cancellationToken).ConfigureAwait(true);
+            if (IsDisposed || IsSessionEnded)
+            {
+                return;
+            }
+
+            var (message, attention) = BasketFeedback.Added(Localizer, outcome, loading: 0);
+            var log = new PageStatusLog(L.PasteList.Added, outcome.Result.Added);
+            Status.Show(attention ? PageStatus.Attention(message, log) : PageStatus.Done(message, log));
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or SessionEndedException)
+        {
+            // The window closed or its session ended meanwhile.
+        }
+        catch (Exception ex) when (ex is DirectoryException or ObjectDisposedException)
+        {
+            if (!cancellationToken.IsCancellationRequested && !IsDisposed && !IsSessionEnded)
+            {
+                Status.Show(PageStatus.Error(
+                    PageStatusText.Failure(Localizer[L.PasteList.AddFailed], Errors.Translate(ex)), new PageStatusLog(L.PasteList.AddFailed)));
+            }
+        }
+    }
+
     /// <remarks>The results of the ended session stay visible, but are neither refreshed nor opened.</remarks>
     protected override void OnSessionEnded()
     {
+        AddToBasketCommand.Cancel();
+        AddToBasketCommand.NotifyCanExecuteChanged();
+        NotifyCompare();
         Results.CancelLoad();
         Results.Dispose();
         ShowSessionEnded();
@@ -342,6 +455,7 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     {
         base.OnCultureChanged();
         OnPropertyChanged(nameof(SearchBaseText));
+        OnPropertyChanged(nameof(CompareDisabledReason));
         Results.NothingLoadedText = Localizer[L.FindStatus.Hint];
         ShowSessionEnded();
     }
@@ -350,6 +464,8 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     {
         if (disposing)
         {
+            AddToBasketCommand.Cancel();
+            Services.Settings.Changed -= OnSettingsChanged;
             foreach (var condition in Conditions)
             {
                 condition.Changed -= OnConditionChanged;
@@ -360,6 +476,16 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     }
 
     private void OnConditionChanged(object? sender, EventArgs e) => RegenerateFilter();
+
+    private void OnSettingsChanged(object? sender, EventArgs e) => _ = Services.Dispatcher.RunAsync(() =>
+    {
+        var show = ShowFilterChips;
+        if (!IsDisposed && show != _showFilterChipsTold)
+        {
+            _showFilterChipsTold = show;
+            OnPropertyChanged(nameof(ShowFilterChips));
+        }
+    });
 
     /// <summary>Builds the filter from kind, name and conditions (all escaped through <see cref="LdapFilter"/>).</summary>
     private void RegenerateFilter()

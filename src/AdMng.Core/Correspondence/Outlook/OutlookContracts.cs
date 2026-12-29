@@ -119,7 +119,7 @@ public static class OutlookFailureCodes
     /// <summary><see cref="OutlookFailureKind.NotInstalled"/>: no classic Outlook (ProgID missing).</summary>
     public const string NotInstalled = "outlook.notInstalled";
 
-    /// <summary><see cref="OutlookFailureKind.Elevated"/>: AD Manager elevated, Outlook not.</summary>
+    /// <summary><see cref="OutlookFailureKind.Elevated"/>: Sternik AD elevated, Outlook not.</summary>
     public const string Elevated = "outlook.elevated";
 
     /// <summary><see cref="OutlookFailureKind.Busy"/>: Outlook refused the call for now.</summary>

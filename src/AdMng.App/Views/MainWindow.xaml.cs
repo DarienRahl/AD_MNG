@@ -15,6 +15,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Shell;
 using AdMng.Presentation.Views;
@@ -34,7 +35,9 @@ public partial class MainWindow : Window
     private readonly ViewLibrary _views;
     private readonly ILocalizer _localizer;
     private readonly ToolWindows _tools;
+    private readonly IAppDistribution _distribution;
     private readonly ConnectionWindowManager? _windows;
+    private readonly IObjectLocator? _locator;
     private GridLength _detailsWidth = new(300);
     private bool _closeConfirmed;
     private bool _confirmingClose;
@@ -46,7 +49,8 @@ public partial class MainWindow : Window
     /// <remarks>
     /// <c>connection</c> and <c>windows</c>: this window's connection and the application's connection windows (null in
     /// hosts without them). The shell is the scope's: a second main window of the same scope, or one over a shell whose
-    /// window already closed, fails (<see cref="ShellViewModel.AttachToWindow"/>).
+    /// window already closed, fails (<see cref="ShellViewModel.AttachToWindow"/>). <c>locator</c>: <em>Show in the tree</em> of
+    /// the connection's windows (docs/dev/phase3-card-lookup.md L9) - the shell selects the object, this window comes to the front.
     /// </remarks>
     public MainWindow(
         ShellViewModel shell,
@@ -56,8 +60,10 @@ public partial class MainWindow : Window
         ViewLibrary views,
         ILocalizer localizer,
         ToolWindows tools,
+        IAppDistribution distribution,
         ConnectionContext? connection = null,
-        ConnectionWindowManager? windows = null)
+        ConnectionWindowManager? windows = null,
+        IObjectLocator? locator = null)
     {
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -66,6 +72,7 @@ public partial class MainWindow : Window
         _views = views ?? throw new ArgumentNullException(nameof(views));
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
+        _distribution = distribution ?? throw new ArgumentNullException(nameof(distribution));
         _windows = windows;
         shell.AttachToWindow();
         ConnectionChrome.SetConnectionId(this, connection?.Id ?? shell.Connection?.Id);
@@ -82,13 +89,19 @@ public partial class MainWindow : Window
         BuildKeyBindings();
         UpdateDetailsPane();
         UpdateTaskbar();
-        FiltersMenuItem.IsChecked = FilterToggle.IsChecked == true;
         ExitAllMenuItem.Visibility = windows is null ? Visibility.Collapsed : Visibility.Visible;
 
         shell.FocusRequested += OnFocusRequested;
         shell.RenameRequested += OnRenameRequested;
         shell.PropertyChanged += OnShellPropertyChanged;
         shell.CommandPalette.PropertyChanged += OnPaletteChanged;
+
+        // The shell answers Show in the tree itself (it is subscribed with its own locator); the window comes to the front.
+        _locator = locator;
+        if (locator is not null)
+        {
+            locator.Requested += OnObjectLocatorRequested;
+        }
     }
 
     /// <summary>The shell view model (DataContext).</summary>
@@ -109,8 +122,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Closes the window after its questions (running operations, unsaved generated passwords, unsaved tabs). True when it
-    /// closed, false when the operator kept it open ("Zakończ program" stops at the first refusal).
+    /// Closes the window after its questions (running operations, unsaved generated passwords, certificate passwords and keys
+    /// of the connection, unsaved tabs). True when it closed, false when the operator kept it open ("Zakończ program" stops at
+    /// the first refusal).
     /// </summary>
     public Task<bool> TryCloseAsync()
     {
@@ -137,6 +151,27 @@ public partial class MainWindow : Window
     /// </summary>
     private object?[] WorkViewModels() => [Shell, .. OwnedWindows.OfType<Window>().Select(window => window.DataContext)];
 
+    /// <summary>
+    /// The certificate windows this one owns that hold a <c>.pfx</c> they could not write: the only copy of a private key, and
+    /// closing this window closes them without asking.
+    /// </summary>
+    private CertificatesViewModel[] UnwrittenPfxWindows() =>
+        [.. OwnedWindows.OfType<Window>().Select(window => window.DataContext).OfType<CertificatesViewModel>().Where(c => c.HasUnwrittenPfx)];
+
+    /// <summary>Asks for each unwritten <c>.pfx</c> whether to give it up; false at the first No.</summary>
+    private async Task<bool> ConfirmDiscardUnwrittenPfxAsync()
+    {
+        foreach (var certificates in UnwrittenPfxWindows())
+        {
+            if (!await certificates.ConfirmDiscardUnwrittenPfxAsync().ConfigureAwait(true))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>The domain this window works in, for the questions before it closes.</summary>
     private string Domain => Shell.Connection?.Identity?.DomainDnsName ?? string.Empty;
 
@@ -146,6 +181,8 @@ public partial class MainWindow : Window
         base.OnClosing(e);
         if (e.Cancel || _closeConfirmed
             || (!Shell.Activities.HasRunning && !_tools.HasUnsavedGeneratedPasswords && !Shell.HasUnsavedDocuments
+                && Shell.Issuance is not { NeedsCloseConfirmation: true }
+                && UnwrittenPfxWindows().Length == 0
                 && !RunningWork.HasRunningWrites(WorkViewModels())))
         {
             return;
@@ -153,7 +190,9 @@ public partial class MainWindow : Window
 
         // Running batches would be cut off, a send, a save or an update that runs in a tab or in a window of this one would be
         // cut off, generated passwords that were not exported would be lost with the batch editors (owned windows close without
-        // asking), and a tab's unsaved changes (the Watchdog configuration) would be discarded: cancel this close and ask first.
+        // asking), the passwords and keys of issued certificates would be lost with the connection, an unwritten .pfx with the
+        // Certificates window, and a tab's unsaved changes (the Watchdog configuration) would be discarded: cancel this close and
+        // ask first.
         // The question (a modal dialog) and the second Close() must run after this event: WPF throws when Close() is called
         // while the window is closing.
         e.Cancel = true;
@@ -173,8 +212,33 @@ public partial class MainWindow : Window
         Shell.RenameRequested -= OnRenameRequested;
         Shell.PropertyChanged -= OnShellPropertyChanged;
         Shell.CommandPalette.PropertyChanged -= OnPaletteChanged;
+        if (_locator is not null)
+        {
+            _locator.Requested -= OnObjectLocatorRequested;
+        }
+
         Shell.Dispose();
         base.OnClosed(e);
+    }
+
+    /// <summary>
+    /// <em>Show in the tree</em> from a window of this connection (docs/dev/phase3-card-lookup.md L9): the shell opens the object's
+    /// container and selects it; the window is activated, so the operator sees it. A minimized window would be restored first, for
+    /// a requester that is not owned by it - the lookup is, and is hidden while its owner is minimized. The DN is not kept.
+    /// </summary>
+    private void OnObjectLocatorRequested(object? sender, string distinguishedName)
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
     }
 
     private async void ConfirmClose()
@@ -192,9 +256,20 @@ public partial class MainWindow : Window
                 && (!_tools.HasUnsavedGeneratedPasswords
                     || await _dialogs.ConfirmAsync(title, _localizer[L.Batch.DiscardPasswords], destructive: true).ConfigureAwait(true))
                 && !_closed
+                // P2b: a server .pfx that could not be written lives in the Certificates window only. Asked after the running
+                // work ended, as a run just stopped may be the one that could not write it.
+                && await ConfirmDiscardUnwrittenPfxAsync().ConfigureAwait(true)
+                && !_closed
+                // P2a (docs/dev/p-certificate-services.md 3.4): the certificate passwords and keys of the connection - one question,
+                // with "Odrzuć te żądania" for the held requests; it first waits for a run that was just stopped to hand over.
+                && (Shell.Issuance is null
+                    || await Shell.Issuance.ConfirmCloseAsync(IssuanceCloseReason.CloseConnectionWindow).ConfigureAwait(true))
+                && !_closed
                 && await Shell.CanCloseDocumentsAsync().ConfigureAwait(true)
                 && !_closed)
             {
+                // Only once every question allowed the close: a window that stays open keeps the rows, passwords and keys.
+                Shell.Issuance?.Clear();
                 _closeConfirmed = true;
                 closing = true;
                 Close();
@@ -390,17 +465,8 @@ public partial class MainWindow : Window
 
     private void OnAboutClick(object sender, RoutedEventArgs e)
     {
-        _ = _dialogs.ShowInfoAsync(_localizer[L.Ui.About], _localizer.Format(L.Ui.AboutText, _localizer[L.App.ShortTitle], AppVersion.Display));
+        _ = _dialogs.ShowInfoAsync(_localizer[L.Ui.About], AboutText.Build(_localizer, AppVersion.Display, _distribution));
     }
-
-    private void OnFilterToggleChanged(object sender, RoutedEventArgs e)
-    {
-        var show = FilterToggle.IsChecked == true;
-        ViewState.SetShowFilterChips(this, show);
-        FiltersMenuItem.IsChecked = show;
-    }
-
-    private void OnFiltersMenuClick(object sender, RoutedEventArgs e) => FilterToggle.IsChecked = FilterToggle.IsChecked != true;
 
     /// <summary>The toolbar's "Kopiuj jako…" button opens its menu below itself (also with Enter / Space).</summary>
     private void OnCopyAsButtonClick(object sender, RoutedEventArgs e)
@@ -621,25 +687,80 @@ public partial class MainWindow : Window
         return false;
     }
 
+    /// <summary>
+    /// The keys that move through the tree select a PKI node without opening it: its page is in the Certificates window, which
+    /// would take the keyboard, and the tree could not be walked past the node. Enter opens it (P2a,
+    /// docs/dev/p-certificate-services.md 3.4).
+    /// </summary>
+    private void OnTreeKeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Up or Key.Down or Key.Left or Key.Right or Key.Home or Key.End or Key.PageUp or Key.PageDown:
+                Shell.Tree.IsBrowsingByKeyboard = true;
+                break;
+            case Key.Enter when Keyboard.Modifiers == ModifierKeys.None && Shell.Tree.SelectedNode is PkiNodeViewModel:
+                Shell.Tree.ActivateSelected();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void OnTreeKeyUp(object sender, KeyEventArgs e) => Shell.Tree.IsBrowsingByKeyboard = false;
+
+    /// <summary>The key up of a key that moved the focus out of the tree never comes here.</summary>
+    private void OnTreeFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is false)
+        {
+            Shell.Tree.IsBrowsingByKeyboard = false;
+        }
+    }
+
     private void OnTreeLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // A click on the node that is already selected changes no selection and would open nothing - but the tab may
-        // show something else by now (search results, an edited view): open it explicitly. The shell ignores a click on
-        // the container the tab already shows.
-        if (e.ClickCount == 1
-            && !IsOnExpander(e.OriginalSource)
-            && ItemFrom(e.OriginalSource)?.DataContext is TreeNodeViewModel { IsSelected: true } node
-            && ReferenceEquals(node, Shell.Tree.SelectedNode))
+        if (e.ClickCount != 1 || IsOnExpander(e.OriginalSource) || ItemFrom(e.OriginalSource)?.DataContext is not TreeNodeViewModel node)
         {
+            return;
+        }
+
+        if (node is PkiNodeViewModel)
+        {
+            // Its page is in the Certificates window. Opened while this click is on its way, the window loses the keyboard to
+            // this one again: the TreeViewItem and the TreeView focus what was clicked, and the parent node takes the
+            // selection over. So select here without opening, let the click finish, and open then.
+            Shell.Tree.SelectSilently(node);
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                if (ReferenceEquals(node, Shell.Tree.SelectedNode))
+                {
+                    Shell.Tree.ActivateSelected();
+                }
+            });
+        }
+        else if (node.IsSelected && ReferenceEquals(node, Shell.Tree.SelectedNode))
+        {
+            // A click on the node that is already selected changes no selection and would open nothing - but the tab may
+            // show something else by now (search results, an edited view): open it explicitly. The shell ignores a click on
+            // the container the tab already shows.
             Shell.Tree.ActivateSelected();
         }
     }
 
     private void OnTreeRightButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // Like ADUC: right-click selects the node (and opens it), so "New" acts on that container.
+        // Like ADUC: right-click selects the node (and opens it), so "New" acts on that container. A PKI node is only selected:
+        // its page is in the Certificates window, which would cover the tree before the menu opens - the menu's "Open" does it.
         if (ItemFrom(e.OriginalSource) is { DataContext: TreeNodeViewModel node and not PlaceholderNodeViewModel } item)
         {
+            if (node is PkiNodeViewModel)
+            {
+                // Before the focus, which selects the item (and would open the node).
+                Shell.Tree.SelectSilently(node);
+                item.Focus();
+                return;
+            }
+
             item.Focus();
             if (node.IsSelected && ReferenceEquals(node, Shell.Tree.SelectedNode))
             {

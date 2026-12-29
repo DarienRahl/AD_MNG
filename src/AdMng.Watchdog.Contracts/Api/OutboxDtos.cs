@@ -1,7 +1,7 @@
 namespace AdMng.Watchdog.Contracts.Api;
 
 public enum DeliveryChannelType { Email, Teams, Webhook }
-/// <summary>What an outbox message is; <see cref="UserMessage"/> = a message to a user submitted by AD Manager (README U1b,
+/// <summary>What an outbox message is; <see cref="UserMessage"/> = a message to a user submitted by Sternik AD (README U1b,
 /// e-mail only, no subject or recipients kept in the delivery log).</summary>
 public enum DeliveryKind { Alert, Digest, FollowUp, Test, Health, UserMessage }
 public enum OutboxStatus { Pending, Sending, Sent, Retrying, Dead, Cancelled }

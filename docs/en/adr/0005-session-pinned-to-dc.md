@@ -2,7 +2,8 @@
 
 # ADR-0005: Session pinned to a single domain controller
 
-- Status: Accepted
+- Status: Accepted; partially amended by [ADR-0012](0012-certificates-window-keys-and-ca.md) (the connection to the
+  certification authority the operator chooses, beside the LDAP session)
 - Date: 2026-10-13
 
 ## Context

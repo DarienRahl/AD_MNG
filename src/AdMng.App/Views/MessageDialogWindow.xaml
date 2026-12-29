@@ -58,6 +58,7 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock x:Name="KindGlyph"
@@ -68,19 +69,42 @@
                  Style="{StaticResource Ad.GlyphText}"
                  Text="{Binding Glyph, Mode=OneTime}" />
 
-      <TextBlock x:Name="MessageText"
-                 Grid.Column="1"
-                 MaxWidth="520"
-                 Text="{Binding Message, Mode=OneTime}"
-                 TextWrapping="Wrap" />
+      <!-- A long message (the preview of an import of saved queries) scrolls instead of growing past the screen. -->
+      <ScrollViewer x:Name="MessageScroll"
+                    Grid.Column="1"
+                    MaxHeight="420"
+                    Focusable="False"
+                    HorizontalScrollBarVisibility="Disabled"
+                    ScrollChanged="OnMessageScrollChanged"
+                    VerticalScrollBarVisibility="Auto">
+        <TextBlock x:Name="MessageText"
+                   MaxWidth="520"
+                   Text="{Binding Message, Mode=OneTime}"
+                   TextWrapping="Wrap" />
+      </ScrollViewer>
 
       <TextBox x:Name="TypedInput"
                Grid.Row="1"
                Grid.Column="1"
+               MinWidth="320"
                Margin="0,12,0,0"
                AutomationProperties.Name="{l:Tr Ui.ConfirmationText}"
                Text="{Binding TypedText, UpdateSourceTrigger=PropertyChanged}"
-               Visibility="{Binding RequiresTypedConfirmation, Mode=OneTime, Converter={StaticResource Ad.BoolToVisibility}}" />
+               Visibility="{Binding HasTextBox, Mode=OneTime, Converter={StaticResource Ad.BoolToVisibility}}" />
+
+      <!-- A text prompt: why the typed text cannot be used. -->
+      <ContentControl x:Name="InputErrorNote"
+                      Grid.Row="2"
+                      Grid.Column="1"
+                      MaxWidth="520"
+                      Margin="0,8,0,0"
+                      Style="{StaticResource Ad.Note.Error}"
+                      Visibility="{Binding InputError, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+        <TextBlock x:Name="InputErrorText"
+                   AutomationProperties.LiveSetting="Assertive"
+                   Text="{Binding InputError, Mode=OneWay}"
+                   TextWrapping="Wrap" />
+      </ContentControl>
     </Grid>
   </DockPanel>
 </Window>

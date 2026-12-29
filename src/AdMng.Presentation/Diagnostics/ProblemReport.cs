@@ -3,6 +3,7 @@ using System.Text;
 using AdMng.Core.Directory;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Readiness;
+using AdMng.Presentation.Services;
 
 namespace AdMng.Presentation.Diagnostics;
 
@@ -35,6 +36,24 @@ public sealed record ProblemReportConnection(AuthenticationMode Authentication, 
 }
 
 /// <summary>
+/// The edition of the program for the problem report (docs/dev/microsoft-store.md D12): the zip edition – with the package identity it
+/// inherited from a packaged program that started it, if any –, or the MSIX package with its family name (public: every installed
+/// package's manifest carries it) and its origin.
+/// </summary>
+/// <param name="IsPackaged">The program runs from its MSIX package.</param>
+/// <param name="PackageFamilyName">The family name, or null without a package.</param>
+/// <param name="Origin">Where the package came from (Store, a test-signed package, …).</param>
+/// <param name="InheritedPackageFamilyName">The zip edition runs with the identity of this package (<see cref="IAppDistribution.InheritedPackageFamilyName"/>).</param>
+public sealed record ProblemReportDistribution(bool IsPackaged, string? PackageFamilyName, AppPackageOrigin Origin, string? InheritedPackageFamilyName = null)
+{
+    public static ProblemReportDistribution Of(IAppDistribution distribution)
+    {
+        ArgumentNullException.ThrowIfNull(distribution);
+        return new ProblemReportDistribution(distribution.IsPackaged, distribution.PackageFamilyName, distribution.PackageOrigin, distribution.InheritedPackageFamilyName);
+    }
+}
+
+/// <summary>
 /// Everything a problem report shows (design note s-pilot-readiness.md 3) – facts about the program, this computer and the
 /// window's connection, codes and statuses, and log templates; no directory value can be represented here.
 /// </summary>
@@ -44,6 +63,9 @@ public sealed record ProblemReportContent
 
     /// <summary>"0.12.0 (9def9bf)".</summary>
     public required string Version { get; init; }
+
+    /// <summary>The zip edition or the MSIX package; null when the host did not say (it registers no <see cref="IAppDistribution"/>).</summary>
+    public ProblemReportDistribution? Distribution { get; init; }
 
     /// <summary>The operating system as the runtime describes it (name, version, build).</summary>
     public required string OperatingSystem { get; init; }
@@ -107,6 +129,13 @@ public static class ProblemReportBuilder
 
         Section(text, localizer[L.ProblemReport.SectionEnvironment]);
         Line(text, localizer.Format(L.ProblemReport.Version, content.Version));
+        Line(text, content.Distribution switch
+        {
+            null => localizer[L.ProblemReport.DistributionUnknown],
+            { IsPackaged: true } package => localizer.Format(L.ProblemReport.DistributionPackaged, package.PackageFamilyName ?? "-", package.Origin),
+            { InheritedPackageFamilyName: { } inherited } => localizer.Format(L.ProblemReport.DistributionArchiveInherited, inherited),
+            _ => localizer[L.ProblemReport.DistributionArchive],
+        });
         Line(text, localizer.Format(L.ProblemReport.OperatingSystem, content.OperatingSystem, content.OperatingSystemArchitecture));
         Line(text, localizer.Format(L.ProblemReport.Runtime, content.Runtime, content.ProcessArchitecture));
         Line(text, localizer.Format(L.ProblemReport.Culture, content.UiCulture, content.FormatCulture));

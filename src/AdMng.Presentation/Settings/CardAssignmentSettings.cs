@@ -130,17 +130,22 @@ public sealed class CardFormatSettings
 /// What the card walk remembers (design note docs/dev/phase3-card-assignment.md D16, on the pattern of
 /// <see cref="ComparisonSettings"/>): the attribute and <em>Also people who already have a card</em>, the input and output
 /// formats with the copy the check scan confirmed (D6), the typed entry's format, <em>Sounds</em> and the scan gap (a timing,
-/// D4). Never a scan, a UID, the last preview, a DN-to-card pair, a photo or a window title (rule 1). Later it will also keep
-/// the source kind, the PC/SC reader name and the COM port (D17).
+/// D4), and the choices of <em>Find card owner</em> (docs/dev/phase3-card-lookup.md T8: <em>Also look in</em>, <em>Show
+/// photos</em>). Never a scan, a UID, the last preview, a DN-to-card pair, a photo, a lookup or its result or a window title
+/// (rule 1). Later it will also keep the source kind, the PC/SC reader name and the COM port (D17).
 /// </summary>
 public sealed class CardAssignmentSettings
 {
     /// <summary>The longest attribute name kept.</summary>
     public const int MaxAttributeLength = 256;
 
+    /// <summary>How many attributes <em>Also look in</em> keeps besides <see cref="Attribute"/> (T8).</summary>
+    public const int MaxLookupAttributes = 2;
+
     /// <summary>
-    /// The attribute last chosen (an LDAP display name). The walk checks it against the schema: when it is no longer valid
-    /// it falls back to <c>serialNumber</c>, else <c>employeeNumber</c> (D9).
+    /// The attribute last chosen (an LDAP display name): the walk writes the cards there and <em>Find card owner</em> always
+    /// searches it. The walk checks it against the schema: when it cannot be used it says why and uses <c>serialNumber</c>,
+    /// else <c>employeeNumber</c> (D9, docs/dev/phase3-card-lookup.md T6); the lookup never replaces it.
     /// </summary>
     public string Attribute { get; set; } = Attr.SerialNumber;
 
@@ -169,6 +174,16 @@ public sealed class CardAssignmentSettings
 
     /// <summary>The largest gap between the characters of a scan in milliseconds (the check scan learns it, D4, D6).</summary>
     public int ScanGap { get; set; } = KeyboardLineClassifier.DefaultScanGap;
+
+    /// <summary>
+    /// <em>Also look in</em> (docs/dev/phase3-card-lookup.md T8): at most <see cref="MaxLookupAttributes"/> more attributes
+    /// <em>Find card owner</em> searches besides <see cref="Attribute"/>, empty by default. Only read there: the walk writes
+    /// <see cref="Attribute"/> alone. Normalized like <see cref="Attribute"/>, without repeats or <see cref="Attribute"/>.
+    /// </summary>
+    public List<string> LookupAttributes { get; set; } = [];
+
+    /// <summary><em>Show photos</em> of <em>Find card owner</em> (on by default, T8).</summary>
+    public bool ShowPhotos { get; set; } = true;
 
     /// <summary>
     /// The walk starts with a check scan (D6): the input and output were never confirmed, or changed since the last
@@ -204,10 +219,24 @@ public sealed class CardAssignmentSettings
         TypedEncoding = Enum.IsDefined(TypedEncoding) ? TypedEncoding : CardInputEncoding.Decimal;
         TypedByteOrder = Enum.IsDefined(TypedByteOrder) ? TypedByteOrder : CardByteOrder.AsRead;
         ScanGap = Math.Clamp(ScanGap, KeyboardLineClassifier.MinScanGap, KeyboardLineClassifier.MaxScanGap);
+        var lookup = new List<string>();
+        foreach (var name in (LookupAttributes ?? []).Select(n => n?.Trim()))
+        {
+            if (IsAttributeName(name)
+                && !string.Equals(name, Attribute, StringComparison.OrdinalIgnoreCase)
+                && !lookup.Contains(name!, StringComparer.OrdinalIgnoreCase)
+                && lookup.Count < MaxLookupAttributes)
+            {
+                lookup.Add(name!);
+            }
+        }
+
+        LookupAttributes = lookup;
     }
 
     /// <summary>The choices only.</summary>
-    public override string ToString() => $"CardAssignmentSettings {{ Attribute = {Attribute}, ScanGap = {ScanGap}, Confirmed = {Confirmed is not null} }}";
+    public override string ToString() =>
+        $"CardAssignmentSettings {{ Attribute = {Attribute}, ScanGap = {ScanGap}, Confirmed = {Confirmed is not null}, LookupAttributes = {LookupAttributes?.Count ?? 0} }}";
 
     // An LDAP descriptor (RFC 4512 keystring): a letter, then letters, digits and hyphens.
     private static bool IsAttributeName(string? name) =>

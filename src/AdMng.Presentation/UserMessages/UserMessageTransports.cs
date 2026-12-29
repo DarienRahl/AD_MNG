@@ -58,7 +58,7 @@ public sealed class SmtpCredentialCache
 }
 
 /// <summary>
-/// Sending through the AdMng Watchdog service (README U1b, design note section 10): the status from
+/// Sending through the Sternik Watchdog service (README U1b, design note section 10): the status from
 /// <c>GET /api/v1/user-messages/status</c> (allowed for Watchdog Admins and Viewers), each message as one
 /// <c>POST /api/v1/user-messages</c> – the service re-validates it, chooses the envelope sender, queues it in its outbox
 /// (retries, delivery log) and answers the first SMTP attempt. A repeated id is idempotent, so the dispatcher's retries
@@ -84,8 +84,8 @@ public sealed class WatchdogUserMessageTransport(IWatchdogClient? client = null)
     public UserMessageTransportKind Kind => UserMessageTransportKind.Watchdog;
 
     public string Description => client?.BaseAddress is { } address
-        ? $"AdMng Watchdog ({address.GetLeftPart(UriPartial.Authority)})"
-        : "AdMng Watchdog";
+        ? $"Sternik Watchdog ({address.GetLeftPart(UriPartial.Authority)})"
+        : "Sternik Watchdog";
 
     /// <summary>A Watchdog service address is configured.</summary>
     public bool IsConfigured => client?.IsConfigured == true;

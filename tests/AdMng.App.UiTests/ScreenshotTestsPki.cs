@@ -1,7 +1,6 @@
 using AdMng.App.Infrastructure;
 using AdMng.App.UiTests.Infrastructure;
 using AdMng.App.UiTests.Pki;
-using AdMng.App.Views;
 using AdMng.Presentation.Pki;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Settings;
@@ -14,7 +13,8 @@ namespace AdMng.App.UiTests;
 /// <summary>
 /// Release screenshots 36 and 37 of AD CS (P1, docs/dev/p-certificate-services.md 2.10, decision 10): the PKI overview on its
 /// health tab and the certificate templates with the enrollment rights of a deliberately vulnerable template, over the Polish
-/// PKI sample. UI in the language of <see cref="ScreenshotWriter.LanguageVariable"/>, light theme, on the sample's clock
+/// PKI sample - pages of the <i>Certyfikaty</i> window (P2a, 3.4). UI in the language of
+/// <see cref="ScreenshotWriter.LanguageVariable"/>, light theme, on the sample's clock
 /// (<see cref="PkiSecurityUiSupport.Configure"/>: the certificates and CRLs of the sample are valid around 2026-10-13, so the
 /// health states do not depend on the day the screenshots are taken). Like <see cref="ScreenshotTests"/> it runs only when
 /// <see cref="ScreenshotWriter.DirectoryVariable"/> is set; the class name starts with "ScreenshotTests" so the CI step
@@ -23,8 +23,8 @@ namespace AdMng.App.UiTests;
 [Collection(UiTestCollection.Name)]
 public sealed class ScreenshotTestsPki
 {
-    private const double MainWindowWidth = 1440;
-    private const double MainWindowHeight = 900;
+    private const double WindowWidth = 1440;
+    private const double WindowHeight = 900;
 
     private static readonly ScreenshotInfo Overview = new(
         "36-pki-overview.png",
@@ -42,12 +42,8 @@ public sealed class ScreenshotTestsPki
         context.Directory.AddPublicKeySample(context.Company);
         PkiSecurityUiSupport.PresentTheSampleCertificate(probe);
         await context.ConnectAsync();
-        var window = context.Services.GetRequiredService<MainWindow>();
-        await ScreenshotWriter.ShowWithClientSizeAsync(window, MainWindowWidth, MainWindowHeight);
-        var shell = window.Shell;
-        await shell.InitializeAsync();
-        shell.Tree.PkiNode!.IsSelected = true;
-        var document = Assert.IsType<PkiOverviewDocumentViewModel>(shell.SelectedTab);
+        var window = await PkiSecurityUiSupport.ShowForScreenshotAsync(context, new PkiDocumentRequest(PkiDocumentKind.Overview), WindowWidth, WindowHeight);
+        var document = Assert.IsType<PkiOverviewDocumentViewModel>(window.ViewModel.CurrentPage);
         await UiWait.UntilAsync(() => !document.IsLoading && document.Snapshot is not null, "the PKI overview");
         document.SelectedTab = PkiOverviewTab.Health;
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
@@ -61,12 +57,9 @@ public sealed class ScreenshotTestsPki
     {
         context.Directory.AddPublicKeySample(context.Company);
         await context.ConnectAsync();
-        var window = context.Services.GetRequiredService<MainWindow>();
-        await ScreenshotWriter.ShowWithClientSizeAsync(window, MainWindowWidth, MainWindowHeight);
-        var shell = window.Shell;
-        await shell.InitializeAsync();
-        var document = Assert.IsType<PkiTemplatesDocumentViewModel>(
-            shell.OpenPkiDocument(new PkiDocumentRequest(PkiDocumentKind.Templates) { TemplateCn = PublicKeyTemplates.Esc1 }));
+        var window = await PkiSecurityUiSupport.ShowForScreenshotAsync(
+            context, new PkiDocumentRequest(PkiDocumentKind.Templates) { TemplateCn = PublicKeyTemplates.Esc1 }, WindowWidth, WindowHeight);
+        var document = Assert.IsType<PkiTemplatesDocumentViewModel>(window.ViewModel.CurrentPage);
         await UiWait.UntilAsync(() => !document.IsLoading && document.IsExpanded, "the templates and their account counts");
         await UiTestSupport.WaitForIdleAsync(rounds: 3);
 

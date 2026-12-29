@@ -8,11 +8,12 @@ namespace AdMng.Testing.EventLogs;
 /// <summary>
 /// Polish sample records for the event log features (design note e-event-logs.md 6): the DCs, accounts, computers and
 /// addresses of the sample company and builders for the Security records the lockout and failed-logon analyses read –
-/// 4740, 4771, 4776, 4625, 4624, 4768 – with the EventData names and value formats Windows writes. Each record is written
+/// 4740, 4771, 4776, 4625, 4624, 4768, 4769 – and the account history reads – 4720, 4722–4726, 4767, 4781 and the membership
+/// events – with the EventData names and value formats Windows writes. Each record is written
 /// as event XML in the <c>EventRecord.ToXml()</c> shape (<see cref="SecurityXml"/>) and parsed by
 /// <see cref="EventXmlParser"/>, so the samples hold exactly what a real read would.
 /// </summary>
-public static class EventLogSamples
+public static partial class EventLogSamples
 {
     public const string Dc01 = "DC01.contoso.test";
     public const string Dc02 = "DC02.contoso.test";
@@ -147,6 +148,74 @@ public static class EventLogSamples
             ("CertThumbprint", string.Empty),
         ]);
 
+    /// <summary>4769 – a Kerberos service ticket request (the account is named <c>name@REALM</c>, there is no SID).</summary>
+    public static EventLogRecord ServiceTicket(string dc, long recordId, DateTimeOffset time, string account, string service, string ipAddress,
+        string status = "0x0") =>
+        Security(dc, 4769, recordId, time, success: status is "0x0", task: 14337, version: 0, data:
+        [
+            ("TargetUserName", account + "@" + DnsDomain), ("TargetDomainName", DnsDomain), ("ServiceName", service),
+            ("ServiceSid", status is "0x0" ? DomainSid + "-1601" : "S-1-0-0"), ("TicketOptions", "0x40810000"),
+            ("TicketEncryptionType", status is "0x0" ? "0x12" : "0xffffffff"), ("IpAddress", "::ffff:" + ipAddress), ("IpPort", "50211"),
+            ("Status", status), ("LogonGuid", "{00000000-0000-0000-0000-000000000000}"), ("TransmittedServices", "-"),
+        ]);
+
+    /// <summary>4720 – <paramref name="by"/> created the account.</summary>
+    public static EventLogRecord UserCreated(string dc, long recordId, DateTimeOffset time, string account, string by = ZofiaZak) =>
+        Security(dc, 4720, recordId, time, success: true, task: 13824,
+        [
+            .. AccountChange(account, by), ("PrivilegeList", "-"), ("SamAccountName", account), ("DisplayName", "%%1793"),
+            ("UserPrincipalName", "-"), ("PasswordLastSet", "%%1794"), ("OldUacValue", "0x0"), ("NewUacValue", "0x15"),
+        ]);
+
+    /// <summary>4722 – <paramref name="by"/> enabled the account.</summary>
+    public static EventLogRecord UserEnabled(string dc, long recordId, DateTimeOffset time, string account, string by = ZofiaZak) =>
+        Security(dc, 4722, recordId, time, success: true, task: 13824, AccountChange(account, by));
+
+    /// <summary>4723 – an attempt to change the account's password (by default the user itself).</summary>
+    public static EventLogRecord PasswordChanged(string dc, long recordId, DateTimeOffset time, string account, string? by = null, bool success = true) =>
+        Security(dc, 4723, recordId, time, success, task: 13824, [.. AccountChange(account, by ?? account), ("PrivilegeList", "-")]);
+
+    /// <summary>4724 – an attempt to reset the account's password.</summary>
+    public static EventLogRecord PasswordReset(string dc, long recordId, DateTimeOffset time, string account, string by = ZofiaZak, bool success = true) =>
+        Security(dc, 4724, recordId, time, success, task: 13824, AccountChange(account, by));
+
+    /// <summary>4725 – <paramref name="by"/> disabled the account.</summary>
+    public static EventLogRecord UserDisabled(string dc, long recordId, DateTimeOffset time, string account, string by = ZofiaZak) =>
+        Security(dc, 4725, recordId, time, success: true, task: 13824, AccountChange(account, by));
+
+    /// <summary>4726 – <paramref name="by"/> deleted the account.</summary>
+    public static EventLogRecord UserDeleted(string dc, long recordId, DateTimeOffset time, string account, string by = ZofiaZak) =>
+        Security(dc, 4726, recordId, time, success: true, task: 13824, [.. AccountChange(account, by), ("PrivilegeList", "-")]);
+
+    /// <summary>4767 – <paramref name="by"/> unlocked the account.</summary>
+    public static EventLogRecord AccountUnlocked(string dc, long recordId, DateTimeOffset time, string account, string by = ZofiaZak) =>
+        Security(dc, 4767, recordId, time, success: true, task: 13824, AccountChange(account, by));
+
+    /// <summary>4781 – <paramref name="by"/> changed the logon name of the account <paramref name="oldName"/> (whose SID
+    /// <paramref name="account"/> names) to <paramref name="newName"/>.</summary>
+    public static EventLogRecord AccountRenamed(string dc, long recordId, DateTimeOffset time, string account, string oldName, string newName,
+        string by = ZofiaZak) =>
+        Security(dc, 4781, recordId, time, success: true, task: 13824,
+        [
+            ("OldTargetUserName", oldName), ("NewTargetUserName", newName), ("TargetDomainName", NetBiosDomain), ("TargetSid", Sid(account)),
+            ("SubjectUserSid", Sid(by)), ("SubjectUserName", by), ("SubjectDomainName", NetBiosDomain), ("SubjectLogonId", "0x5c2f1"),
+            ("PrivilegeList", "-"),
+        ]);
+
+    /// <summary>
+    /// A membership change by <paramref name="by"/>: 4728 / 4729 (global security group), 4732 / 4733 (domain local), 4756 /
+    /// 4757 (universal), 4746 / 4747 (domain local distribution), 4751 / 4752 (global distribution) or 4761 / 4762
+    /// (universal distribution) – added / removed.
+    /// </summary>
+    public static EventLogRecord GroupMemberChanged(string dc, int eventId, long recordId, DateTimeOffset time, string group, string groupSid,
+        string? memberDn, string memberSid, string by = ZofiaZak) =>
+        Security(dc, eventId, recordId, time, success: true, task: eventId is 4746 or 4747 or 4751 or 4752 or 4761 or 4762 ? 13827 : 13826,
+        [
+            ("MemberName", memberDn ?? "-"), ("MemberSid", memberSid), ("TargetUserName", group), ("TargetDomainName", NetBiosDomain),
+            ("TargetSid", groupSid), ("SubjectUserSid", Sid(by)), ("SubjectUserName", by), ("SubjectDomainName", NetBiosDomain),
+            ("SubjectLogonId", "0x5c2f1"), ("PrivilegeList", "-"),
+        ]);
+
     /// <summary>
     /// Lockout of <see cref="JanKowalski"/> by an old password on <see cref="WawPc001"/> (a mapped drive): 4771 0x18 from
     /// its address on <see cref="Dc01"/> (PDC emulator) and <see cref="Dc02"/>, 4776 0xc000006a from the workstation on
@@ -206,7 +275,8 @@ public static class EventLogSamples
         EventXml(computer, SecurityChannel, SecurityAuditing, SecurityAuditingGuid, eventId, recordId, time, level: 0, task,
             success ? AuditSuccessKeywords : AuditFailureKeywords, data, version);
 
-    /// <summary>A record of any channel in the <c>EventRecord.ToXml()</c> shape with named <c>EventData</c>.</summary>
+    /// <summary>A record of any channel in the <c>EventRecord.ToXml()</c> shape with named <c>EventData</c> (an empty name
+    /// writes an unnamed value, as the classic Directory Service events have).</summary>
     public static string EventXml(string computer, string channel, string provider, string? providerGuid, int eventId, long recordId,
         DateTimeOffset time, byte level, int task, string keywords, IEnumerable<(string Name, string? Value)> data, int version = 0,
         Guid? activityId = null, string? userSid = null)
@@ -260,7 +330,11 @@ public static class EventLogSamples
             foreach (var (name, value) in data)
             {
                 writer.WriteStartElement("Data", EventNamespace);
-                writer.WriteAttributeString("Name", name);
+                if (name.Length > 0)
+                {
+                    writer.WriteAttributeString("Name", name);
+                }
+
                 writer.WriteString(value ?? "-");
                 writer.WriteEndElement();
             }
@@ -279,6 +353,12 @@ public static class EventLogSamples
         string? userSid = null) =>
         Parse(EventXml(computer, channel, provider, null, eventId, recordId, time, level, task: 0, keywords, data, activityId: activityId, userSid: userSid),
             computer);
+
+    private static IEnumerable<(string Name, string? Value)> AccountChange(string account, string by) =>
+    [
+        ("TargetUserName", account), ("TargetDomainName", NetBiosDomain), ("TargetSid", Sid(account)), ("SubjectUserSid", Sid(by)),
+        ("SubjectUserName", by), ("SubjectDomainName", NetBiosDomain), ("SubjectLogonId", "0x5c2f1"),
+    ];
 
     private static EventLogRecord Security(string computer, int eventId, long recordId, DateTimeOffset time, bool success, int task,
         IEnumerable<(string Name, string? Value)> data, int version = 0) =>

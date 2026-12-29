@@ -39,7 +39,8 @@ public sealed record PolicyTemplatePackageIssue(string Path, string Reason);
 /// <see cref="MaxEntryBytes"/> per file, <see cref="MaxTemplates"/> templates and <see cref="MaxPackageBytes"/> for all the
 /// files a package keeps (the comparison with the central store reads them into memory). A package beyond them is refused
 /// with an <see cref="InvalidDataException"/> that <see cref="IsTooLarge"/> recognizes; a ZIP entry that cannot be inflated
-/// (an unsupported method, damaged data, more or fewer bytes than declared) reads as null, so it is reported as unreadable.
+/// (an unsupported method, damaged data, more or fewer bytes than declared, bytes that do not give the declared CRC-32) reads
+/// as null, so it is reported as unreadable.
 /// </remarks>
 public sealed partial class PolicyTemplatePackage : IPolicyDefinitionSource
 {
@@ -417,7 +418,10 @@ public sealed partial class PolicyTemplatePackage : IPolicyDefinitionSource
 
     /// <summary>
     /// The entries of one archive, read one at a time (a <see cref="ZipArchive"/> shares its stream between entries): an entry
-    /// whose bytes cannot be inflated, or whose size is not the declared one, reads as null (unreadable).
+    /// whose bytes cannot be inflated, whose size is not the declared one, or whose bytes do not give the CRC-32 the archive
+    /// declares, reads as null (unreadable). The checksum is ours: .NET does not check a stored entry's, and from runtime 10.0.16
+    /// on it reads a stored entry only up to its declared size, so a stored entry holding more than it declares shows no byte
+    /// after the declared end – its checksum gives it away (the bytes of the whole entry were summed).
     /// </summary>
     private sealed class ZipReader
     {
@@ -467,7 +471,12 @@ public sealed partial class PolicyTemplatePackage : IPolicyDefinitionSource
                         filled += read;
                     }
 
-                    return stream.ReadByte() < 0 ? buffer : null; // more bytes than declared: not taken
+                    if (stream.ReadByte() >= 0)
+                    {
+                        return null; // more bytes than declared: not taken
+                    }
+
+                    return Crc32.Compute(buffer) == entry.Crc32 ? buffer : null; // other bytes than the archive summed: damaged
                 }
                 catch (InvalidDataException)
                 {

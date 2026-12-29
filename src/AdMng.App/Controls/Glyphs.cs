@@ -85,7 +85,7 @@ public static class Glyphs
     public const string Printer = "";
     public const string Unknown = "";
 
-    /// <summary>The AdMng Watchdog tab (an eye: the directory is being watched).</summary>
+    /// <summary>The Watchdog tab (an eye: the directory is being watched).</summary>
     public const string Watchdog = "\uE890";
     public const string History = "\uE81C";
     public const string Send = "\uE724";
@@ -102,8 +102,61 @@ public static class Glyphs
     /// <summary>A certificate, a CA or a template (P1: the PKI node and documents).</summary>
     public const string Certificate = "\uEB95";
 
+    /// <summary>An access card (Find card owner: a card with a magnetic stripe, the font's payment card).</summary>
+    public const string Card = "\uE8C7";
+
     /// <summary>Badge of the well-known containers in the navigation tree (a house: the default container).</summary>
     public const string WellKnown = "\uE80F";
+
+    /// <summary><em>Restore the default</em> of a settings card (an arrow that turns back).</summary>
+    public const string Undo = "\uE7A7";
+
+    /// <summary>The mark of a category of the settings with unsaved changes (a filled circle, never colour alone: its name says it).</summary>
+    public const string Dot = "\uEA3B";
+
+    /// <summary>The language of the interface (a globe with meridians).</summary>
+    public const string Language = "\uE774";
+
+    /// <summary>The look of the interface: theme, icons, background (a palette).</summary>
+    public const string Color = "\uE790";
+
+    /// <summary>Time: limits, delays, retention (a clock).</summary>
+    public const string Clock = "\uE823";
+
+    /// <summary>A switch of what the program does at start (the power symbol).</summary>
+    public const string Power = "\uE7E8";
+
+    /// <summary>A list or a number of rows (bullets).</summary>
+    public const string List = "\uE8FD";
+
+    /// <summary>Sounds: the tones of the card windows (a speaker).</summary>
+    public const string Volume = "\uE767";
+
+    /// <summary>A file read into the program: <em>Import settings</em> (an arrow down to a tray).</summary>
+    public const string Download = "\uE896";
+
+    /// <summary>A person's photo: <em>Show photos</em> of the card owner lookup (a picture).</summary>
+    public const string Photo = "\uEB9F";
+
+    /// <summary>
+    /// The glyph of an area icon for the monochrome style and High Contrast (<see cref="AreaIconView.Glyph"/>), by the name of the
+    /// icon (<c>Icon.{name}</c>): the categories of the settings and their search results.
+    /// </summary>
+    public static string ForArea(string? iconName) => iconName switch
+    {
+        "Settings" => Settings,
+        "Connection" => Network,
+        "Directory" => Domain,
+        "BulkEdit" => Batch,
+        "Messages" => Mail,
+        "Correspondence" => Send,
+        "Card" => Card,
+        "Computers" => Computer,
+        "GroupPolicy" => GroupPolicy,
+        "Watchdog" => Watchdog,
+        "Pinned" => Pin,
+        _ => Unknown,
+    };
 
     /// <summary>Base glyph of an object icon.</summary>
     public static string For(ObjectIcon icon) => icon switch
@@ -131,6 +184,7 @@ public static class Glyphs
         ObjectIcon.WmiFilter => Filter,
         ObjectIcon.Site => Site,
         ObjectIcon.Certificate => Certificate,
+        ObjectIcon.Card => Card,
         _ => Unknown,
     };
 

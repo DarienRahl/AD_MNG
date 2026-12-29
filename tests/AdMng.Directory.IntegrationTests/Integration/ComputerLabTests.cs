@@ -146,7 +146,9 @@ public sealed class ComputerLabTests(LabFixture lab)
         }
 
         var reader = new DomainControllerReader(new LdapDirectoryConnector(), new ErrorTranslator(new ResxLocalizer(CultureInfo.GetCultureInfo("pl-PL"))));
-        var reads = await reader.ReadAsync(admin, computers, [Attr.LastLogon], Ct);
+        var everyDc = await reader.ReadWithListAsync(admin, computers, [Attr.LastLogon], Ct);
+        Assert.True(everyDc.ListRead);
+        var reads = everyDc.Reads;
 
         var read = Assert.Single(reads);
         Assert.True(read.Succeeded, read.Error);

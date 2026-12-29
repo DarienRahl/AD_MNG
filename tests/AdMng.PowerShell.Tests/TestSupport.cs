@@ -116,12 +116,14 @@ internal static class TestSessions
         IPowerShellLockdownProbe? probe = null,
         TimeProvider? time = null,
         IReadOnlyList<System.Management.Automation.Runspaces.SessionStateCommandEntry>? extra = null,
-        System.Globalization.CultureInfo? culture = null) =>
+        System.Globalization.CultureInfo? culture = null,
+        IPowerShellPlanHost? planHost = null) =>
         PowerShellSession.CreateAsync(
             new PowerShellSessionOptions
             {
                 Culture = culture,
                 Context = withoutWindow ? null : context ?? new FakeWindowContext(),
+                PlanHost = planHost,
                 LockdownProbe = probe ?? new FakeLockdownProbe(),
                 TimeProvider = time ?? TimeProvider.System,
                 ExtraCommands = extra ?? [],

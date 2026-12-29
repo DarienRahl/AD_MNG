@@ -4,9 +4,10 @@
   the notes of what could not be read or evaluated, the summary chips per severity, the filters (severity, ESC, area,
   template, text - Ctrl+F, Esc), the virtualized list of findings grouped by object and, beside it behind a splitter, the
   details of the selected finding (condition, attack path, what to do, the affected object, the accounts and groups with
-  their counts, the notes, the related objects, the Certipy / Locksmith / MDI ids) with "Otwórz szablon", "Otwórz urząd",
-  "Otwórz konto / komputer / obiekt" and "Kopiuj" - no "Napraw" in P1. Exports to CSV and HTML. Severity colours as the
-  K6 diagnostics; theme brushes are DynamicResource only (light, dark and high contrast).
+  their counts, the notes, the related objects, the Certipy / Locksmith / MDI ids) with "Napraw…" (a finding about a
+  certificate template, through the change plan - P3, docs/dev/p3-pki-remediation.md; a finding it cannot repair says why
+  under the buttons), "Otwórz szablon", "Otwórz urząd", "Otwórz konto / komputer / obiekt" and "Kopiuj". Exports to CSV and
+  HTML. Severity colours as the K6 diagnostics; theme brushes are DynamicResource only (light, dark and high contrast).
   Feedback (track V, stage V2b-4): one status line under the header (PageStatus) says the summary - the findings, when and
   where the shown check ran, the selected finding -, the check with the stage it is at and Stop, a check that was stopped or
   failed, and why the document cannot show its content. "Sprawdź ponownie" is one action button: while a check runs it is
@@ -24,78 +25,40 @@
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              AutomationProperties.Name="{Binding Title, Mode=OneWay}">
   <UserControl.Resources>
-    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/AdMng;component/Pki/SeverityResources.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
 
-    <!-- Severity dot (Tag = PkiFindingSeverity): Critical with a ring in the text colour, as the K6 diagnostics. -->
-    <Style x:Key="PkiEsc.SeverityDot" TargetType="Ellipse">
-      <Setter Property="Width" Value="10" />
-      <Setter Property="Height" Value="10" />
-      <Setter Property="Margin" Value="0,0,8,0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-      <Style.Triggers>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Critical}">
-          <Setter Property="Width" Value="12" />
-          <Setter Property="Height" Value="12" />
-          <Setter Property="Margin" Value="-1,0,7,0" />
-          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-          <Setter Property="Stroke" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-          <Setter Property="StrokeThickness" Value="2" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.High}">
-          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Medium}">
-          <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Low}">
-          <Setter Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+      <Style x:Key="PkiEsc.DetailHeading" TargetType="TextBlock">
+        <Setter Property="Margin" Value="0,10,0,2" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
 
-    <!-- Severity text next to the dot (Tag = PkiFindingSeverity): Critical semibold in the critical colour, Info secondary. -->
-    <Style x:Key="PkiEsc.SeverityText" TargetType="TextBlock">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-      <Style.Triggers>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Critical}">
-          <Setter Property="FontWeight" Value="SemiBold" />
-          <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        </Trigger>
-        <Trigger Property="Tag" Value="{x:Static core:PkiFindingSeverity.Info}">
-          <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Trigger>
-      </Style.Triggers>
-    </Style>
+      <Style x:Key="PkiEsc.DetailText" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
 
-    <Style x:Key="PkiEsc.DetailHeading" TargetType="TextBlock">
-      <Setter Property="Margin" Value="0,10,0,2" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
+      <Style x:Key="FindingRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title, Mode=OneWay}" />
+      </Style>
 
-    <Style x:Key="PkiEsc.DetailText" TargetType="TextBlock">
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
+      <Style x:Key="FilterLabel" TargetType="TextBlock">
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
 
-    <Style x:Key="FindingRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="Padding" Value="2,0" />
-      <Setter Property="AutomationProperties.Name" Value="{Binding Title, Mode=OneWay}" />
-    </Style>
-
-    <Style x:Key="FilterLabel" TargetType="TextBlock">
-      <Setter Property="Margin" Value="0,0,6,0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <!-- One line of a list in the details (principals, notes, related objects). -->
-    <DataTemplate x:Key="PkiEsc.Line" DataType="{x:Type sys:String}">
-      <TextBlock Margin="0,1" Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
-    </DataTemplate>
+      <!-- One line of a list in the details (principals, notes, related objects). -->
+      <DataTemplate x:Key="PkiEsc.Line" DataType="{x:Type sys:String}">
+        <TextBlock Margin="0,1" Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+      </DataTemplate>
+    </ResourceDictionary>
   </UserControl.Resources>
 
   <DockPanel Margin="8,6,8,8">
@@ -272,6 +235,8 @@
           </ListView.InputBindings>
           <ListView.ContextMenu>
             <ContextMenu>
+              <MenuItem x:Name="RepairMenuItem" Command="{Binding RepairCommand}" Header="{l:Tr PkiRepair.Command}" />
+              <Separator />
               <MenuItem x:Name="OpenTemplateMenuItem" Command="{Binding OpenTemplateCommand}" Header="{l:Tr PkiEsc.OpenTemplate}" />
               <MenuItem x:Name="OpenCaMenuItem" Command="{Binding OpenCaCommand}" Header="{l:Tr PkiEsc.OpenCa}" />
               <MenuItem x:Name="OpenObjectMenuItem" Command="{Binding OpenObjectCommand}" Header="{Binding OpenObjectText, Mode=OneWay}" />
@@ -357,16 +322,23 @@
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr PkiEsc.DetailsHeading}" />
           <StackPanel Margin="0,8,0,0" DockPanel.Dock="Bottom">
             <WrapPanel x:Name="ActionsPanel">
+              <Button x:Name="RepairButton"
+                      Margin="0,0,6,4"
+                      Command="{Binding RepairCommand}"
+                      Content="{l:Tr PkiRepair.Command}"
+                      ToolTip="{l:Tr PkiRepair.CommandHint}" />
               <Button x:Name="OpenTemplateButton" Margin="0,0,6,4" Command="{Binding OpenTemplateCommand}" Content="{l:Tr PkiEsc.OpenTemplate}" />
               <Button x:Name="OpenCaButton" Margin="0,0,6,4" Command="{Binding OpenCaCommand}" Content="{l:Tr PkiEsc.OpenCa}" />
               <Button x:Name="OpenObjectButton" Margin="0,0,6,4" Command="{Binding OpenObjectCommand}" Content="{Binding OpenObjectText, Mode=OneWay}" />
               <Button x:Name="CopyButton" Margin="0,0,6,4" Command="{Binding CopyCommand}" Content="{l:Tr Common.Copy}" />
             </WrapPanel>
+            <!-- Why the selected finding cannot be repaired here (only such findings). -->
             <TextBlock x:Name="NoFixNoteText"
                        Margin="0,4,0,0"
                        Style="{StaticResource Ad.SecondaryText}"
-                       Text="{l:Tr PkiEsc.NoFixNote}"
-                       TextWrapping="Wrap" />
+                       Text="{Binding RepairHint, Mode=OneWay}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding RepairHint, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
           </StackPanel>
           <Grid>
             <TextBlock x:Name="DetailsEmptyText"

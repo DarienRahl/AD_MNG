@@ -1,0 +1,282 @@
+<!--
+  "Surname change" (SurnameChangeViewModel, modal; docs/dev/p3-wizards.md 3, 9): the new surname (and optionally given name)
+  of one user or inetOrgPerson. Two steps in one window. Details: on the left the new names, how the values are proposed and
+  whether the old address stays as an alias, then how far new logon names and addresses are checked and what is wrong; on the
+  right one row per value of the account - a box that says whether it is written, the current value, the new one (proposed,
+  and editable) and what to know about it.
+  Preview: the change plan in the body of the change plan preview (ChangePlanPreviewBody) - rows, PowerShell, results,
+  Undo - executed like every plan (rule 5). Execute is not the default button: Enter was just used to check the changes.
+  Feedback (track V): one status line at the top (PageStatus) - reading the account, checking the changes (with Stop), why
+  the account cannot be changed, the number of values at rest; while the plan is shown it is the preview's. "Next" and
+  "Execute" are action buttons: while what they started runs they are its Cancel.
+-->
+<Window x:Class="AdMng.App.Views.SurnameChangeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:views="clr-namespace:AdMng.App.Views"
+        xmlns:wizards="clr-namespace:AdMng.Presentation.Wizards;assembly=AdMng.Presentation"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1100"
+        Height="720"
+        MinWidth="900"
+        MinHeight="540"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReadAgainCommand}" />
+  </Window.InputBindings>
+
+  <Window.Resources>
+    <!-- A combo box whose items are replaced (another language) reports no selection for a moment. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,8,0,3" />
+    </Style>
+
+    <!-- "Cancel" while the fields are shown, "Close" while the plan is shown. -->
+    <Style x:Key="CancelOrCloseButton" TargetType="Button" BasedOn="{StaticResource Ad.DialogButton}">
+      <Setter Property="Content" Value="{l:Tr Common.Cancel}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsPreviewStep, Mode=OneWay}" Value="True">
+          <Setter Property="Content" Value="{l:Tr Common.Close}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- One value of the account: written or not, what it is, what the account has and what it gets. -->
+    <DataTemplate x:Key="ValueRow" DataType="{x:Type wizards:NameFieldViewModel}">
+      <Border Padding="0,6" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="44" />
+            <ColumnDefinition Width="170" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <CheckBox x:Name="ApplyBox"
+                    MinWidth="0"
+                    VerticalAlignment="Center"
+                    IsChecked="{Binding IsApplied}"
+                    IsEnabled="{Binding CanApply, Mode=OneWay}">
+            <AutomationProperties.Name>
+              <MultiBinding Converter="{StaticResource Ad.Format}">
+                <l:TrBinding Key="Wizards.Surname.View.WriteName" />
+                <Binding Mode="OneWay" Path="Label" />
+              </MultiBinding>
+            </AutomationProperties.Name>
+          </CheckBox>
+          <TextBlock x:Name="LabelText" Grid.Column="1" VerticalAlignment="Center" Text="{Binding Label, Mode=OneWay}" TextWrapping="Wrap" />
+          <TextBox x:Name="CurrentBox"
+                   Grid.Column="2"
+                   VerticalAlignment="Center"
+                   Style="{StaticResource Ad.SelectableText}"
+                   Text="{Binding Current, Mode=OneWay}"
+                   TextWrapping="Wrap">
+            <AutomationProperties.Name>
+              <MultiBinding Converter="{StaticResource Ad.Format}">
+                <l:TrBinding Key="Wizards.Surname.View.CurrentName" />
+                <Binding Mode="OneWay" Path="Label" />
+              </MultiBinding>
+            </AutomationProperties.Name>
+          </TextBox>
+          <TextBox x:Name="ValueBox" Grid.Column="4" VerticalAlignment="Center" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+            <AutomationProperties.Name>
+              <MultiBinding Converter="{StaticResource Ad.Format}">
+                <l:TrBinding Key="Wizards.Surname.View.NewName" />
+                <Binding Mode="OneWay" Path="Label" />
+              </MultiBinding>
+            </AutomationProperties.Name>
+          </TextBox>
+          <TextBlock x:Name="NoteText"
+                     Grid.Row="1"
+                     Grid.Column="2"
+                     Grid.ColumnSpan="3"
+                     Margin="0,2,0,0"
+                     Style="{StaticResource Ad.SecondaryText}"
+                     Text="{Binding Note, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding Note, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
+
+  <DockPanel>
+    <!--
+      Footer. "Next" (the check of the changes) and "Execute" are action buttons: while what they started runs, the same
+      button is its Cancel. The close button of the window is one for both steps, and asks like the title bar's.
+    -->
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="BackButton"
+                Command="{Binding BackCommand}"
+                Content="{l:Tr Common.Back}"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <c:ActionButton x:Name="NextButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding NextCommand}"
+                        Content="{l:Tr Common.Next}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsDefault="{Binding IsDetailsStep, Mode=OneWay}"
+                        IsRunning="{Binding IsBusy, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentDialogActionButton}"
+                        Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <StackPanel DataContext="{Binding Preview}" Orientation="Horizontal">
+            <c:ActionButton x:Name="ExecuteButton"
+                            CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                            Command="{Binding ExecuteCommand}"
+                            Content="{l:Tr PlanPreview.Execute}"
+                            IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                            IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
+                            Style="{StaticResource Ad.AccentDialogActionButton}"
+                            Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <Button x:Name="UndoButton"
+                    Command="{Binding UndoCommand}"
+                    Content="{l:Tr PlanPreview.Undo}"
+                    Style="{StaticResource Ad.DialogButton}"
+                    Visibility="{Binding IsResultsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+        <Button x:Name="CloseButton"
+                Command="{Binding CancelCommand}"
+                IsCancel="True"
+                Style="{StaticResource CancelOrCloseButton}" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      Status line (design note 6.1): at the top, declared after the footer, so Tab goes from the button that started the
+      operation to what the line offers.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="16,8,16,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid>
+      <!-- ===== Details ===== -->
+      <Grid x:Name="DetailsPanel" Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="320" MinWidth="280" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer x:Name="FieldsScroll" Focusable="False" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="24,8,16,16">
+            <StackPanel x:Name="Inputs" IsEnabled="{Binding CanEdit, Mode=OneWay}">
+              <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Wizards.Surname.View.SectionNewName}" />
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Wizards.Surname.View.NewSurname}" />
+              <TextBox x:Name="NewSurnameBox"
+                       AutomationProperties.Name="{l:Tr Wizards.Surname.View.NewSurname}"
+                       Text="{Binding NewSurname, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Wizards.Surname.View.NewGivenName}" />
+              <TextBox x:Name="NewGivenNameBox"
+                       AutomationProperties.Name="{l:Tr Wizards.Surname.View.NewGivenName}"
+                       Text="{Binding NewGivenName, UpdateSourceTrigger=PropertyChanged}" />
+              <TextBlock Margin="0,4,0,0" Style="{StaticResource Ad.SecondaryText}" Text="{l:Tr Wizards.Surname.View.EmptyKeeps}" TextWrapping="Wrap" />
+
+              <TextBlock Style="{StaticResource Label}" Text="{l:Tr Wizards.Surname.View.Mode}" />
+              <ComboBox x:Name="ModeBox"
+                        AutomationProperties.Name="{l:Tr Wizards.Surname.View.Mode}"
+                        DisplayMemberPath="Text"
+                        ItemsSource="{Binding Modes, Mode=OneWay}"
+                        SelectedValue="{Binding Mode, Converter={StaticResource KeepOnNull}}"
+                        SelectedValuePath="Value" />
+              <TextBlock x:Name="ProfileText"
+                         Margin="0,4,0,0"
+                         Style="{StaticResource Ad.SecondaryText}"
+                         Text="{Binding ProfileText, Mode=OneWay}"
+                         TextWrapping="Wrap"
+                         Visibility="{Binding UsesNamingRules, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+
+              <CheckBox x:Name="KeepOldBox"
+                        Margin="0,12,0,0"
+                        Content="{l:Tr Wizards.Surname.View.KeepOldAddress}"
+                        IsChecked="{Binding KeepOldAddress}"
+                        Visibility="{Binding HasCurrentAddress, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            </StackPanel>
+
+            <!-- What the window says about the change: readable also while the fields are locked. -->
+            <ContentControl x:Name="ScopeNote"
+                            Margin="0,16,0,0"
+                            Style="{StaticResource Ad.Note.Info}"
+                            Visibility="{Binding ScopeNote, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Text="{Binding ScopeNote, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+            <ContentControl x:Name="ErrorNote"
+                            Margin="0,8,0,0"
+                            Style="{StaticResource Ad.Note.Error}"
+                            Visibility="{Binding Error, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock x:Name="ErrorText" AutomationProperties.LiveSetting="Assertive" Text="{Binding Error, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- The values of the account and what they become -->
+        <DockPanel Grid.Column="1" Margin="0,8,16,16">
+          <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+            <c:ProgressRing x:Name="ReadingRing"
+                            VerticalAlignment="Center"
+                            DockPanel.Dock="Right"
+                            IsActive="{Binding IsLoading, Mode=OneWay}"
+                            Size="14"
+                            Visibility="{Binding IsLoading, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Wizards.Surname.View.SectionValues}" />
+          </DockPanel>
+
+          <ScrollViewer x:Name="ValuesScroll" Focusable="False" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+              <Grid x:Name="ValuesHeader" Margin="0,0,0,4" Visibility="{Binding IsReady, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44" />
+                  <ColumnDefinition Width="170" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="12" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Ad.SecondaryText}" Text="{l:Tr Wizards.Surname.View.ColumnWrite}" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Ad.SecondaryText}" Text="{l:Tr Wizards.Surname.View.ColumnValue}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Ad.SecondaryText}" Text="{l:Tr Wizards.Surname.View.ColumnCurrent}" />
+                <TextBlock Grid.Column="4" Style="{StaticResource Ad.SecondaryText}" Text="{l:Tr Wizards.Surname.View.ColumnNew}" />
+              </Grid>
+              <ItemsControl x:Name="ValuesList"
+                            AutomationProperties.Name="{l:Tr Wizards.Surname.View.SectionValues}"
+                            Focusable="False"
+                            IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                            ItemTemplate="{StaticResource ValueRow}"
+                            ItemsSource="{Binding Fields, Mode=OneWay}" />
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Grid>
+
+      <!-- ===== Preview: the change plan, executed here ===== -->
+      <DockPanel x:Name="PreviewPanel" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock x:Name="ChangeTitleText"
+                   Margin="16,12,16,0"
+                   DataContext="{Binding Preview}"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{Binding ChangeTitle, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis" />
+        <views:ChangePlanPreviewBody x:Name="PreviewBody" Margin="16,8,16,8" DataContext="{Binding Preview}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

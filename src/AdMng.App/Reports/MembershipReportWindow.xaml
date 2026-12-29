@@ -1,0 +1,438 @@
+<!--
+  "Tools → Membership of several users…" and "Membership report…" of a selection (MembershipReportViewModel, modeless, one
+  per connection window; docs/dev/p4-reports.md 3.3 and 5): on the left the users of the report (from a selection, the
+  basket or a pasted list), on the right every group they are a member of - directly, through nesting and through the
+  primary group - as a matrix (group by user) and as a list with the path. The result is filtered without a new read,
+  exported to CSV files the operator chooses and handed to the batch editor or the basket. Nothing is written here and
+  nothing is kept.
+  Feedback (track V): one status line at the top (PageStatus) says what is looked up or read (with Stop), how it ended, the
+  summary of the groups shown, that the list of users changed since the read and that the window has no session. "Read",
+  "Add from basket" and "Add from list" are action buttons: while what they started runs they are its Cancel.
+-->
+<Window x:Class="AdMng.App.Reports.MembershipReportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:r="clr-namespace:AdMng.Presentation.Reports;assembly=AdMng.Presentation"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1240"
+        Height="800"
+        MinWidth="900"
+        MinHeight="620"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- The window's commands for the context menus, independent of their DataContext. -->
+    <c:BindingProxy x:Key="ReportProxy" Data="{Binding}" />
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Margin" Value="0,0,6,4" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
+
+    <Style x:Key="ToolActionButton" TargetType="{x:Type c:ActionButton}" BasedOn="{StaticResource Ad.ActionButton}">
+      <Setter Property="Margin" Value="0,0,6,4" />
+      <Setter Property="Padding" Value="10,3" />
+    </Style>
+
+    <Style x:Key="AccountItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName, Mode=OneWay}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="6,2" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnAccountDoubleClick" />
+    </Style>
+
+    <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick" />
+    </Style>
+
+    <!-- The cells of the matrix, and the header of a column of a user (a text, so that an underscore of a logon name is no access key). -->
+    <Style x:Key="CellText" TargetType="TextBlock">
+      <Setter Property="Margin" Value="6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <DataTemplate x:Key="AccountHeader">
+      <TextBlock Text="{Binding Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Mode=OneWay}" />
+    </DataTemplate>
+  </Window.Resources>
+
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReadCommand}" />
+  </Window.InputBindings>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <Button x:Name="CloseButton"
+              HorizontalAlignment="Right"
+              Command="{Binding CloseCommand}"
+              Content="{l:Tr Common.Close}"
+              IsCancel="True"
+              Style="{StaticResource Ad.DialogButton}" />
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid Margin="16,8,16,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="320" MinWidth="260" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- The users of the report and the ways to add them. -->
+      <Grid x:Name="AccountsPanel" Margin="0,0,16,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" MinHeight="80" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Reports.Membership.View.Accounts}" />
+        <TextBlock x:Name="AccountsText"
+                   Grid.Row="1"
+                   Margin="0,0,0,6"
+                   Style="{StaticResource Ad.SecondaryText}"
+                   Text="{Binding AccountsText, Mode=OneWay}" />
+        <WrapPanel Grid.Row="2">
+          <c:ActionButton x:Name="FromBasketButton"
+                          CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                          Command="{Binding AddFromBasketCommand}"
+                          Content="{l:Tr Reports.Membership.View.FromBasket}"
+                          IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                          IsRunning="{Binding AddFromBasketCommand.IsRunning, Mode=OneWay}"
+                          Style="{StaticResource ToolActionButton}" />
+          <Button x:Name="RemoveButton"
+                  Command="{Binding RemoveCommand}"
+                  Content="{l:Tr Common.Remove}"
+                  Style="{StaticResource ToolButton}" />
+          <Button x:Name="ClearButton"
+                  Command="{Binding ClearCommand}"
+                  Content="{l:Tr Common.Clear}"
+                  Style="{StaticResource ToolButton}" />
+        </WrapPanel>
+        <ListBox x:Name="AccountList"
+                 Grid.Row="3"
+                 AutomationProperties.Name="{l:Tr Reports.Membership.View.Accounts}"
+                 ItemContainerStyle="{StaticResource AccountItemStyle}"
+                 ItemsSource="{Binding Accounts, Mode=OneWay}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectedItem="{Binding SelectedAccount}"
+                 SelectionChanged="OnAccountSelectionChanged"
+                 SelectionMode="Extended">
+          <ListBox.ContextMenu>
+            <ContextMenu>
+              <MenuItem Command="{Binding Data.PropertiesCommand, Source={StaticResource ReportProxy}}"
+                        CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                        FontWeight="SemiBold"
+                        Header="{l:Tr Commands.Properties}"
+                        InputGestureText="Enter" />
+              <MenuItem Command="{Binding Data.RemoveCommand, Source={StaticResource ReportProxy}}"
+                        Header="{l:Tr Common.Remove}"
+                        InputGestureText="Delete" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type r:MembershipAccountViewModel}">
+              <DockPanel ToolTip="{Binding Path, Mode=OneWay}">
+                <c:ObjectIconView Margin="0,0,8,0"
+                                  VerticalAlignment="Center"
+                                  DockPanel.Dock="Left"
+                                  Icon="{Binding Icon, Mode=OneWay}"
+                                  Size="16" />
+                <StackPanel>
+                  <TextBlock Text="{Binding DisplayName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Style="{StaticResource Ad.SecondaryText}" Text="{Binding StateText, Mode=OneWay}" />
+                </StackPanel>
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Grid.Row="4" Style="{StaticResource Ad.FieldLabel}" Text="{l:Tr Reports.Membership.View.PasteLabel}" />
+        <TextBox x:Name="PasteBox"
+                 Grid.Row="5"
+                 Height="76"
+                 AcceptsReturn="True"
+                 AutomationProperties.HelpText="{l:Tr Reports.Membership.View.PasteHint}"
+                 AutomationProperties.Name="{l:Tr Reports.Membership.View.PasteLabel}"
+                 HorizontalScrollBarVisibility="Auto"
+                 IsReadOnly="{Binding CanEdit, Mode=OneWay, Converter={StaticResource Ad.InverseBool}}"
+                 Text="{Binding PastedText, UpdateSourceTrigger=PropertyChanged}"
+                 TextWrapping="NoWrap"
+                 VerticalContentAlignment="Top"
+                 VerticalScrollBarVisibility="Auto" />
+        <TextBlock Grid.Row="6"
+                   Margin="0,4,0,6"
+                   Style="{StaticResource Ad.SecondaryText}"
+                   Text="{l:Tr Reports.Membership.View.PasteHint}"
+                   TextWrapping="Wrap" />
+        <c:ActionButton x:Name="FromListButton"
+                        Grid.Row="7"
+                        HorizontalAlignment="Left"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding AddFromListCommand}"
+                        Content="{l:Tr Reports.Membership.View.FromList}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding AddFromListCommand.IsRunning, Mode=OneWay}"
+                        Style="{StaticResource ToolActionButton}" />
+
+        <!-- What the pasted list left out, and its entries that were not added. -->
+        <ScrollViewer Grid.Row="8"
+                      MaxHeight="110"
+                      Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <ContentControl x:Name="NotesHost"
+                            Margin="0,4,0,0"
+                            Style="{StaticResource Ad.Note.Info}"
+                            Visibility="{Binding Notes, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <ItemsControl x:Name="NotesList" Focusable="False" ItemsSource="{Binding Notes, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type sys:String}">
+                    <TextBlock Margin="0,0,0,2" Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ContentControl>
+            <StackPanel x:Name="UnresolvedPanel"
+                        Visibility="{Binding Unresolved.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock Margin="0,8,0,4" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Reports.Membership.View.NotAdded}" />
+              <ItemsControl x:Name="UnresolvedList" Focusable="False" ItemsSource="{Binding Unresolved, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type r:MembershipUnresolvedViewModel}">
+                    <StackPanel Margin="0,0,0,4">
+                      <TextBlock Text="{Binding Entry, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Entry, Mode=OneWay}" />
+                      <TextBlock Style="{StaticResource Ad.SecondaryText}" Text="{Binding ReasonText, Mode=OneWay}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- The groups of the users. -->
+      <DockPanel Grid.Column="1">
+        <Grid DockPanel.Dock="Top">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <!-- Filters of the groups shown: no new read. -->
+          <WrapPanel Margin="0,0,12,0" VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource Label}" Text="{l:Tr Reports.Membership.View.Groups}" />
+            <ComboBox x:Name="FilterBox"
+                      Width="240"
+                      Margin="0,0,16,0"
+                      AutomationProperties.Name="{l:Tr Reports.Membership.View.Groups}"
+                      DisplayMemberPath="Text"
+                      ItemsSource="{Binding GroupFilterChoices, Mode=OneWay}"
+                      SelectedValue="{Binding GroupFilter, Converter={StaticResource KeepOnNull}}"
+                      SelectedValuePath="Value" />
+            <CheckBox x:Name="SecurityBox"
+                      VerticalAlignment="Center"
+                      Content="{l:Tr Reports.Membership.View.SecurityOnly}"
+                      IsChecked="{Binding SecurityGroupsOnly}" />
+          </WrapPanel>
+          <c:ActionButton x:Name="ReadButton"
+                          Grid.Column="1"
+                          MinWidth="120"
+                          CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                          Command="{Binding ReadCommand}"
+                          Content="{l:Tr Reports.View.Read}"
+                          IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                          IsRunning="{Binding ReadCommand.IsRunning, Mode=OneWay}"
+                          Style="{StaticResource Ad.AccentDialogActionButton}" />
+        </Grid>
+
+        <!-- What can be done with the chosen users or groups, or with all of them. -->
+        <WrapPanel x:Name="Toolbar" Margin="0,8,0,4" DockPanel.Dock="Top">
+          <Button x:Name="ExportMatrixButton"
+                  Command="{Binding ExportMatrixCsvCommand}"
+                  Content="{l:Tr Reports.Membership.View.ExportMatrix}"
+                  Style="{StaticResource ToolButton}" />
+          <Button x:Name="ExportListButton"
+                  Margin="0,0,18,4"
+                  Command="{Binding ExportListCsvCommand}"
+                  Content="{l:Tr Reports.Membership.View.ExportList}"
+                  Style="{StaticResource ToolButton}" />
+          <Button x:Name="EditUsersButton"
+                  Command="{Binding EditAccountsInBatchCommand}"
+                  Content="{l:Tr Reports.Membership.View.EditUsers}"
+                  Style="{StaticResource ToolButton}" />
+          <Button x:Name="UsersBasketButton"
+                  Margin="0,0,18,4"
+                  Command="{Binding AddAccountsToBasketCommand}"
+                  Content="{l:Tr Reports.Membership.View.UsersToBasket}"
+                  Style="{StaticResource ToolButton}" />
+          <Button x:Name="EditGroupsButton"
+                  Command="{Binding EditGroupsInBatchCommand}"
+                  Content="{l:Tr Reports.Membership.View.EditGroups}"
+                  Style="{StaticResource ToolButton}" />
+          <Button x:Name="GroupsBasketButton"
+                  Command="{Binding AddGroupsToBasketCommand}"
+                  Content="{l:Tr Reports.Membership.View.GroupsToBasket}"
+                  Style="{StaticResource ToolButton}" />
+        </WrapPanel>
+
+        <Grid>
+          <TabControl x:Name="Tabs">
+            <TabItem x:Name="MatrixTab" Header="{l:Tr Reports.Membership.View.Matrix}">
+              <!-- A column per user is added by the code-behind; the group stays in view while the users scroll. -->
+              <DataGrid x:Name="MatrixGrid"
+                        Margin="0,8,0,0"
+                        AutoGenerateColumns="False"
+                        AutomationProperties.Name="{l:Tr Reports.Membership.View.Matrix}"
+                        CanUserAddRows="False"
+                        CanUserDeleteRows="False"
+                        CanUserReorderColumns="False"
+                        CanUserSortColumns="False"
+                        ClipboardCopyMode="None"
+                        EnableColumnVirtualization="True"
+                        EnableRowVirtualization="True"
+                        FrozenColumnCount="1"
+                        GridLinesVisibility="All"
+                        HeadersVisibility="Column"
+                        IsReadOnly="True"
+                        ItemsSource="{Binding MatrixRows, Mode=OneWay}"
+                        LoadingRow="OnLoadingRow"
+                        MouseDoubleClick="OnMatrixDoubleClick"
+                        PreviewKeyDown="OnMatrixKeyDown"
+                        RowHeight="28"
+                        SelectionChanged="OnMatrixSelectionChanged"
+                        SelectionMode="Extended"
+                        SelectionUnit="FullRow"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling">
+                <DataGrid.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Command="{Binding Data.PropertiesCommand, Source={StaticResource ReportProxy}}"
+                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                              FontWeight="SemiBold"
+                              Header="{l:Tr Commands.Properties}"
+                              InputGestureText="Enter" />
+                    <Separator />
+                    <MenuItem Command="{Binding Data.EditGroupsInBatchCommand, Source={StaticResource ReportProxy}}"
+                              Header="{l:Tr Reports.Membership.View.EditGroups}" />
+                    <MenuItem Command="{Binding Data.AddGroupsToBasketCommand, Source={StaticResource ReportProxy}}"
+                              Header="{l:Tr Reports.Membership.View.GroupsToBasket}" />
+                  </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                  <DataGridTemplateColumn x:Name="GroupColumn" Width="230" Header="{l:Tr Reports.Membership.Column.Group}">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type r:MembershipMatrixRowViewModel}">
+                        <DockPanel Margin="6,0" ToolTip="{Binding DistinguishedName, Mode=OneWay}">
+                          <c:ObjectIconView Margin="0,0,6,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Left"
+                                            Icon="{Binding Icon, Mode=OneWay}"
+                                            Size="16" />
+                          <TextBlock VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTextColumn Width="170"
+                                      Binding="{Binding TypeText, Mode=OneWay}"
+                                      ElementStyle="{StaticResource CellText}"
+                                      Header="{l:Tr Reports.Membership.Column.Type}" />
+                </DataGrid.Columns>
+              </DataGrid>
+            </TabItem>
+            <TabItem x:Name="ListTab"
+                     Header="{l:Tr Reports.Membership.View.List}"
+                     IsSelected="{Binding IsListShown, Mode=TwoWay}">
+              <ListView x:Name="ResultList"
+                        Margin="0,8,0,0"
+                        AutomationProperties.Name="{l:Tr Reports.Membership.View.List}"
+                        ItemContainerStyle="{StaticResource RowStyle}"
+                        ItemsSource="{Binding ListRows, Mode=OneWay}"
+                        PreviewKeyDown="OnListKeyDown"
+                        SelectionChanged="OnListSelectionChanged"
+                        SelectionMode="Extended"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListView.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Command="{Binding Data.PropertiesCommand, Source={StaticResource ReportProxy}}"
+                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                              FontWeight="SemiBold"
+                              Header="{l:Tr Commands.Properties}"
+                              InputGestureText="Enter" />
+                    <Separator />
+                    <MenuItem Command="{Binding Data.EditGroupsInBatchCommand, Source={StaticResource ReportProxy}}"
+                              Header="{l:Tr Reports.Membership.View.EditGroups}" />
+                    <MenuItem Command="{Binding Data.AddGroupsToBasketCommand, Source={StaticResource ReportProxy}}"
+                              Header="{l:Tr Reports.Membership.View.GroupsToBasket}" />
+                  </ContextMenu>
+                </ListView.ContextMenu>
+                <ListView.View>
+                  <GridView x:Name="ListColumns" AllowsColumnReorder="False">
+                    <GridViewColumn Width="150" DisplayMemberBinding="{Binding Account, Mode=OneWay}" Header="{l:Tr Reports.Membership.Column.Account}" />
+                    <GridViewColumn Width="230" Header="{l:Tr Reports.Membership.Column.Group}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type r:MembershipListRowViewModel}">
+                          <DockPanel ToolTip="{Binding GroupDn, Mode=OneWay}">
+                            <c:ObjectIconView Margin="0,0,6,0"
+                                              VerticalAlignment="Center"
+                                              DockPanel.Dock="Left"
+                                              Icon="{Binding Icon, Mode=OneWay}"
+                                              Size="16" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding GroupName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                          </DockPanel>
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="180" DisplayMemberBinding="{Binding TypeText, Mode=OneWay}" Header="{l:Tr Reports.Membership.Column.Type}" />
+                    <GridViewColumn Width="140" DisplayMemberBinding="{Binding HowText, Mode=OneWay}" Header="{l:Tr Reports.Membership.Column.How}" />
+                    <GridViewColumn Width="420" DisplayMemberBinding="{Binding PathText, Mode=OneWay}" Header="{l:Tr Reports.Membership.Column.Path}" />
+                  </GridView>
+                </ListView.View>
+              </ListView>
+            </TabItem>
+          </TabControl>
+          <!-- The read of what is shown: placeholder rows under the tab and the column headers. -->
+          <c:Skeleton x:Name="ListSkeleton" Margin="0,72,0,0" IsActive="{Binding ReadCommand.IsRunning, Mode=OneWay}" />
+          <c:EmptyState x:Name="ListEmptyState"
+                        ActionCommand="{Binding ReadCommand}"
+                        ActionText="{Binding EmptyActionText, Mode=OneWay}"
+                        FocusTarget="{Binding ElementName=MatrixGrid}"
+                        Icon="{x:Static icons:ObjectIcon.Group}"
+                        Message="{Binding EmptyMessage, Mode=OneWay}" />
+        </Grid>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

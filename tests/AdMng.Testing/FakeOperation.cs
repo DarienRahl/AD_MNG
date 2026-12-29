@@ -32,6 +32,9 @@ public sealed record FakeOperation
 
     public DirectorySearch? Search { get; init; }
 
+    /// <summary>The window asked (VirtualListPage).</summary>
+    public VirtualListRequest? VirtualListWindow { get; init; }
+
     /// <summary>Requested attributes (Get) or the attribute (GetAllValues).</summary>
     public IReadOnlyList<string> Attributes { get; init; } = [];
 

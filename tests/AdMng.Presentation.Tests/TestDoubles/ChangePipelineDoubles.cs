@@ -139,7 +139,7 @@ internal sealed class RecordingBatchExecutor : IBatchExecutor
 }
 
 /// <summary>Dialog double with scripted answers; records what was shown.</summary>
-internal sealed class ScriptedDialogService : IDialogService
+internal sealed partial class ScriptedDialogService : IDialogService
 {
     public Queue<bool> ConfirmAnswers { get; } = new();
 
@@ -189,9 +189,16 @@ internal sealed class ScriptedDialogService : IDialogService
     /// <summary>Awaited before a question is answered (null: answered at once) – an operator who takes a while.</summary>
     public Func<Task>? BeforeConfirmAnswer { get; set; }
 
+    /// <summary>
+    /// The <c>destructive</c> flag of each <see cref="ConfirmAsync"/> asked so far, in order: true makes Enter and Esc decline
+    /// in the real dialog.
+    /// </summary>
+    public List<bool> ConfirmDestructive { get; } = [];
+
     public async Task<bool> ConfirmAsync(string title, string message, bool destructive)
     {
         Shown.Add($"confirm:{message}");
+        ConfirmDestructive.Add(destructive);
         if (BeforeConfirmAnswer is { } wait)
         {
             await wait();
@@ -288,6 +295,90 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.FromResult(NewObjectResult);
     }
 
+    /// <summary>What the "copy user" window leaves behind: the DN of the created account.</summary>
+    public string? CopyUserResult { get; set; }
+
+    public Task<string?> ShowCopyUserAsync(string templateDn)
+    {
+        Shown.Add($"copy:{templateDn}");
+        return Task.FromResult(CopyUserResult);
+    }
+
+    public Task ShowSurnameChangeAsync(string distinguishedName)
+    {
+        Shown.Add($"surname:{distinguishedName}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The source and the preset targets "Copy memberships" was opened with, in the order of the calls.</summary>
+    public List<(string Source, IReadOnlyList<string> Targets)> MembershipRequests { get; } = [];
+
+    /// <summary>What the "Copy memberships" window does while it is open (e.g. change the directory), or null.</summary>
+    public Func<Task>? WhileMembershipsOpen { get; set; }
+
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null)
+    {
+        Shown.Add($"memberships:{sourceDn}");
+        MembershipRequests.Add((sourceDn, targetDns ?? []));
+        return WhileMembershipsOpen?.Invoke() ?? Task.CompletedTask;
+    }
+
+    /// <summary>What the UPN suffix change was opened with, in the order of the calls.</summary>
+    public List<Presentation.Wizards.UpnSuffixStart> UpnStarts { get; } = [];
+
+    public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start)
+    {
+        UpnStarts.Add(start);
+        Shown.Add("upnSuffix");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Where the inactive accounts wizard was opened from, in the order of the calls.</summary>
+    public List<Presentation.Wizards.InactiveAccountsStart> InactiveStarts { get; } = [];
+
+    public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start)
+    {
+        InactiveStarts.Add(start);
+        Shown.Add("inactiveAccounts");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowQuarantineDeleteAsync()
+    {
+        Shown.Add("quarantineDelete");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>What the mail addresses window was opened with, in the order of the calls.</summary>
+    public List<Presentation.MailAddresses.MailAddressesStart> MailStarts { get; } = [];
+
+    public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
+    {
+        MailStarts.Add(start);
+        Shown.Add("mailAddresses");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>What the sheet editor was opened with, in the order of the calls.</summary>
+    public List<Presentation.Sheets.SheetStart> SheetStarts { get; } = [];
+
+    public Task ShowSheetEditorAsync(Presentation.Sheets.SheetStart start)
+    {
+        SheetStarts.Add(start);
+        Shown.Add("sheetEditor");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Where "Extract values" was opened from, in the order of the calls.</summary>
+    public List<Presentation.Extraction.ExtractValuesStart> ExtractionStarts { get; } = [];
+
+    public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start)
+    {
+        ExtractionStarts.Add(start);
+        Shown.Add("extractValues");
+        return Task.CompletedTask;
+    }
+
     public Task ShowFindAsync(string? startDn)
     {
         Shown.Add($"find:{startDn}");
@@ -303,6 +394,81 @@ internal sealed class ScriptedDialogService : IDialogService
     public Task ShowPowerShellAsync()
     {
         Shown.Add("powerShell");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowCardOwnerAsync()
+    {
+        Shown.Add("cardOwner");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowBitLockerSearchAsync()
+    {
+        Shown.Add("bitLockerSearch");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowPasswordPoliciesAsync()
+    {
+        Shown.Add("passwordPolicies");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The group each "Synchronise group members" window was asked for (null: none chosen yet).</summary>
+    public List<string?> GroupSyncRequests { get; } = [];
+
+    public Task ShowGroupSyncAsync(string? groupDn)
+    {
+        GroupSyncRequests.Add(groupDn);
+        Shown.Add("groupSync");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowLargeGroupsAsync()
+    {
+        Shown.Add("largeGroups");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The container each "Object counts…" window was asked for (null: the window's own choice).</summary>
+    public List<string?> ContainerCountRequests { get; } = [];
+
+    public Task ShowContainerCountsAsync(string? containerDn)
+    {
+        ContainerCountRequests.Add(containerDn);
+        Shown.Add("containerCounts");
+        return Task.CompletedTask;
+    }
+
+    public List<Presentation.Reports.MembershipReportStart> MembershipStarts { get; } = [];
+
+    public Task ShowMembershipReportAsync(Presentation.Reports.MembershipReportStart start)
+    {
+        MembershipStarts.Add(start);
+        Shown.Add("membershipReport");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowPasteListAsync()
+    {
+        Shown.Add("pasteList");
+        return Task.CompletedTask;
+    }
+
+    public Task ShowBasketAsync()
+    {
+        Shown.Add("basket");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The objects each "Permission options…" window was asked for.</summary>
+    public List<IReadOnlyList<string>> PermissionOptionRequests { get; } = [];
+
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames)
+    {
+        Shown.Add("permissionOptions");
+        PermissionOptionRequests.Add(distinguishedNames);
         return Task.CompletedTask;
     }
 
@@ -346,10 +512,13 @@ internal sealed class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
-    public Task ShowSettingsAsync()
+    /// <summary>What the settings window returns: the palette command of a link card it closed for, or null.</summary>
+    public string? SettingsLink { get; set; }
+
+    public Task<string?> ShowSettingsAsync(string? categoryId = null)
     {
-        Shown.Add("settings");
-        return Task.CompletedTask;
+        Shown.Add(categoryId is null ? "settings" : "settings:" + categoryId);
+        return Task.FromResult(SettingsLink);
     }
 
     public Task ShowConnectAsync()
@@ -366,6 +535,33 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor) =>
         Task.FromResult(ViewEditorHandler?.Invoke(editor) ?? false);
+
+    /// <summary>Answers of <see cref="AskNameAsync"/>, in order; null (or none left) is Cancel.</summary>
+    public Queue<string?> Names { get; } = new();
+
+    public List<NamePrompt> NamePrompts { get; } = [];
+
+    /// <summary>Why the real dialog would have kept OK disabled for a scripted name.</summary>
+    public List<string> RefusedNames { get; } = [];
+
+    public Task<string?> AskNameAsync(NamePrompt prompt)
+    {
+        NamePrompts.Add(prompt);
+        var name = Names.Count > 0 ? Names.Dequeue()?.Trim() : null;
+        if (name is null)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        var error = name.Length == 0 ? "empty" : prompt.Validate?.Invoke(name);
+        if (error is null)
+        {
+            return Task.FromResult<string?>(name);
+        }
+
+        RefusedNames.Add(error);
+        return Task.FromResult<string?>(null);
+    }
 
     /// <summary>Plays the filter builder (null: Cancel); every editor shown is recorded.</summary>
     public Func<Presentation.Filters.FilterEditorViewModel, bool>? FilterEditorHandler { get; set; }

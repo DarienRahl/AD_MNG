@@ -59,7 +59,7 @@ public sealed class GpoFindingRowViewModel
     /// <summary>A repair through the change plan is offered ("Napraw…").</summary>
     public bool HasFix => Finding.Fix is not null;
 
-    /// <summary>"Edytuj to ustawienie" is offered: an editor of AD Manager edits the setting of an existing GPO.</summary>
+    /// <summary>"Edytuj to ustawienie" is offered: an editor of Sternik AD edits the setting of an existing GPO.</summary>
     public bool CanEditSetting => GpoExists && Finding.GpoId is not null && GroupPolicyActions.CanEditSetting(Focus);
 
     /// <summary>The finding's identity (code, GPO, container, setting, arguments): the selection is kept across a re-check by it.</summary>

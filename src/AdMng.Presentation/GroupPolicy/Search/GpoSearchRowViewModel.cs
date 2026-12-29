@@ -103,7 +103,7 @@ public sealed class GpoSearchRowViewModel
 
     public bool IsMasked => Record.IsMasked;
 
-    /// <summary>An editor of AD Manager edits this setting ("Edytuj to ustawienie").</summary>
+    /// <summary>An editor of Sternik AD edits this setting ("Edytuj to ustawienie").</summary>
     public bool CanEdit { get; }
 
     /// <summary>The item the copy window shows for this occurrence (selection with the unit's identity and index-time value).</summary>

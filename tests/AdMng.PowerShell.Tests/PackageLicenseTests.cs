@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace AdMng.PowerShell.Tests;
 
 /// <summary>ADR-0010, "Package licenses": the non-OSI sni.dll packages of the SDK's closure are excluded from every output.</summary>
@@ -11,7 +13,46 @@ public sealed class PackageLicenseTests
 
         Assert.Empty(found);
         Assert.NotEmpty(deps);
-        Assert.All(deps, file => Assert.DoesNotContain("sni", File.ReadAllText(file), StringComparison.OrdinalIgnoreCase));
+        Assert.All(deps, file => Assert.DoesNotContain(Names(file), name => name.Contains("sni", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>
+    /// The package names, asset paths and other texts of a deps file - every property name and string value except the
+    /// packages' <c>sha512</c> hashes, whose Base64 can hold the three letters by chance (it did with the SDK 7.6.11).
+    /// </summary>
+    private static List<string> Names(string depsFile)
+    {
+        var names = new List<string>();
+        Collect(JsonNode.Parse(File.ReadAllText(depsFile)));
+        return names;
+
+        void Collect(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject obj:
+                    foreach (var (name, value) in obj)
+                    {
+                        names.Add(name);
+                        if (!string.Equals(name, "sha512", StringComparison.Ordinal))
+                        {
+                            Collect(value);
+                        }
+                    }
+
+                    break;
+                case JsonArray array:
+                    foreach (var item in array)
+                    {
+                        Collect(item);
+                    }
+
+                    break;
+                case JsonValue value when value.TryGetValue<string>(out var text):
+                    names.Add(text);
+                    break;
+            }
+        }
     }
 
     [Fact]

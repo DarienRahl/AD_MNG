@@ -2,6 +2,7 @@ using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Model;
 using AdMng.Core.Schema;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Settings;
 
 namespace AdMng.Presentation.Shell;
 
@@ -46,8 +47,16 @@ public enum CopyFormat
 /// </summary>
 public static class ObjectCopyFormats
 {
-    /// <summary>Separator of the e-mail addresses of several objects (Outlook's To field).</summary>
-    public const string MailSeparator = "; ";
+    /// <summary>
+    /// Separator of the e-mail addresses of several objects (N10): <c>"; "</c> for Outlook's To field (the default), <c>", "</c>
+    /// for web mail and Thunderbird, or one address per line.
+    /// </summary>
+    public static string MailSeparator(MailSeparatorChoice choice) => choice switch
+    {
+        MailSeparatorChoice.Comma => ", ",
+        MailSeparatorChoice.NewLine => Environment.NewLine,
+        _ => "; ",
+    };
 
     /// <summary>Resource key of the format's title ("Adres e-mail").</summary>
     public static string LabelKey(CopyFormat format) => format switch
@@ -80,8 +89,8 @@ public static class ObjectCopyFormats
         _ => [],
     };
 
-    /// <summary>Values of several objects: e-mail addresses on one line for Outlook, everything else one per line.</summary>
-    public static string Separator(CopyFormat format) => format == CopyFormat.Mail ? MailSeparator : Environment.NewLine;
+    /// <summary>Values of several objects: e-mail addresses joined with the chosen separator, everything else one per line.</summary>
+    public static string Separator(CopyFormat format, MailSeparatorChoice mail) => format == CopyFormat.Mail ? MailSeparator(mail) : Environment.NewLine;
 
     /// <summary>False when an attribute the format reads is a secret in <paramref name="schema"/> (never copied this way).</summary>
     public static bool IsAllowed(CopyFormat format, ISchemaCatalog? schema) =>

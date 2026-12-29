@@ -51,7 +51,12 @@ public class ShellChangeDomainControllerTests
 
         var searchesBefore = harness.Session.Operations.Count(o => o.Kind == FakeOperationKind.Search);
         await harness.Sessions.SwitchDomainControllerAsync("dc02.contoso.test", null, Ct);
-        await B2Harness.WaitUntilAsync(() => tabs.All(t => !t.IsLoading) && shell.Tree.DomainNode is { ChildrenLoaded: true });
+
+        // The reloads start on the dispatcher after the switch: until a tab's reload has begun it is not loading either, so the
+        // wait also counts the three searches (the tree and both tabs), not just the idle state that holds before them.
+        await B2Harness.WaitUntilAsync(() =>
+            tabs.All(t => !t.IsLoading) && shell.Tree.DomainNode is { ChildrenLoaded: true }
+            && harness.Session.Operations.Count(o => o.Kind == FakeOperationKind.Search) >= searchesBefore + 3);
 
         Assert.Equal("dc02.contoso.test", shell.ServerText);
         Assert.Equal(tabs, shell.ListDocuments);
@@ -61,7 +66,7 @@ public class ShellChangeDomainControllerTests
         Assert.NotEmpty(tabs[0].Items);
         Assert.NotEmpty(tabs[1].Items);
         Assert.NotSame(oldDomainNode, shell.Tree.DomainNode);
-        Assert.Equal(@"contoso.test – CONTOSO\Administrator – Active Directory Users and Computers", shell.WindowTitle);
+        Assert.Equal(@"contoso.test – CONTOSO\Administrator – Sternik AD", shell.WindowTitle);
         Assert.True(shell.IsConnected);
         Assert.True(shell.ChangeDomainControllerCommand.CanExecute(null));
 

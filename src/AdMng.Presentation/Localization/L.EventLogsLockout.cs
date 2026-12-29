@@ -38,6 +38,15 @@ public static partial class L
 
         public const string NoLockout = "EvtLock.NoLockout";
 
+        /// <summary>The account is not locked on the DCs checked and the DC list could not be read; {0} = the DCs.</summary>
+        public const string NotLockedNowListUnknown = "EvtLock.NotLockedNowListUnknown";
+
+        /// <summary>{0} = the DCs checked.</summary>
+        public const string NoLockoutListUnknown = "EvtLock.NoLockoutListUnknown";
+
+        /// <summary>{0} = the DCs checked.</summary>
+        public const string NoSourcesListUnknown = "EvtLock.NoSourcesListUnknown";
+
         /// <summary>{0} = the threshold, {1} = the observation window, {2} = the duration, {3} = where the policy comes from.</summary>
         public const string Policy = "EvtLock.Policy";
 

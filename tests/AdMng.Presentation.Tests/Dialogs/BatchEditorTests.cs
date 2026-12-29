@@ -126,6 +126,23 @@ public class BatchEditorTests
         Assert.True(harness.Session.Exists($"CN=Jan Kowalski,{harness.Company.SalesOu}"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Deletes_WithoutTheRecycleBin_WarnBeforeTheTypedConfirmation(bool recycleBin)
+    {
+        var (editor, harness) = await OpenAsync(c => [c.JanKowalski, c.LukaszWisniewski], new DeleteOperation());
+        harness.Session.Info = harness.Session.Info with { RecycleBinEnabled = recycleBin };
+        await editor.PreviewCommand.ExecuteAsync(null);
+
+        harness.Dialogs.TypedConfirmAnswers.Enqueue(false);
+        await editor.ExecuteCommand.ExecuteAsync(null);
+
+        var (_, message, _) = Assert.Single(harness.Dialogs.TypedConfirmations);
+        Assert.Equal(!recycleBin, message.StartsWith(harness.Localizer[L.Quarantine.Delete.RecycleBinOff], StringComparison.Ordinal));
+        Assert.Contains("contoso.test", message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ThresholdAppliesToSimpleChangesToo()
     {

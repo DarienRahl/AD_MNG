@@ -1,14 +1,20 @@
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Core.Pki;
 using AdMng.Presentation.Pki;
+using AdMng.Presentation.Pki.Certificates;
 using AdMng.Presentation.Shell;
+using AdMng.Presentation.Tests.Pki.Certificates;
 using AdMng.Presentation.Tests.Connections;
 using AdMng.Presentation.Tests.Dialogs;
 using AdMng.Testing;
 
 namespace AdMng.Presentation.Tests.Pki;
 
-/// <summary>The PKI node of the tree, the shell's PKI tabs and the <c>pki.*</c> commands (docs/dev/p-certificate-services.md 2.5).</summary>
+/// <summary>
+/// The PKI node of the tree, the <c>pki.*</c> commands and the pages of the <i>Certyfikaty</i> window they open
+/// (docs/dev/p-certificate-services.md 2.5, 3.4).
+/// </summary>
 public sealed class PkiTreeAndShellTests
 {
     [Fact]
@@ -85,70 +91,102 @@ public sealed class PkiTreeAndShellTests
     }
 
     [Fact]
-    public async Task SelectingTheNodes_OpensTheirDocuments_OncePerKind()
+    public async Task SelectingTheNodes_OpensTheirPagesOfTheCertificatesWindow()
     {
         var h = await PkiHarness.CreateAsync();
-        using var shell = h.CreateShell();
+        var navigator = new RecordingPkiNavigator();
+        using var shell = h.CreateShell(navigator);
         await shell.InitializeAsync();
         var node = shell.Tree.PkiNode!;
 
         node.IsSelected = true;
-        var overview = Assert.IsType<PkiOverviewDocumentViewModel>(shell.SelectedTab);
-        await B2Harness.WaitUntilAsync(() => !overview.IsLoading);
-        Assert.Same(overview, shell.ActivePki());
-
-        node.Children[0].IsSelected = true;
-        var templates = Assert.IsType<PkiTemplatesDocumentViewModel>(shell.SelectedTab);
-        await B2Harness.WaitUntilAsync(() => !templates.IsLoading);
+        foreach (var child in node.Children)
+        {
+            child.IsSelected = true;
+        }
 
         node.IsSelected = true;
-        Assert.Same(overview, shell.SelectedTab);
-        Assert.Equal(2, shell.PkiDocuments.Count());
+
+        Assert.Equal(
+            [PkiPageKind.Overview, PkiPageKind.Templates, PkiPageKind.SecurityReview, PkiPageKind.Readiness, PkiPageKind.Overview],
+            navigator.Opened.Select(r => r.Kind));
+        Assert.Empty(shell.Documents.OfType<PkiDocumentBase>());
+    }
+
+    /// <summary>
+    /// The view tells the tree that the keys move through it: a PKI node is selected without opening the Certificates window
+    /// (which would take the keyboard); Enter (<see cref="NavigationTreeViewModel.ActivateSelected"/>) opens it, a click too.
+    /// </summary>
+    [Fact]
+    public async Task KeyboardBrowsing_SelectsThePkiNodesWithoutOpeningThem_AndActivatingOpensThem()
+    {
+        var h = await PkiHarness.CreateAsync();
+        var navigator = new RecordingPkiNavigator();
+        using var shell = h.CreateShell(navigator);
+        await shell.InitializeAsync();
+        var node = shell.Tree.PkiNode!;
+
+        shell.Tree.IsBrowsingByKeyboard = true;
+        node.IsSelected = true;
+        node.Children[0].IsSelected = true;
+        Assert.Empty(navigator.Opened);
+        Assert.Same(node.Children[0], shell.Tree.SelectedNode);
+
+        // Other nodes open as they are reached, as before.
+        var domain = shell.Tree.DomainNode!;
+        await domain.EnsureChildrenLoadedAsync();
+        var container = domain.Children.OfType<ContainerNodeViewModel>().First();
+        container.IsSelected = true;
+        await B2Harness.WaitUntilAsync(() => shell.SelectedDocument?.Location is { } location && Core.Ldap.DistinguishedName.AreEqual(location.BaseDn, container.Dn));
+
+        node.Children[0].IsSelected = true;
+        shell.Tree.ActivateSelected();
+        Assert.Equal(PkiPageKind.Templates, Assert.Single(navigator.Opened).Kind);
+
+        shell.Tree.IsBrowsingByKeyboard = false;
+        node.IsSelected = true;
+        Assert.Equal(PkiPageKind.Overview, navigator.Opened[^1].Kind);
     }
 
     [Fact]
-    public async Task ThePalette_ListsThePkiCommands_AndTheyOpenTheDocuments()
+    public async Task ThePalette_ListsThePkiCommands_AndTheyOpenTheWindow()
     {
         var h = await PkiHarness.CreateAsync();
-        using var shell = h.CreateShell();
+        var navigator = new RecordingPkiNavigator();
+        using var shell = h.CreateShell(navigator);
         await shell.InitializeAsync();
 
+        // The P1 commands and the tree toggle; the window's own page commands are CertificatesShellTests'.
         Assert.Equal(
             ["pki.overview", "pki.templates", "pki.security", "pki.readiness", "view.pkiNodes"],
-            shell.CommandDescriptors.Where(d => d.Id.StartsWith("pki.", StringComparison.Ordinal) || d.Id == "view.pkiNodes").Select(d => d.Id));
+            shell.CommandDescriptors
+                .Where(d => d.Id is PkiPageIds.Overview or PkiPageIds.Templates or PkiPageIds.SecurityReview or PkiPageIds.Readiness or "view.pkiNodes")
+                .Select(d => d.Id));
         var templates = Assert.Single(shell.CommandDescriptors, d => d.Id == "pki.templates");
         Assert.Equal(h.B2.Localizer[L.PkiTemplates.Command], h.B2.Localizer[templates.TitleKey]);
         Assert.True(templates.Command.CanExecute(null));
 
         templates.Command.Execute(null);
-        var document = Assert.IsType<PkiTemplatesDocumentViewModel>(shell.SelectedTab);
-        await B2Harness.WaitUntilAsync(() => !document.IsLoading);
-        Assert.NotEmpty(document.Rows);
+        Assert.Equal(PkiPageKind.Templates, Assert.Single(navigator.Opened).Kind);
+        Assert.Empty(shell.Documents.OfType<PkiDocumentBase>());
     }
 
     [Fact]
-    public async Task ADocumentRequest_OpensTheTemplates_AndSelectsTheTemplate()
+    public async Task ADocumentRequest_OfTheConnection_OpensItsPageOfTheWindow_WithWhatItNames()
     {
         var h = await PkiHarness.CreateAsync();
-        using var shell = h.CreateShell();
+        var navigator = new RecordingPkiNavigator();
+        using var shell = h.CreateShell(navigator);
         await shell.InitializeAsync();
-        var overview = Assert.IsType<PkiOverviewDocumentViewModel>(shell.OpenPkiDocument(new PkiDocumentRequest(PkiDocumentKind.Overview)));
-        await B2Harness.WaitUntilAsync(() => !overview.IsLoading);
 
-        overview.OpenTemplateCommand.Execute(PublicKeyTemplates.Esc1);
-        var templates = Assert.IsType<PkiTemplatesDocumentViewModel>(shell.SelectedTab);
-        await B2Harness.WaitUntilAsync(() => !templates.IsLoading);
-        Assert.Equal(PublicKeyTemplates.Esc1, templates.SelectedRow?.Cn);
-
-        // An open document is pointed at the next request's template.
-        h.Services.RequestDocument(new PkiDocumentRequest(PkiDocumentKind.Templates) { TemplateCn = PublicKeyTemplates.Esc1Safe });
-        Assert.Same(templates, shell.SelectedTab);
-        Assert.Equal(PublicKeyTemplates.Esc1Safe, templates.SelectedRow?.Cn);
-
-        // ... and the overview at the CA of the request.
+        h.Services.RequestDocument(new PkiDocumentRequest(PkiDocumentKind.Templates) { TemplateCn = PublicKeyTemplates.Esc1 });
         h.Services.RequestDocument(new PkiDocumentRequest(PkiDocumentKind.Overview) { CaDn = h.Sample.RootCa });
-        Assert.Same(overview, shell.SelectedTab);
-        Assert.True(Core.Ldap.DistinguishedName.AreEqual(h.Sample.RootCa, overview.SelectedAuthority!.Dn));
+        shell.OpenPki(new PkiDocumentRequest(PkiDocumentKind.SecurityReview) { FindingCode = PkiFindingCodes.TemplateWriteable });
+
+        Assert.Equal([PkiPageKind.Templates, PkiPageKind.Overview, PkiPageKind.SecurityReview], navigator.Opened.Select(r => r.Kind));
+        Assert.Equal(PublicKeyTemplates.Esc1, navigator.Opened[0].TemplateCn);
+        Assert.Equal(h.Sample.RootCa, navigator.Opened[1].CaDn);
+        Assert.Equal(PkiFindingCodes.TemplateWriteable, navigator.Opened[2].FindingCode);
     }
 
     [Fact]
@@ -161,19 +199,20 @@ public sealed class PkiTreeAndShellTests
         Assert.Null(shell.Tree.PkiNode);
         Assert.False(shell.OpenPkiOverviewCommand.CanExecute(null));
         Assert.False(shell.TogglePkiNodesCommand.CanExecute(null));
-        Assert.Null(shell.OpenPkiDocument(new PkiDocumentRequest(PkiDocumentKind.Overview)));
     }
 
     [Fact]
     public async Task Disconnected_TheOpenCommandsWait_ButTheToggleWorks()
     {
         var h = await PkiHarness.CreateAsync();
-        using var shell = h.CreateShell();
+        using var shell = h.CreateShell(new RecordingPkiNavigator());
         await shell.InitializeAsync();
+        Assert.True(shell.OpenPkiOverviewCommand.CanExecute(null));
         await h.B2.Sessions.DisconnectAsync();
         await B2Harness.WaitUntilAsync(() => !shell.OpenPkiOverviewCommand.CanExecute(null));
 
         Assert.False(shell.OpenPkiTemplatesCommand.CanExecute(null));
         Assert.True(shell.TogglePkiNodesCommand.CanExecute(null));
     }
+
 }

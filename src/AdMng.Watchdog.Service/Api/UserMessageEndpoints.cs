@@ -7,7 +7,7 @@ using AdMng.Watchdog.Service.UserMessages;
 
 namespace AdMng.Watchdog.Service.Api;
 
-/// <summary>Messages to users submitted by AD Manager (README U1b) – allowed for Watchdog Admins AND Viewers (a user
+/// <summary>Messages to users submitted by Sternik AD (README U1b) – allowed for Watchdog Admins AND Viewers (a user
 /// decision: helpdesk operators are Viewers; <c>DeniedSids</c> still wins): <c>GET /api/v1/user-messages/status</c>
 /// (<see cref="UserMessagingStatusDto"/>) and <c>POST /api/v1/user-messages</c> (<see cref="UserMessageService"/>).</summary>
 public static class UserMessageEndpoints

@@ -2,7 +2,8 @@
 
 # ADR-0005: Sesja przypięta do jednego kontrolera domeny
 
-- Status: przyjęta
+- Status: przyjęta; częściowo zmieniona przez [ADR-0012](0012-okno-certyfikaty-klucze-i-urzad.md) (połączenie z urzędem
+  certyfikacji, który wybierze operator, obok sesji LDAP)
 - Data: 2026-10-13
 
 ## Kontekst

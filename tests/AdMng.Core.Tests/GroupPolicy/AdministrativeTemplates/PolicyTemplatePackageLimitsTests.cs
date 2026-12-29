@@ -103,6 +103,28 @@ public class PolicyTemplatePackageLimitsTests : GroupPolicyTestBed
         }
     }
 
+    /// <summary>
+    /// The bytes of an entry must give the CRC-32 the archive declares for it – also for a stored entry, which .NET does not check:
+    /// from runtime 10.0.16 on, a stored entry reads only as many bytes as its declared size, so an entry that holds more than it
+    /// declares (<c>dluzszy.admx</c> above) is caught by its checksum, not by a byte after the declared end.
+    /// </summary>
+    [Fact]
+    public async Task Zip_EntryWhoseBytesDoNotGiveTheDeclaredChecksum_ReadsAsNull()
+    {
+        var good = Encoding.UTF8.GetBytes("<policyDefinitions/>");
+        var longer = Encoding.UTF8.GetBytes("<więcej niż zadeklarowano/>");
+        var package = PolicyTemplatePackage.FromZip("suma.zip", RawZip(
+        [
+            new RawEntry("windows/admx/dobry.admx", good),
+            new RawEntry("windows/admx/zmieniony.admx", good, DeclaredCrc: Crc32(good) ^ 1),
+            new RawEntry("windows/admx/dluzszy.admx", longer, Stored, 5),
+        ]));
+
+        Assert.Equal(good, await package.ReadAsync("dobry.admx", PolicyTemplatePackage.MaxEntryBytes, Ct));
+        Assert.Null(await package.ReadAsync("zmieniony.admx", PolicyTemplatePackage.MaxEntryBytes, Ct));
+        Assert.Null(await package.ReadAsync("dluzszy.admx", PolicyTemplatePackage.MaxEntryBytes, Ct));
+    }
+
     [Fact]
     public async Task Compare_ReportsAZipEntryThatCannotBeInflated_AsUnreadable()
     {
@@ -284,7 +306,8 @@ public class PolicyTemplatePackageLimitsTests : GroupPolicyTestBed
     /// <param name="Data">The bytes stored (compressed with <paramref name="Method"/>).</param>
     /// <param name="Method">The compression method (0 stored, 8 deflate, 12 BZip2, 14 LZMA …).</param>
     /// <param name="DeclaredSize">The uncompressed size declared (default: the stored bytes' length).</param>
-    private sealed record RawEntry(string Name, byte[] Data, ushort Method = Stored, long? DeclaredSize = null);
+    /// <param name="DeclaredCrc">The CRC-32 declared (default: that of the stored bytes for <see cref="Stored"/>, else 0).</param>
+    private sealed record RawEntry(string Name, byte[] Data, ushort Method = Stored, long? DeclaredSize = null, uint? DeclaredCrc = null);
 
     /// <summary>A ZIP archive with the entries as given; <paramref name="zip64Count"/> adds a ZIP64 record declaring that many entries.</summary>
     private static byte[] RawZip(IReadOnlyList<RawEntry> entries, long? zip64Count = null)
@@ -302,7 +325,7 @@ public class PolicyTemplatePackageLimitsTests : GroupPolicyTestBed
             writer.Write(entry.Method);
             writer.Write((ushort)0);
             writer.Write((ushort)0x21);
-            writer.Write(entry.Method == Stored ? Crc32(entry.Data) : 0u);
+            writer.Write(entry.DeclaredCrc ?? (entry.Method == Stored ? Crc32(entry.Data) : 0u));
             writer.Write((uint)entry.Data.Length);
             writer.Write((uint)(entry.DeclaredSize ?? entry.Data.Length));
             writer.Write((ushort)name.Length);
@@ -323,7 +346,7 @@ public class PolicyTemplatePackageLimitsTests : GroupPolicyTestBed
             writer.Write(entry.Method);
             writer.Write((ushort)0);
             writer.Write((ushort)0x21);
-            writer.Write(entry.Method == Stored ? Crc32(entry.Data) : 0u);
+            writer.Write(entry.DeclaredCrc ?? (entry.Method == Stored ? Crc32(entry.Data) : 0u));
             writer.Write((uint)entry.Data.Length);
             writer.Write((uint)(entry.DeclaredSize ?? entry.Data.Length));
             writer.Write((ushort)name.Length);

@@ -168,7 +168,7 @@ public sealed class UserMessageTemplateLibrary
         var file = JsonSerializer.Deserialize<TemplatesFile>(json, JsonSettingsStore.SerializerOptions);
         if (file is null || !string.Equals(file.Format, ExportFormat, StringComparison.Ordinal) || file.Templates is null || file.Version is < 1 or > ExportVersion)
         {
-            throw new FormatException("Not an AD Manager message templates file.");
+            throw new FormatException("Not a Sternik AD message templates file.");
         }
 
         var accepted = new Dictionary<string, MessageImage>(StringComparer.OrdinalIgnoreCase);

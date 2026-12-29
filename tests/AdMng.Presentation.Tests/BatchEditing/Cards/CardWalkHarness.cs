@@ -50,6 +50,8 @@ internal sealed class CardWalkHarness : IDisposable
     /// <param name="leftOut">Selected objects of other kinds.</param>
     /// <param name="initialize">Reads the people and waits for the assigned cards (the default).</param>
     /// <param name="caseExactSerialNumber">The fake matches serialNumber case-exactly.</param>
+    /// <param name="cardAttributes">The fake's schema has the custom card attributes (docs/dev/phase3-card-lookup.md, FakeSchema.Cards.cs).</param>
+    /// <param name="reissue">The window was opened by <em>Assign a new card…</em> of <em>Find card owner</em> (<see cref="CardAssignmentRequest.Reissue"/>).</param>
     public static async Task<CardWalkHarness> CreateAsync(
         Func<SampleCompany, IReadOnlyList<string>>? people = null,
         CultureInfo? culture = null,
@@ -58,9 +60,11 @@ internal sealed class CardWalkHarness : IDisposable
         Action<B2Harness>? seed = null,
         int leftOut = 0,
         bool initialize = true,
-        bool caseExactSerialNumber = false)
+        bool caseExactSerialNumber = false,
+        bool cardAttributes = false,
+        bool reissue = false)
     {
-        var harness = await B2Harness.CreateAsync(culture, cardsSchema: true, caseExactSerialNumber: caseExactSerialNumber);
+        var harness = await B2Harness.CreateAsync(culture, cardsSchema: true, caseExactSerialNumber: caseExactSerialNumber, cardAttributes: cardAttributes);
         seed?.Invoke(harness);
         await harness.Settings.UpdateAsync(s =>
         {
@@ -71,7 +75,7 @@ internal sealed class CardWalkHarness : IDisposable
             }
         });
         var feedback = new RecordingScanFeedback();
-        var request = new CardAssignmentRequest((people ?? DefaultPeople)(harness.Company)) { LeftOut = leftOut };
+        var request = new CardAssignmentRequest((people ?? DefaultPeople)(harness.Company)) { LeftOut = leftOut, Reissue = reissue };
         var walk = new CardAssignmentViewModel(harness.Services, request, new CardServices(feedback));
         var result = new CardWalkHarness(harness, walk, feedback);
         if (initialize)

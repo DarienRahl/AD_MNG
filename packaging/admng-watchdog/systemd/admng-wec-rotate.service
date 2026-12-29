@@ -1,5 +1,5 @@
 [Unit]
-Description=AdMng Watchdog - rotate and clean up OpenWEC output files
+Description=Sternik Watchdog - rotate and clean up OpenWEC output files
 After=openwecd.service
 
 [Service]

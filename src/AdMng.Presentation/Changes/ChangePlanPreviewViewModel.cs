@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using AdMng.Core.Batch;
 using AdMng.Core.Directory;
 using AdMng.Core.GroupPolicy.Management;
@@ -28,10 +29,59 @@ public sealed record ChangePlanPreviewRequest(ChangePlan Plan, string Title)
     public string? ConfirmationMessage { get; init; }
 
     /// <summary>
+    /// The typed confirmation of the undo plan shown by <i>Undo</i> (given that plan; null: none). <see cref="ConfirmationText"/>
+    /// is asked for the plan given here only: an undo that deletes something (undoing an added DNS record) asks through this.
+    /// </summary>
+    public Func<ChangePlan, PlanConfirmation?>? UndoConfirmation { get; init; }
+
+    /// <summary>
+    /// Enter presses Execute (the dialog's default button). False for a preview that a command can open while the operator is
+    /// typing (the pending plan of the PowerShell window): then Execute is pressed with the mouse or after Tab.
+    /// </summary>
+    public bool ExecuteByEnter { get; init; } = true;
+
+    /// <summary>
+    /// The objects (<see cref="ObjectPlan.ObjectGuid"/>) whose new password the plan generates (the pending plan of the
+    /// PowerShell window, docs/dev/r2b-powershell-create.md 5): after the execution the window hands those passwords out,
+    /// and closing before they were shown, copied or exported asks first. A password the operator typed is never listed.
+    /// Empty for every other plan.
+    /// </summary>
+    public IReadOnlySet<Guid> GeneratedPasswordObjects { get; init; } = FrozenSet<Guid>.Empty;
+
+    /// <summary>
     /// "Zmiany ustawień" (K6, docs/dev/k-computers-and-gpo.md 20.3): what an editor's save changes, in the operator's
     /// language (setting, before, after), shown above the rows. Empty for every other plan.
     /// </summary>
     public IReadOnlyList<GroupPolicySettingChange> SettingChanges { get; init; } = [];
+
+    /// <summary>
+    /// False when the change cannot be undone by the program (deleting quarantined accounts): no <i>Undo</i> is offered
+    /// after the execution. The AD Recycle Bin is then the only way back.
+    /// </summary>
+    public bool OfferUndo { get; init; } = true;
+
+    /// <summary>
+    /// Asked after the typed confirmation of the plan given here and before it runs: false = nothing runs. It can ask the
+    /// operator again and read the directory once more; the preview then checks that it is still open and on its preview
+    /// step (and that <see cref="ChangePlanPreviewViewModel.Invalidate"/> was not called). Not asked for an undo plan. It
+    /// must not throw.
+    /// </summary>
+    public Func<Task<bool>>? BeforeExecute { get; init; }
+
+    /// <summary>
+    /// The names of object types in the entries of permission steps (the delegation review read them from the directory);
+    /// null: the ones <see cref="Computers.AceText"/> knows.
+    /// </summary>
+    public Func<Guid, Computers.AceObjectTypeUse, string?>? ObjectTypeName { get; init; }
+}
+
+/// <summary>A typed confirmation before a plan runs.</summary>
+/// <param name="Text">What the operator has to type (directory data: never logged).</param>
+/// <param name="Message">The localized question.</param>
+public sealed record PlanConfirmation(string Text, string Message)
+{
+    /// <summary>No directory data.</summary>
+    public override string ToString() => nameof(PlanConfirmation);
 }
 
 /// <summary>One setting an editor's save changes ("Zmiany ustawień" of the change plan preview).</summary>
@@ -69,8 +119,12 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     private readonly BatchEngines _engines;
     private readonly ChangePlanPreviewRequest _request;
     private readonly SerialCancellation _diff = new();
+
+    // The AD Recycle Bin of the session is off: every plan that deletes says so (docs/dev/p3-inactive-delete.md 6).
+    private readonly bool _recycleBinOff;
     private ChangePlan _plan;
     private bool _executedAny;
+    private bool _outdated;
 
     public ChangePlanPreviewViewModel(DialogServices services, BatchEngines engines, ChangePlanPreviewRequest request)
         : base(services)
@@ -79,7 +133,7 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         _request = request ?? throw new ArgumentNullException(nameof(request));
         _plan = request.Plan ?? throw new ArgumentException("The request has no plan.", nameof(request));
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
-        Notes = request.Notes;
+        _recycleBinOff = RecycleBinWarning.Applies(Session?.Info);
         SettingChanges = request.SettingChanges;
         Rebuild();
     }
@@ -95,9 +149,18 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     /// <summary>The plan shown (after Undo: the rollback plan).</summary>
     public ChangePlan Plan => _plan;
 
-    public IReadOnlyList<string> Notes { get; }
+    /// <summary>
+    /// The notes of the request; when the plan shown deletes (an undo plan too) and the AD Recycle Bin is off, the warning
+    /// of that comes first.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    public partial IReadOnlyList<string> Notes { get; private set; } = [];
 
     public bool HasNotes => Notes.Count > 0;
+
+    /// <summary>Execute is the window's default button (<see cref="ChangePlanPreviewRequest.ExecuteByEnter"/>).</summary>
+    public bool IsExecuteDefault => _request.ExecuteByEnter;
 
     /// <summary>"Zmiany ustawień": what the editor's save changes, in its language (K6).</summary>
     public IReadOnlyList<GroupPolicySettingChange> SettingChanges { get; }
@@ -182,6 +245,19 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     public bool ChangedDirectory => _executedAny;
 
     /// <summary>
+    /// The objectGUIDs of the objects whose changes all succeeded when the plan given to this window was executed - not when its
+    /// undo was: what a caller that keeps a plan (the pending plan of the PowerShell window) takes out of it. Empty until it ran,
+    /// and when it failed as a whole. It holds no value.
+    /// </summary>
+    public IReadOnlySet<Guid> AppliedObjects { get; private set; } = new HashSet<Guid>();
+
+    /// <summary>
+    /// The ids of the objects whose <c>Create</c> step succeeded when the given plan was executed, also when a later step of
+    /// theirs failed: such an object exists, so a caller that keeps a plan takes it out. Empty until it ran.
+    /// </summary>
+    public IReadOnlySet<Guid> CreatedObjects { get; private set; } = new HashSet<Guid>();
+
+    /// <summary>
     /// The localized text of a failed step: SYSVOL failures say whether the file changes were reverted or the GPO was left
     /// inconsistent; others go through <see cref="ErrorTranslator.TranslateFailure"/>.
     /// </summary>
@@ -223,9 +299,25 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
             return;
         }
 
-        if (!IsRollbackPreview && _request.ConfirmationText is { Length: > 0 } expected)
+        var confirmation = IsRollbackPreview
+            ? _request.UndoConfirmation?.Invoke(plan)
+            : _request.ConfirmationText is { Length: > 0 } expected ? new PlanConfirmation(expected, _request.ConfirmationMessage ?? ChangeTitle) : null;
+        if (confirmation is not null && _recycleBinOff && RecycleBinWarning.Deletes(plan))
         {
-            if (!await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, _request.ConfirmationMessage ?? ChangeTitle, expected).ConfigureAwait(true))
+            confirmation = confirmation with { Message = RecycleBinWarning.Before(Localizer, Session?.Info, confirmation.Message) };
+        }
+
+        if (confirmation is not null
+            && !await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, confirmation.Message, confirmation.Text).ConfigureAwait(true))
+        {
+            return;
+        }
+
+        // The caller's last check. It may take long and ask again: the window can be closed or gone back from meanwhile.
+        if (!IsRollbackPreview && _request.BeforeExecute is { } before)
+        {
+            if (!await before().ConfigureAwait(true) || IsDisposed || _outdated || Step != PlanPreviewStep.Preview
+                || !ReferenceEquals(_plan, plan))
             {
                 return;
             }
@@ -236,7 +328,10 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         // The window this one was opened from acts on its result the moment it closes (a GPO editor reloads or marks itself
         // saved, the GPO views refresh): closing it during the execution cannot let the execution go on without it (D-A).
         using var execution = ExecutionStatus.Begin(Status, Localizer, ChangeTitle, ConfirmationDomain, plan.Objects.Count);
-        execution.StaysWithWindow(L.CloseWork.NoBackgroundCaller);
+
+        // Generated passwords exist only in this window: that is the reason it stays, where it has some to hand out.
+        execution.StaysWithWindow(
+            !IsRollbackPreview && _request.GeneratedPasswordObjects.Count > 0 ? L.CloseWork.NoBackgroundPasswords : L.CloseWork.NoBackgroundCaller);
         Step = PlanPreviewStep.Executing;
         BatchResult result;
         try
@@ -268,10 +363,31 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         }
 
         _executedAny |= result.Objects.Any(o => o.Changes.Any(c => c.Succeeded));
+        if (!IsRollbackPreview)
+        {
+            // Also when the window is gone by now: what was applied is applied.
+            AppliedObjects = result.Objects
+                .Where(o => o.Status == ObjectResultStatus.Succeeded)
+                .Select(o => o.Plan.ObjectGuid)
+                .OfType<Guid>()
+                .ToHashSet();
+            CreatedObjects = result.Objects
+                .Where(o => o.Changes.Any(c => c.Succeeded && c.Change.Action == ChangeAction.Create))
+                .Select(o => o.Plan.ObjectGuid)
+                .OfType<Guid>()
+                .ToHashSet();
+        }
+
         if (execution.LeftWindow)
         {
             // Closed by force (its owner closed): the connection says how it ended.
             return;
+        }
+
+        // A window that is gone has forgotten its passwords and does not take them again.
+        if (!IsRollbackPreview && !IsDisposed)
+        {
+            HandOutPasswords(result);
         }
 
         ShowResults(result);
@@ -288,7 +404,17 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         execution.Complete(result, next, undo);
     }
 
-    private bool CanExecute() => Step == PlanPreviewStep.Preview && !IsSessionEnded && _plan.ExecutableCount > 0;
+    private bool CanExecute() => Step == PlanPreviewStep.Preview && !IsSessionEnded && !_outdated && _plan.ExecutableCount > 0;
+
+    /// <summary>
+    /// What the plan was made from changed (a check of <see cref="ChangePlanPreviewRequest.BeforeExecute"/> found it):
+    /// Execute is off, the operator goes back and makes the plan again.
+    /// </summary>
+    internal void Invalidate()
+    {
+        _outdated = true;
+        ExecuteCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand(CanExecute = nameof(CanCancelExecution))]
     private void CancelExecution()
@@ -329,7 +455,8 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         ExecuteCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanUndo() => Step == PlanPreviewStep.Results && !IsSessionEnded && Result is { } result && result.Objects.Any(o => o.Changes.Any(c => c.Succeeded));
+    private bool CanUndo() => _request.OfferUndo && Step == PlanPreviewStep.Results && !IsSessionEnded
+        && Result is { } result && result.Objects.Any(o => o.Changes.Any(c => c.Succeeded));
 
     [RelayCommand]
     private void CopyPowerShell() =>
@@ -355,6 +482,7 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         base.OnCultureChanged();
         Status.SetLasting(SessionEndedStatus);
         OnPropertyChanged(nameof(SettingChangesTitle));
+        RefreshPasswords();
         Rebuild();
         if (Result is { } result)
         {
@@ -370,6 +498,9 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
 
             // An execution is not cancelled by that: it keeps running as a background activity.
             Status.Operation?.Dispose();
+
+            // Generated passwords live only as long as the window.
+            ForgetPasswords();
         }
 
         base.Dispose(disposing);
@@ -381,8 +512,12 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
 
     private void Rebuild()
     {
+        Notes = _recycleBinOff && RecycleBinWarning.Deletes(_plan) ? [RecycleBinWarning.Text(Localizer), .. _request.Notes] : _request.Notes;
         var session = Session;
-        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time);
+        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time)
+        {
+            ObjectTypeName = _request.ObjectTypeName,
+        };
         Rows = [.. builder.Build(_plan).SelectMany(o => o.Rows)];
         var steps = _plan.Objects.Sum(o => o.Changes.Count);
         Summary = Localizer.Format(L.PlanPreview.Summary, _plan.Objects.Count, steps, _plan.Server ?? session?.Info.Server ?? string.Empty);
@@ -399,12 +534,18 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     {
         Result = result;
         var session = Session;
-        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time);
+        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time)
+        {
+            ObjectTypeName = _request.ObjectTypeName,
+        };
         ResultRows = [.. result.Objects.Select(o =>
         {
             var row = builder.BuildResult(o);
             var failed = o.Changes.FirstOrDefault(c => !c.Succeeded);
-            return failed is null ? row : new ResultRowViewModel(o, row.StatusText, TranslateFailure(Localizer, Errors, failed.ErrorKind, failed.ErrorMessage));
+            // A CA step keeps the row's message (what the CA or the issuance did), not the directory's text of its error kind.
+            return failed is null || failed.CertificateAuthority is not null || failed.Change.CertificateAuthority is not null
+                ? row
+                : new ResultRowViewModel(o, row.StatusText, TranslateFailure(Localizer, Errors, failed.ErrorKind, failed.ErrorMessage));
         })];
 
         // How it ended, in numbers, is the line's (ExecutionStatus): the window does not say it a second time.

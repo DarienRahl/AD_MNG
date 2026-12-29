@@ -41,7 +41,7 @@ public sealed record AlertContent
     /// <summary>The HTML event page link (only with <c>PublicBaseUrl</c>).</summary>
     public string? EventLink { get; init; }
 
-    /// <summary>"W AD_MNG: Narzędzia → Watchdog → zdarzenie nr 18342".</summary>
+    /// <summary>"W programie Sternik AD: Narzędzia → Watchdog → zdarzenie nr 18342".</summary>
     public required string AdMngHint { get; init; }
 
     /// <summary>"Reguła … · zdarzenie … · usługa … · wiadomość automatyczna, nie odpowiadaj".</summary>

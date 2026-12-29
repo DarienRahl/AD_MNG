@@ -234,6 +234,45 @@ public static class LdapFilter
         return depth == 0 ? null : "Unbalanced parentheses.";
     }
 
+    /// <summary>
+    /// The attributes a filter names: the attribute description of every component, in the order written, with its options as
+    /// far as the first other character. A component without one (<c>(:rule:=value)</c>) names none; an attribute written as
+    /// an OID is returned as that OID. For a filter that <see cref="Validate"/> accepts: a value holds no unescaped
+    /// <c>(</c>, so every <c>(</c> starts a component.
+    /// </summary>
+    public static IReadOnlyList<string> NamedAttributes(string filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var f = Wrap(filter);
+        var names = new List<string>();
+        for (var i = 0; i < f.Length; i++)
+        {
+            if (f[i] != '(')
+            {
+                continue;
+            }
+
+            var start = i + 1;
+            while (start < f.Length && char.IsWhiteSpace(f[start]))
+            {
+                start++;
+            }
+
+            var end = start;
+            while (end < f.Length && (char.IsAsciiLetterOrDigit(f[end]) || f[end] is '-' or ';' or '.'))
+            {
+                end++;
+            }
+
+            if (end > start)
+            {
+                names.Add(f[start..end]);
+            }
+        }
+
+        return names;
+    }
+
     private static string Combine(char op, IEnumerable<string?> filters)
     {
         ArgumentNullException.ThrowIfNull(filters);

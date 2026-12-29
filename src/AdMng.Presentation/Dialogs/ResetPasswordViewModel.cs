@@ -499,8 +499,9 @@ public sealed partial class ResetPasswordViewModel : WindowViewModelBase, IHasPa
 
         try
         {
-            var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
-            await CsvFiles.WriteAsync(path, writer => _reports.Write(writer, result, includePasswords, delimiter)).ConfigureAwait(true);
+            var format = Services.CsvExport;
+            var delimiter = format.Delimiter;
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _reports.Write(writer, result, includePasswords, delimiter)).ConfigureAwait(true);
             _passwordsExported |= includePasswords;
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Batch.Exported, Path.GetFileName(path)));
         }

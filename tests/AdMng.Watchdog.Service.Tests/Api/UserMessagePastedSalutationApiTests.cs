@@ -16,8 +16,8 @@ using MimeKit;
 namespace AdMng.Watchdog.Service.Tests.Api;
 
 /// <summary>
-/// U1c × U1d through AdMng Watchdog (design note section 22.4): the message AD Manager plans from an Outlook paste with
-/// salutation fields and a logo passes the service's own validation unchanged in substance and is delivered with
+/// U1c × U1d through Sternik Watchdog (design note section 22.4): the message Sternik AD plans from an Outlook paste
+/// with salutation fields and a logo passes the service's own validation unchanged in substance and is delivered with
 /// "Szanowny Panie Profesorze" in the pasted formatting and the logo as an inline part.
 /// </summary>
 public sealed class UserMessagePastedSalutationApiTests : IAsyncLifetime
@@ -49,7 +49,7 @@ public sealed class UserMessagePastedSalutationApiTests : IAsyncLifetime
             Assert.True(configured.StatusCode == HttpStatusCode.OK, $"{configured.StatusCode}: {await configured.Content.ReadAsStringAsync(Ct)}");
         }
 
-        // The request as AD Manager's Watchdog transport builds it from the planned message.
+        // The request as Sternik AD's Watchdog transport builds it from the planned message.
         var request = new UserMessageRequest
         {
             Id = message.Id,

@@ -82,11 +82,49 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task<string?> ShowNewObjectAsync(ObjectKind kind, string parentDn) => Task.FromResult<string?>(null);
 
+    public Task<string?> ShowCopyUserAsync(string templateDn) => Task.FromResult<string?>(null);
+
+    public Task ShowSurnameChangeAsync(string distinguishedName) => Task.CompletedTask;
+
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null) => Task.CompletedTask;
+
+    public Task ShowUpnSuffixChangeAsync(AdMng.Presentation.Wizards.UpnSuffixStart start) => Task.CompletedTask;
+
+    public Task ShowInactiveAccountsAsync(AdMng.Presentation.Wizards.InactiveAccountsStart start) => Task.CompletedTask;
+
+    public Task ShowQuarantineDeleteAsync() => Task.CompletedTask;
+
+    public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Task.CompletedTask;
+
+    public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Task.CompletedTask;
+
+    public Task ShowSheetEditorAsync(AdMng.Presentation.Sheets.SheetStart start) => Task.CompletedTask;
+
     public Task ShowFindAsync(string? startDn) => Task.CompletedTask;
 
     public Task ShowSessionLogAsync() => Task.CompletedTask;
 
     public Task ShowPowerShellAsync() => Task.CompletedTask;
+
+    public Task ShowCardOwnerAsync() => Task.CompletedTask;
+
+    public Task ShowBitLockerSearchAsync() => Task.CompletedTask;
+
+    public Task ShowPasswordPoliciesAsync() => Task.CompletedTask;
+
+    public Task ShowGroupSyncAsync(string? groupDn) => Task.CompletedTask;
+
+    public Task ShowPasteListAsync() => Task.CompletedTask;
+
+    public Task ShowLargeGroupsAsync() => Task.CompletedTask;
+
+    public Task ShowContainerCountsAsync(string? containerDn) => Task.CompletedTask;
+
+    public Task ShowMembershipReportAsync(AdMng.Presentation.Reports.MembershipReportStart start) => Task.CompletedTask;
+
+    public Task ShowBasketAsync() => Task.CompletedTask;
+
+    public Task ShowPermissionOptionsAsync(IReadOnlyList<string> distinguishedNames) => Task.CompletedTask;
 
     public List<AdMng.Core.PowerShell.PowerShellGridTable> PowerShellGrids { get; } = [];
 
@@ -102,13 +140,15 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowAccountReviewAsync() => Task.CompletedTask;
 
-    public Task ShowSettingsAsync() => Task.CompletedTask;
+    public Task<string?> ShowSettingsAsync(string? categoryId = null) => Task.FromResult<string?>(null);
 
     public Task ShowConnectAsync() => Task.CompletedTask;
 
     public Task<bool> ShowChangeDomainControllerAsync() => Task.FromResult(false);
 
     public Task<bool> ShowSavedViewEditorAsync(SavedViewEditorViewModel editor) => Task.FromResult(false);
+
+    public Task<string?> AskNameAsync(NamePrompt prompt) => Task.FromResult<string?>(null);
 
     public Task<bool> ShowFilterEditorAsync(Presentation.Filters.FilterEditorViewModel editor) => Task.FromResult(false);
 

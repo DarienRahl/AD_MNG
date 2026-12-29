@@ -81,8 +81,60 @@ public interface IThemeService
 /// <summary>Well-known folders of the application.</summary>
 public interface IAppPaths
 {
-    /// <summary>Folder for settings.json (e.g. %APPDATA%\AD_MNG). Created on demand by the settings store.</summary>
+    /// <summary>Folder for settings.json (e.g. %APPDATA%\AdMng). Created on demand by the settings store.</summary>
     string SettingsDirectory { get; }
+}
+
+/// <summary>
+/// Where an MSIX package came from as Windows records it (<c>GetStagedPackageOrigin</c>, the names of its <c>PackageOrigin</c>):
+/// <see cref="Store"/> for the Microsoft Store, <see cref="DeveloperSigned"/> for a test-signed package installed by hand (the
+/// install test of docs/dev/microsoft-store.md D8). <see cref="Unknown"/> also when the process has no package.
+/// </summary>
+public enum AppPackageOrigin
+{
+    Unknown,
+    Unsigned,
+    Inbox,
+    Store,
+    DeveloperUnsigned,
+    DeveloperSigned,
+    LineOfBusiness,
+}
+
+/// <summary>
+/// The edition the program runs as (docs/dev/microsoft-store.md D12): the Microsoft Store edition (and a sideloaded test package) runs
+/// from the folder of its MSIX package, with that package's identity; the zip edition does not – it has no package identity, or the
+/// identity of a packaged program that started it. Read once, when first asked; application-wide. Only the About box and the problem
+/// report show it – nothing else branches on it.
+/// </summary>
+public interface IAppDistribution
+{
+    /// <summary>The program runs from its MSIX package: the process has package identity and the program lies in that package's folder.</summary>
+    bool IsPackaged { get; }
+
+    /// <summary>The package family name (<c>&lt;name&gt;_&lt;publisher id&gt;</c>; public – every installed package's manifest
+    /// carries it), or null without a package.</summary>
+    string? PackageFamilyName { get; }
+
+    /// <summary>Where the package came from; <see cref="AppPackageOrigin.Unknown"/> without a package or when Windows does not say.</summary>
+    AppPackageOrigin PackageOrigin { get; }
+
+    /// <summary>
+    /// The family name of the package identity a zip edition inherited from a program of another MSIX package that started it – Windows may
+    /// then keep the program's new files under AppData in that package's private folder –, or null (no package identity, or the program's
+    /// own package).
+    /// </summary>
+    string? InheritedPackageFamilyName { get; }
+}
+
+/// <summary>
+/// Opens a folder of this computer in the file manager (<em>Settings folder</em> of the settings window, design note
+/// docs/dev/v5-settings.md D13). Never reads or writes anything in it.
+/// </summary>
+public interface IFolderLauncher
+{
+    /// <summary>Opens <paramref name="folder"/>; false when it could not be opened (it does not exist, the shell refused).</summary>
+    bool Open(string folder);
 }
 
 /// <summary>

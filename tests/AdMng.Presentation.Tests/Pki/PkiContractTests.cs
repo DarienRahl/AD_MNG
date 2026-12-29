@@ -188,10 +188,10 @@ public sealed class PkiContractTests
         var harness = await PkiHarness.CreateAsync();
         using var shell = harness.CreateShell();
 
+        // Without the Certificates window (the fallback navigator) only the P1 commands exist, disabled.
         Assert.Equal(["pki.overview", "pki.templates", "pki.security", "pki.readiness"],
             shell.CommandDescriptors.Where(d => d.Id.StartsWith("pki.", StringComparison.Ordinal)).Select(d => d.Id));
-        Assert.Empty(shell.PkiDocuments);
-        Assert.Null(shell.ActivePki());
+        Assert.Empty(shell.Documents.OfType<PkiDocumentBase>());
         Assert.True(Enum.IsDefined(ObjectIcon.Certificate));
     }
 

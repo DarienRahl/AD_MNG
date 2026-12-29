@@ -6,6 +6,7 @@ using AdMng.Core.Batch.Creation;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
 using AdMng.Core.Formatting;
+using AdMng.Core.Schema;
 using AdMng.Core.Security;
 using AdMng.Core.Templates;
 using AdMng.Presentation.BatchEditing;
@@ -33,15 +34,37 @@ namespace AdMng.Presentation.Tests.Dialogs;
 /// </summary>
 internal sealed class B2Harness
 {
-    private B2Harness(CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false, bool cardsSchema = false, bool caseExactSerialNumber = false)
+    private B2Harness(
+        CultureInfo culture, CultureInfo regional, bool bulkCreateSchema = false, bool cardsSchema = false, bool caseExactSerialNumber = false, bool cardAttributes = false,
+        bool helpdeskSchema = false,
+        bool copyUserSchema = false,
+        bool mailSchema = false,
+        bool rareTabsSchema = false,
+        bool exchangeSchema = false,
+        ISchemaCatalog? schema = null)
     {
         // F3: the bulk-create schema is opt-in (docs/dev/phase3-bulk-create.md 2.13), so other tests keep their attribute lists;
         // so is serialNumber of the card walk (docs/dev/phase3-card-assignment.md 5).
         Builder = new FakeDirectoryBuilder(
             timeProvider: Time,
-            schema: bulkCreateSchema || cardsSchema
-                ? FakeSchema.Create(bulkCreate: bulkCreateSchema, cards: cardsSchema, caseExactSerialNumber: caseExactSerialNumber)
-                : null);
+            schema: schema is not null
+                ? schema
+                : exchangeSchema
+                ? FakeSchema.CreateForExchangeRecipients()
+                : rareTabsSchema
+                ? FakeSchema.CreateWithRareTabs()
+                : copyUserSchema
+                ? FakeSchema.CreateForCopyUser()
+                : mailSchema
+                ? FakeSchema.CreateForMail()
+                : bulkCreateSchema || cardsSchema || helpdeskSchema
+                    ? FakeSchema.Create(bulkCreate: bulkCreateSchema, cards: cardsSchema, caseExactSerialNumber: caseExactSerialNumber, cardAttributes: cardAttributes, helpdesk: helpdeskSchema)
+                    : null);
+        if (exchangeSchema)
+        {
+            Builder.Session.Info = Builder.Session.Info with { HasExchangeSchema = true };
+        }
+
         Company = Builder.AddSampleCompany();
         Localizer = new ResxLocalizer(culture);
         Regional = new SystemRegionalSettings(regional, regional.TextInfo.ANSICodePage);
@@ -66,10 +89,10 @@ internal sealed class B2Harness
         Views = new ViewLibrary(Settings);
         Connector = new HarnessConnector(this);
 
-        // F3: a bulk-create harness hands its connector (the GC session of 2.2) to the factory; the others keep the factory
-        // without one, so the account review and "Change domain controller" behave as their tests expect.
+        // F3: a bulk-create harness hands its connector (the GC session of 2.2) to the factory, as a mail one does; the others
+        // keep the factory without one, so the account review and "Change domain controller" behave as their tests expect.
         Factory = new DialogViewModelFactory(Services, Engines, Views, AuditLog, new AuditLogExporter(csv), PowerShell, Theme,
-            connector: bulkCreateSchema ? Connector : null);
+            connector: bulkCreateSchema || mailSchema || exchangeSchema ? Connector : null);
     }
 
     public ManualTimeProvider Time { get; } = new();
@@ -151,15 +174,36 @@ internal sealed class B2Harness
     /// <param name="bulkCreateSchema">F3: the fake uses the bulk-create schema and the factory gets <see cref="Connector"/>.</param>
     /// <param name="cardsSchema">The fake's schema has serialNumber on person (the card walk).</param>
     /// <param name="caseExactSerialNumber">With <paramref name="cardsSchema"/>: serialNumber is matched case-exactly.</param>
+    /// <param name="cardAttributes">
+    /// With <paramref name="cardsSchema"/>: the custom card attributes of <em>Find card owner</em> (<c>FakeSchema.Cards.cs</c>).
+    /// </param>
+    /// <param name="helpdeskSchema">The fake's schema has the LAPS, BitLocker and linked value metadata attributes (phase 5).</param>
+    /// <param name="copyUserSchema">Copy user: the bulk-create schema with the attributes of <c>FakeSchema.CopyUser.cs</c>.</param>
+    /// <param name="mailSchema">Mail addresses: the attributes of <c>FakeSchema.Mail.cs</c>, and the factory gets <see cref="Connector"/>.</param>
+    /// <param name="rareTabsSchema">Rarer ADUC tabs: the attributes of <c>FakeSchema.RareTabs.cs</c> (Dial-in, UNIX, RODC policy).</param>
+    /// <param name="exchangeSchema">
+    /// Exchange attributes of recipients: <see cref="FakeSchema.CreateForExchangeRecipients"/>, a session with the Exchange
+    /// schema, and the factory gets <see cref="Connector"/>.
+    /// </param>
+    /// <param name="schema">A schema of the test's own (instead of the flags above).</param>
     public static async Task<B2Harness> CreateAsync(
         CultureInfo? culture = null,
         CultureInfo? regional = null,
         bool bulkCreateSchema = false,
         bool cardsSchema = false,
-        bool caseExactSerialNumber = false)
+        bool caseExactSerialNumber = false,
+        bool cardAttributes = false,
+        bool helpdeskSchema = false,
+        bool copyUserSchema = false,
+        bool mailSchema = false,
+        bool rareTabsSchema = false,
+        bool exchangeSchema = false,
+        ISchemaCatalog? schema = null)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
-        var harness = new B2Harness(culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber);
+        var harness = new B2Harness(
+            culture, regional ?? culture, bulkCreateSchema, cardsSchema, caseExactSerialNumber, cardAttributes, helpdeskSchema, copyUserSchema, mailSchema,
+            rareTabsSchema, exchangeSchema, schema);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         return harness;
     }
@@ -168,10 +212,14 @@ internal sealed class B2Harness
     /// Connected to a <see cref="FakeDomainControllerSession"/> of <paramref name="server"/> instead of the directory itself, so
     /// that "Change domain controller" can close it without closing the shared in-memory directory.
     /// </summary>
-    public static async Task<B2Harness> CreateOnDomainControllerAsync(string server = "dc01.contoso.test", CultureInfo? culture = null)
+    /// <param name="server">The DC the session is pinned to.</param>
+    /// <param name="culture">UI language (default en-US).</param>
+    /// <param name="helpdeskSchema">The fake's schema has the LAPS, BitLocker and linked value metadata attributes (phase 5).</param>
+    public static async Task<B2Harness> CreateOnDomainControllerAsync(
+        string server = "dc01.contoso.test", CultureInfo? culture = null, bool helpdeskSchema = false)
     {
         culture ??= CultureInfo.GetCultureInfo("en-US");
-        var harness = new B2Harness(culture, culture);
+        var harness = new B2Harness(culture, culture, helpdeskSchema: helpdeskSchema);
         harness.NextSession = new FakeDomainControllerSession(harness.Session, server);
         await harness.Sessions.ConnectAsync(new ConnectionOptions { Domain = FakeDirectoryBuilder.DefaultDomain }, null, CancellationToken.None);
         harness.NextSession = null;
@@ -179,7 +227,15 @@ internal sealed class B2Harness
     }
 
     /// <summary>The main window's view model over the same services (real engines, fake directory).</summary>
-    public ShellViewModel CreateShell() => new(
+    /// <param name="locator">The connection's <em>Show in the tree</em> (docs/dev/phase3-card-lookup.md L9); none by default.</param>
+    /// <param name="connection">The window's connection (its lifetime); none by default.</param>
+    /// <param name="basket">The window's basket ("Add to basket"); none by default, so those commands are off.</param>
+    /// <param name="comparison">The comparison windows; none by default, so those commands are off.</param>
+    public ShellViewModel CreateShell(
+        IObjectLocator? locator = null,
+        Presentation.Connections.ConnectionContext? connection = null,
+        Presentation.PasteList.BasketService? basket = null,
+        Presentation.Comparison.IObjectComparisonLauncher? comparison = null) => new(
         Lists,
         new NavigationTreeViewModel(Sessions, Settings, Localizer, Dispatcher, Errors, Views, Changes),
         Activities,
@@ -190,7 +246,11 @@ internal sealed class B2Harness
         Clipboard,
         Notifications,
         new CsvCodec(),
-        Regional);
+        Regional,
+        connection: connection,
+        locator: locator,
+        basket: basket,
+        comparison: comparison);
 
     /// <summary>
     /// The operator disconnects and connects again - to <paramref name="next"/>, a new session (e.g. another identity

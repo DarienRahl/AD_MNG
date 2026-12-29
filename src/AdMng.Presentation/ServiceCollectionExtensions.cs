@@ -12,16 +12,23 @@ using AdMng.Presentation.Computers;
 using AdMng.Presentation.Connection;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Correspondence;
+using AdMng.Presentation.Delegation;
 using AdMng.Presentation.Dialogs;
+using AdMng.Presentation.Dhcp;
+using AdMng.Presentation.DnsZones;
 using AdMng.Presentation.Errors;
 using AdMng.Presentation.EventLogs;
+using AdMng.Presentation.Extraction;
 using AdMng.Presentation.GroupPolicy;
+using AdMng.Presentation.GroupSync;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
+using AdMng.Presentation.PasteList;
 using AdMng.Presentation.Pki;
 using AdMng.Presentation.PowerShell;
 using AdMng.Presentation.Readiness;
+using AdMng.Presentation.Reports;
 using AdMng.Presentation.Session;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Shell;
@@ -68,6 +75,7 @@ public static class ServiceCollectionExtensions
 
         // Saved filters (U4) are shared settings like saved views: one library for every connection window.
         services.TryAddSingleton<Filters.FilterLibrary>();
+        services.AddAdMngExtraction();
         services.AddAdMngComputers();
 
         // Grant sources of the privileged access review beyond the groups and settings (README U4b: ACL delegations).
@@ -76,8 +84,26 @@ public static class ServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Core.PrivilegedAccess.IPrivilegeGrantSource, Core.PrivilegedAccess.DirectoryAclGrantSource>());
         services.AddAdMngGroupPolicy();
 
+        // Paste a list and the basket of objects (docs/dev/p3-paste-list.md 8): the window's basket service and view models.
+        services.AddAdMngPasteList();
+
+        // Group membership synchronisation (docs/dev/p3-group-sync.md 11): the window's view model.
+        services.AddAdMngGroupSync();
+
+        // Delegation review and Delegate Control (docs/dev/p6-delegation.md 7): the windows' view models.
+        services.AddAdMngDelegation();
+
+        // The read-only reports of phase 4 (docs/dev/p4-reports.md 5): large groups, object counts, membership of many users.
+        services.AddAdMngReports();
+
         // AD CS (P1, docs/dev/p-certificate-services.md 2.5): the window's PKI cache, services and documents.
         services.AddAdMngPki();
+
+        // DNS zones and records (Track N, docs/dev/n-dns-dhcp.md 5.2): the window's services and document factory.
+        services.AddAdMngDnsZones();
+
+        // DHCP, read only (Track N, docs/dev/n4-dhcp-read.md 5): the window's services and document factory.
+        services.AddAdMngDhcp();
 
         // One connection window = one DI scope (design note docs/dev/multi-window.md 2.2): its session, change bus, audit
         // log, executor, activities and everything built on them. Never resolved from the root provider. A host that
@@ -101,7 +127,17 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IPowerShellExporter, PowerShellExporter>();
         services.TryAddSingleton<ICsvImportPlanner, CsvImportPlanner>();
         services.TryAddSingleton<IValueAssignmentPlanner, ValueAssignmentPlanner>();
+        services.TryAddSingleton<ISheetPlanner, SheetPlanner>();
         services.TryAddSingleton<Core.Batch.Creation.IBulkCreatePlanner, Core.Batch.Creation.BulkCreatePlanner>();
+
+        // Copy user (docs/dev/p3-copy-user.md): both are stateless, the template and the plan belong to the window.
+        services.TryAddSingleton<Core.Batch.Copying.IUserCopyReader, Core.Batch.Copying.UserCopyReader>();
+        services.TryAddSingleton<Core.Batch.Copying.IUserCopyPlanner, Core.Batch.Copying.UserCopyPlanner>();
+
+        // Guided operations (docs/dev/p3-wizards.md): stateless, what a window reads and its plan belong to the window.
+        services.TryAddSingleton<Core.Batch.Renaming.INameChangePlanner, Core.Batch.Renaming.NameChangePlanner>();
+        services.TryAddSingleton<Core.Batch.Copying.IMembershipCopyReader, Core.Batch.Copying.MembershipCopyReader>();
+        services.TryAddSingleton<Core.Batch.Copying.IMembershipCopyPlanner, Core.Batch.Copying.MembershipCopyPlanner>();
         services.TryAddSingleton<BatchReportExporter>();
         services.TryAddSingleton<AuditLogExporter>();
 
@@ -144,6 +180,9 @@ public static class ServiceCollectionExtensions
         // per connection window; everything the checks read comes from the features registered above.
         services.AddAdMngReadiness();
 
+        // "Show in the tree" of a connection's windows (Find card owner, docs/dev/phase3-card-lookup.md L9): the shell of the same
+        // connection answers it.
+        services.TryAddScoped<Services.IObjectLocator, Services.ObjectLocator>();
         services.TryAddScoped<IDialogViewModelFactory, DialogViewModelFactory>();
 
         // View models (one per window / dialog). The shell is per connection window: the window, its tools and the

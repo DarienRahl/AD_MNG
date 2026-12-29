@@ -248,7 +248,7 @@ public sealed class OutlookTransportChoiceTests
 
         await tab.LoadOutlookAccountsCommand.ExecuteAsync(null);
 
-        Assert.StartsWith("Nie udało się pobrać kont z Outlooka: AD Manager działa jako administrator", tab.OutlookAccountsText, StringComparison.Ordinal);
+        Assert.StartsWith("Nie udało się pobrać kont z Outlooka: Sternik AD działa jako administrator", tab.OutlookAccountsText, StringComparison.Ordinal);
         Assert.Empty(tab.OutlookAccounts);
     }
 

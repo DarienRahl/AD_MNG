@@ -1,0 +1,372 @@
+<!--
+  "Delegation review…" (DelegationReviewViewModel, modeless, one per connection window; docs/dev/p6-delegation.md 4 and 8):
+  the non-default access entries of an OU or the domain and everything below it - the object, the principal, allow or deny,
+  the rights in words, what they apply to, the class of the entry, where an inherited one comes from, the Tier 0 mark and a
+  note. Nothing is read until "Review" is pressed; the rows are filtered and grouped without a new read, exported to a CSV
+  file the operator chooses, and the ticked explicit entries are removed through the change plan preview (with undo), after
+  which the changed objects are read again. Nothing is kept.
+  Feedback (track V): one status line at the top (PageStatus) says the running count (with Stop), how it ended, the summary
+  of the rows shown and that the window has no session. "Review" is an action button: while the read runs it is its Cancel.
+  Neither "Review" nor "Remove selected" is the Enter default.
+-->
+<Window x:Class="AdMng.App.Delegation.DelegationReviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:conv="clr-namespace:AdMng.App.Converters"
+        xmlns:dlg="clr-namespace:AdMng.Presentation.Delegation;assembly=AdMng.Presentation"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:local="clr-namespace:AdMng.App.Delegation"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1280"
+        Height="800"
+        MinWidth="960"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- The choices of the principal filter are replaced while a read brings names: the empty selection in between is not
+         written back, so that the value raised afterwards is applied. -->
+    <conv:KeepValueOnNullConverter x:Key="KeepOnNull" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="EntryRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+    </Style>
+
+    <Style x:Key="AccessItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Text, Mode=OneWay}" />
+    </Style>
+
+    <Style x:Key="PrincipalItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+
+    <!-- A cell of text that is cut at the column's width: the whole of it in the tool tip, none for an empty cell. -->
+    <Style x:Key="CellText" TargetType="TextBlock">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+      <Style.Triggers>
+        <Trigger Property="Text" Value="">
+          <Setter Property="ToolTip" Value="{x:Null}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- The box of a row that cannot be removed says why, also while it is disabled. -->
+    <Style x:Key="SelectBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="ToolTip" Value="{Binding BlockedReason, Mode=OneWay}" />
+      <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding CanSelect, Mode=OneWay}" Value="True">
+          <Setter Property="ToolTip" Value="{x:Null}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReviewCommand}" />
+  </Window.InputBindings>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <DockPanel>
+        <Button x:Name="CloseButton"
+                Command="{Binding CloseCommand}"
+                Content="{l:Tr Common.Close}"
+                DockPanel.Dock="Right"
+                IsCancel="True"
+                Style="{StaticResource Ad.DialogButton}" />
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="RemoveButton"
+                  Margin="0"
+                  Command="{Binding RemoveSelectedCommand}"
+                  Content="{Binding RemoveText, Mode=OneWay}"
+                  Style="{StaticResource Ad.DialogButton}" />
+          <Button x:Name="ExportButton"
+                  Command="{Binding ExportCsvCommand}"
+                  Content="{l:Tr Delegation.Export.Command}"
+                  Style="{StaticResource Ad.DialogButton}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- What is reviewed: the root, the two read options and "Review". -->
+    <Grid Margin="16,8,16,0" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{l:Tr Delegation.Review.Root}" />
+      <DockPanel Grid.Column="1" Margin="0,0,12,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="PickRootButton"
+                  Margin="10,0,6,0"
+                  Command="{Binding PickRootCommand}"
+                  Content="{l:Tr Delegation.Review.PickRoot}" />
+          <Button x:Name="WholeDomainButton"
+                  Command="{Binding UseDomainCommand}"
+                  Content="{l:Tr Reports.View.WholeDomain}" />
+        </StackPanel>
+        <TextBlock x:Name="RootText"
+                   VerticalAlignment="Center"
+                   Text="{Binding RootText, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis"
+                   ToolTip="{Binding RootText, Mode=OneWay, TargetNullValue=''}" />
+      </DockPanel>
+      <c:ActionButton x:Name="ReviewButton"
+                      Grid.Column="2"
+                      MinWidth="120"
+                      CancelCommand="{Binding StopCommand}"
+                      Command="{Binding ReviewCommand}"
+                      Content="{l:Tr Delegation.Review.Start}"
+                      IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                      IsRunning="{Binding IsReading, Mode=OneWay}"
+                      Style="{StaticResource Ad.AccentDialogActionButton}" />
+      <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0">
+        <CheckBox x:Name="AllObjectsBox"
+                  Margin="0,0,18,4"
+                  Content="{l:Tr Delegation.Review.AllObjects}"
+                  IsChecked="{Binding AllObjects}"
+                  IsEnabled="{Binding CanEdit, Mode=OneWay}" />
+        <CheckBox x:Name="IncludeDefaultsBox"
+                  Margin="0,0,0,4"
+                  Content="{l:Tr Delegation.Review.IncludeDefaults}"
+                  IsChecked="{Binding IncludeDefaults}"
+                  IsEnabled="{Binding CanEdit, Mode=OneWay}" />
+      </WrapPanel>
+    </Grid>
+
+    <!-- Filters of the rows shown: no new read. -->
+    <StackPanel Margin="16,8,16,0" DockPanel.Dock="Top">
+      <Grid Margin="0,0,0,4">
+        <TextBox x:Name="FilterBox"
+                 AutomationProperties.Name="{l:Tr Delegation.Filter.Prompt}"
+                 KeyDown="OnFilterKeyDown"
+                 Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=150}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr Delegation.Filter.Prompt}"
+                   Visibility="{Binding Text, ElementName=FilterBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+      <WrapPanel>
+        <ComboBox x:Name="AccessBox"
+                  Width="180"
+                  Margin="0,0,8,4"
+                  AutomationProperties.Name="{l:Tr Delegation.Column.Access}"
+                  DisplayMemberPath="Text"
+                  ItemContainerStyle="{StaticResource AccessItem}"
+                  ItemsSource="{Binding AccessChoices, Mode=OneWay}"
+                  SelectedValue="{Binding AccessFilter, Converter={StaticResource KeepOnNull}}"
+                  SelectedValuePath="Value" />
+        <ComboBox x:Name="PrincipalBox"
+                  Width="260"
+                  Margin="0,0,8,4"
+                  AutomationProperties.Name="{l:Tr Delegation.Filter.Principal}"
+                  DisplayMemberPath="Name"
+                  ItemContainerStyle="{StaticResource PrincipalItem}"
+                  ItemsSource="{Binding PrincipalChoices, Mode=OneWay}"
+                  SelectedItem="{Binding SelectedPrincipal, Converter={StaticResource KeepOnNull}}" />
+        <CheckBox x:Name="Tier0Box"
+                  Margin="0,0,12,4"
+                  Content="{l:Tr Delegation.Filter.Tier0Only}"
+                  IsChecked="{Binding Tier0Only}" />
+        <CheckBox x:Name="GroupByPrincipalBox"
+                  Margin="0,0,12,4"
+                  Content="{l:Tr Delegation.Filter.GroupByPrincipal}"
+                  IsChecked="{Binding IsGroupedByPrincipal}"
+                  ToolTip="{l:Tr Delegation.Filter.GroupByPrincipalHint}" />
+        <Button x:Name="ClearFiltersButton"
+                Margin="0,0,0,4"
+                Command="{Binding ClearFiltersCommand}"
+                Content="{l:Tr Delegation.Filter.Clear}" />
+      </WrapPanel>
+    </StackPanel>
+
+    <!-- What the review says about its result: not complete, unreadable objects, the limit, names. -->
+    <ItemsControl x:Name="NotesList"
+                  Margin="16,4,16,0"
+                  DockPanel.Dock="Top"
+                  Focusable="False"
+                  ItemsSource="{Binding Notes, Mode=OneWay}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type dlg:DelegationNote}">
+          <ContentControl x:Name="Note" Margin="0,0,0,4" Style="{StaticResource Ad.Note.Attention}">
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsWarning, Mode=OneWay}" Value="False">
+              <Setter TargetName="Note" Property="Style" Value="{StaticResource Ad.Note.Info}" />
+            </DataTrigger>
+          </DataTemplate.Triggers>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid Margin="16,4,16,12">
+      <ListView x:Name="EntriesList"
+                local:DelegationList.Groups="{Binding Groups, Mode=OneWay}"
+                local:DelegationList.Rows="{Binding Rows, Mode=OneWay}"
+                AutomationProperties.Name="{l:Tr Delegation.Review.Title}"
+                IsSynchronizedWithCurrentItem="False"
+                ItemContainerStyle="{StaticResource EntryRow}"
+                PreviewKeyDown="OnEntriesKeyDown"
+                ScrollViewer.CanContentScroll="True"
+                SelectionMode="Single"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                VirtualizingPanel.ScrollUnit="Pixel"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.GroupStyle>
+          <!-- One principal: its name and how many entries. -->
+          <GroupStyle>
+            <GroupStyle.ContainerStyle>
+              <Style TargetType="{x:Type GroupItem}">
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type GroupItem}">
+                      <Expander x:Name="PrincipalExpander"
+                                Margin="0,4,0,0"
+                                AutomationProperties.Name="{Binding Name.AccessibleName, Mode=OneWay}"
+                                IsExpanded="{Binding Name.IsExpanded, Mode=TwoWay}">
+                        <Expander.Header>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Name.Name, Mode=OneWay}" />
+                            <TextBlock Margin="10,0,0,0"
+                                       Style="{StaticResource Ad.SecondaryText}"
+                                       Text="{Binding Name.Summary, Mode=OneWay}" />
+                          </StackPanel>
+                        </Expander.Header>
+                        <ItemsPresenter />
+                      </Expander>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </GroupStyle.ContainerStyle>
+          </GroupStyle>
+        </ListView.GroupStyle>
+        <ListView.View>
+          <GridView AllowsColumnReorder="False">
+            <GridViewColumn Width="56" Header="{l:Tr Delegation.Column.Select}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <CheckBox AutomationProperties.HelpText="{Binding BlockedReason, Mode=OneWay, TargetNullValue=''}"
+                            AutomationProperties.Name="{Binding AccessibleName, Mode=OneWay, TargetNullValue=''}"
+                            IsChecked="{Binding IsSelected}"
+                            IsEnabled="{Binding CanSelect, Mode=OneWay}"
+                            Style="{StaticResource SelectBox}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="210" Header="{l:Tr Delegation.Column.Object}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <DockPanel Width="195" ToolTip="{Binding ObjectPath, Mode=OneWay, TargetNullValue=''}">
+                    <c:ObjectIconView Margin="0,0,6,0"
+                                      VerticalAlignment="Center"
+                                      DockPanel.Dock="Left"
+                                      Icon="{Binding Icon, Mode=OneWay}"
+                                      Size="16" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding ObjectName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="190" Header="{l:Tr Delegation.Column.Principal}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <TextBlock Text="{Binding Principal, Mode=OneWay}"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip="{Binding PrincipalDetails, Mode=OneWay, TargetNullValue=''}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="100" Header="{l:Tr Delegation.Column.Access}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <TextBlock x:Name="AccessText" Style="{StaticResource CellText}" Text="{Binding AccessText, Mode=OneWay}" />
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsDeny, Mode=OneWay}" Value="True">
+                      <Setter TargetName="AccessText" Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="260" Header="{l:Tr Delegation.Column.Rights}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <TextBlock Style="{StaticResource CellText}" Text="{Binding Rights, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="200" Header="{l:Tr Delegation.Column.AppliesTo}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <TextBlock Style="{StaticResource CellText}" Text="{Binding AppliesTo, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="150" Header="{l:Tr Delegation.Column.Class}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <TextBlock Style="{StaticResource CellText}" Text="{Binding ClassText, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="140" Header="{l:Tr Delegation.Column.InheritedFrom}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <TextBlock Style="{StaticResource CellText}" Text="{Binding InheritedFrom, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="100" Header="{l:Tr Delegation.Column.Tier0}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <c:StatusPill Kind="Attention"
+                                Text="{Binding Tier0Text, Mode=OneWay}"
+                                Visibility="{Binding IsTier0, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="260" Header="{l:Tr Delegation.Column.Note}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationEntryRowViewModel}">
+                  <TextBlock Style="{StaticResource CellText}" Text="{Binding Note, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+          </GridView>
+        </ListView.View>
+      </ListView>
+      <c:EmptyState x:Name="EntriesEmpty"
+                    FocusTarget="{Binding ElementName=EntriesList}"
+                    Icon="{x:Static icons:ObjectIcon.OrganizationalUnit}"
+                    Message="{Binding EmptyMessage, Mode=OneWay}" />
+    </Grid>
+  </DockPanel>
+</Window>

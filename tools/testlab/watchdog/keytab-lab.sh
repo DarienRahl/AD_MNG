@@ -78,7 +78,7 @@ cat > "$KT_DIR/krb5.conf" << KRB
     $LAB_DOMAIN_DNS = $REALM
 KRB
 cat > "$KT_DIR/ldap.conf" << 'LDAP'
-# AdMng Watchdog lab – private libldap configuration (LDAPCONF), as packaging/admng-watchdog/etc/ldap.conf
+# Sternik Watchdog lab – private libldap configuration (LDAPCONF), as packaging/admng-watchdog/etc/ldap.conf
 SASL_NOCANON   on
 SASL_SECPROPS  minssf=56,noanonymous,noplain
 REFERRALS      off

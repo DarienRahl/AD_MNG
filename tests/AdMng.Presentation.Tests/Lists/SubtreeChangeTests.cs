@@ -75,7 +75,7 @@ public class SubtreeChangeTests
         var harness = await TestHarness.ConnectedAsync();
         var list = harness.Lists.CreateList();
         var disabled = BuiltInViews.All.Single(v => v.Kind == BuiltInViewKind.DisabledUsers);
-        await list.NavigateAsync(disabled.ToLocation(harness.Localizer, Domain, TestHarness.Now, 90));
+        await list.NavigateAsync(disabled.ToLocation(harness.Localizer, Domain, TestHarness.Now, QuickFilterDays.Default));
         Assert.Equal([Ewa], list.Items.Select(r => r.Dn));
         const string moved = "OU=IT,OU=Księgowość,OU=Firma,DC=contoso,DC=test";
 
@@ -110,7 +110,7 @@ public class SubtreeChangeTests
         var harness = await TestHarness.ConnectedAsync();
         var list = harness.Lists.CreateList();
         var disabled = BuiltInViews.All.Single(v => v.Kind == BuiltInViewKind.DisabledUsers);
-        await list.NavigateAsync(disabled.ToLocation(harness.Localizer, Domain, TestHarness.Now, 90));
+        await list.NavigateAsync(disabled.ToLocation(harness.Localizer, Domain, TestHarness.Now, QuickFilterDays.Default));
         harness.Directory.Put(User("CN=Wyłączony Ktoś,OU=Księgowość,OU=Firma,DC=contoso,DC=test", "wylaczony", disabled: true));
         await list.LoadAsync();
         Assert.Equal(2, list.Items.Count);

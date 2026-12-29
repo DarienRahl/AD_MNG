@@ -293,7 +293,7 @@ public sealed partial class CorrespondenceViewModel : WindowViewModelBase, IHasP
         }
     }
 
-    /// <summary>The journal (application-wide, read again for every window: other AD Manager processes may have appended).</summary>
+    /// <summary>The journal (application-wide, read again for every window: other Sternik AD processes may have appended).</summary>
     private async Task LoadJournalAsync(int retentionDays)
     {
         try
@@ -460,7 +460,7 @@ public sealed partial class CorrespondenceViewModel : WindowViewModelBase, IHasP
         SelectedTab = CorrespondenceTab.Mailboxes;
     }
 
-    /// <summary>The help of the window (MailerWPiA's "Pomoc" adapted to AD Manager) in the report window.</summary>
+    /// <summary>The help of the window (MailerWPiA's "Pomoc" adapted to Sternik AD) in the report window.</summary>
     [RelayCommand]
     private async Task HelpAsync()
     {

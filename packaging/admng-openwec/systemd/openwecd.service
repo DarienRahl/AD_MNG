@@ -1,8 +1,8 @@
-# OpenWEC collector of AdMng Watchdog (docs/dev/watchdog-linux-design.md 12.2) – hardened replacement of the upstream
+# OpenWEC collector of Sternik Watchdog (docs/dev/watchdog-linux-design.md 12.2) – hardened replacement of the upstream
 # unit. The DC addresses are site data: the admin writes /etc/systemd/system/openwecd.service.d/admng-dcs.conf with
 # [Service] IPAddressAllow=<DC addresses> (instructions 4.3); without it no DC can connect (fail-closed).
 [Unit]
-Description=OpenWEC Windows Event Collector (AdMng)
+Description=OpenWEC Windows Event Collector for Sternik Watchdog
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/etc/admng-watchdog/admng-wd.keytab

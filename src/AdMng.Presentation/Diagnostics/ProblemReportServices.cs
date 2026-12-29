@@ -1,5 +1,6 @@
 using AdMng.Core.Correspondence.Outlook;
 using AdMng.Presentation.Readiness;
+using AdMng.Presentation.Services;
 
 namespace AdMng.Presentation.Diagnostics;
 
@@ -29,14 +30,15 @@ public interface IWebView2Runtime
 
 /// <summary>
 /// What the problem report of one connection window reads besides <see cref="Dialogs.DialogServices"/> (parameter object,
-/// scoped like the readiness results it carries): the application's diagnostic buffer, the readiness results of this window
-/// and the probes of the optional components (null where the host has none).
+/// scoped like the readiness results it carries): the application's diagnostic buffer, the readiness results of this window,
+/// the probes of the optional components and the program's edition (null where the host has none).
 /// </summary>
 public sealed class ProblemReportServices(
     DiagnosticLogBuffer log,
     IReadinessResults readiness,
     IOutlookClient? outlook = null,
-    IWebView2Runtime? webView2 = null)
+    IWebView2Runtime? webView2 = null,
+    IAppDistribution? distribution = null)
 {
     public DiagnosticLogBuffer Log { get; } = log ?? throw new ArgumentNullException(nameof(log));
 
@@ -46,6 +48,9 @@ public sealed class ProblemReportServices(
     public IOutlookClient? Outlook { get; } = outlook;
 
     public IWebView2Runtime? WebView2 { get; } = webView2;
+
+    /// <summary>The zip edition or the MSIX package (docs/dev/microsoft-store.md D12); the App registers it application-wide.</summary>
+    public IAppDistribution? Distribution { get; } = distribution;
 
     /// <summary>Whether classic Outlook is installed, without starting or attaching to it.</summary>
     public OptionalFeatureState OutlookFeature => Outlook?.Availability switch

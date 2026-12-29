@@ -9,10 +9,10 @@
     <!-- CS1591: missing XML comment for publicly visible type or member -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Deterministic>true</Deterministic>
-    <Product>AD Manager</Product>
+    <Product>Sternik AD</Product>
     <Company>AD_MNG</Company>
     <Copyright>AD_MNG contributors</Copyright>
-    <VersionPrefix>0.16.1</VersionPrefix>
+    <VersionPrefix>1.4.0</VersionPrefix>
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en;pl</SatelliteResourceLanguages>
     <!-- WPF projects can be compiled (not run) on Linux/macOS for CI and agents. -->

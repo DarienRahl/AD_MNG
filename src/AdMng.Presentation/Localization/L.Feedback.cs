@@ -98,6 +98,18 @@ public static partial class L
 
         /// <summary>What to do when the shown container was deleted.</summary>
         public const string GoneNext = "List.Status.GoneNext";
+
+        /// <summary>
+        /// A located object the virtual list could not find: {0} = the object's name, {1} = the title of the location.
+        /// </summary>
+        public const string NotFoundInList = "List.Status.NotFoundInList";
+
+        /// <summary>
+        /// A located object the virtual list's search could not cover (no value in the sort column, or one shared with
+        /// more rows than the search reads): {0} = the object's name, {1} = the title of the location, {2} = the header of
+        /// the sort column.
+        /// </summary>
+        public const string NotLocatedInList = "List.Status.NotLocatedInList";
     }
 
     /// <summary>What the Find window says in its status line.</summary>
@@ -373,11 +385,35 @@ public static partial class L
         /// <summary>{0} = the domain controllers that could not be read, each with why ("dc02.contoso.test (Access is denied); …").</summary>
         public const string ExactNotRead = "AccountReview.Status.ExactNotRead";
 
+        /// <summary>The DC list could not be read; {0} = the one DC asked, {1} = the accounts that left the list.</summary>
+        public const string ExactNotListed = "AccountReview.Status.ExactNotListed";
+
         /// <summary>{0} = the text of the button that reads again.</summary>
         public const string ExactStopped = "AccountReview.Status.ExactStopped";
 
         /// <summary>What was tried, without a full stop.</summary>
         public const string ExactFailed = "AccountReview.Status.ExactFailed";
+
+        /// <summary>"Bad password attempts (all DCs)"; {0} = the number of accounts.</summary>
+        public const string ReadingBadPasswords = "AccountReview.Status.ReadingBadPasswords";
+
+        /// <summary>{0} = the domain controllers on which it was read ("2 of 3"), {1} = the accounts with a bad password counted.</summary>
+        public const string BadPasswordsDone = "AccountReview.Status.BadPasswordsDone";
+
+        /// <summary>The DC list could not be read; {0} = the one DC asked, {1} = the accounts with a bad password counted.</summary>
+        public const string BadPasswordsNotListed = "AccountReview.Status.BadPasswordsNotListed";
+
+        /// <summary>
+        /// Said after <see cref="BadPasswordsDone"/> or <see cref="BadPasswordsNotListed"/>: {0} = the accounts that changed
+        /// during the read and got no values, {1} = the text of the button that reads again.
+        /// </summary>
+        public const string BadPasswordsChanged = "AccountReview.Status.BadPasswordsChanged";
+
+        /// <summary>{0} = the text of the button that reads again.</summary>
+        public const string BadPasswordsStopped = "AccountReview.Status.BadPasswordsStopped";
+
+        /// <summary>What was tried, without a full stop.</summary>
+        public const string BadPasswordsFailed = "AccountReview.Status.BadPasswordsFailed";
 
         /// <summary>The "Privileges" tab; {0} = the scope.</summary>
         public const string PrivilegesChecking = "PrivilegedAccess.Status.Checking";
@@ -403,6 +439,9 @@ public static partial class L
     {
         /// <summary>{0} = the name of the object, {1} = the label of the other connection.</summary>
         public const string Comparing = "Comparison.Status.Comparing";
+
+        /// <summary>{0} = object A, {1} = object B (both of this connection).</summary>
+        public const string ComparingPair = "Comparison.Status.ComparingPair";
 
         /// <summary>{0} = the name of the object, {1} = the text of the button that compares again.</summary>
         public const string Stopped = "Comparison.Status.Stopped";
@@ -1103,6 +1142,9 @@ public static partial class L
 
         /// <summary>{0} = the domain controllers that could not be read, each with why ("dc02.contoso.test (Access is denied); …").</summary>
         public const string ExactNotRead = "ComputerReview.Status.ExactNotRead";
+
+        /// <summary>The DC list could not be read; {0} = the one DC asked, {1} = the computers that left the lists.</summary>
+        public const string ExactNotListed = "ComputerReview.Status.ExactNotListed";
 
         /// <summary>{0} = the text of the button that reads again.</summary>
         public const string ExactStopped = "ComputerReview.Status.ExactStopped";

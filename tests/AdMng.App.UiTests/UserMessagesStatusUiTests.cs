@@ -87,7 +87,10 @@ public sealed class UserMessagesStatusUiTests
         // style, next to the text it is about - and the line still says nothing.
         Assert.False(window.TemplateErrorsNote.IsVisible);
         window.BodyBox.Text = "Hasło: {unicodePwd}";
-        await UiWait.UntilAsync(() => composer.TemplateErrors is not null && window.TemplateErrorsNote.IsVisible, "the finding of the template check");
+        // The note's text becomes visible with the layout pass after the note.
+        await UiWait.UntilAsync(
+            () => composer.TemplateErrors is not null && window.TemplateErrorsNote.IsVisible && window.TemplateErrorsText.IsVisible,
+            "the finding of the template check");
         Assert.Same(Application.Current.FindResource("Ad.Note.Error"), window.TemplateErrorsNote.Style);
         Assert.True(window.TemplateErrorsText.IsVisible);
         Assert.Equal(composer.TemplateErrors, window.TemplateErrorsText.Text);

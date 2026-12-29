@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.Windows.Input;
 using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Csv;
 using AdMng.Core.Directory;
 using AdMng.Core.Formatting;
+using AdMng.Core.Model;
 using AdMng.Core.Schema;
+using AdMng.Core.Security;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Localization;
@@ -21,6 +24,9 @@ internal sealed class FieldContext(DialogServices services, IDirectorySession se
         AttributeSyntax.UnicodeString, AttributeSyntax.CaseIgnoreString, AttributeSyntax.CaseExactString,
         AttributeSyntax.PrintableString, AttributeSyntax.IA5String, AttributeSyntax.NumericString,
     ];
+
+    // The permission options of the object of the last load, read once for the check boxes of all pages.
+    private (DirectoryObject Object, Task<PermissionOptionReading> Reading)? _permissionOptions;
 
     public DialogServices Services { get; } = services;
 
@@ -41,6 +47,12 @@ internal sealed class FieldContext(DialogServices services, IDirectorySession se
     /// </summary>
     public ICommand? Reload { get; init; }
 
+    /// <summary>Writes the CSV export of the Security tab.</summary>
+    public ICsvCodec Csv { get; init; } = new CsvCodec();
+
+    /// <summary>Opens the global catalog of the sheet's DC for trustees of other domains; null: they stay SIDs.</summary>
+    public IDirectoryConnector? Connector { get; init; }
+
     public ILocalizer Localizer => Services.Localizer;
 
     public ISchemaCatalog Schema => Session.Schema;
@@ -54,6 +66,24 @@ internal sealed class FieldContext(DialogServices services, IDirectorySession se
 
     /// <summary>Mandatory attributes of the object's classes (cannot be cleared).</summary>
     public IReadOnlySet<string> Mandatory { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The permission options of <paramref name="obj"/> (an object a load returned): a new read for a new load, the same
+    /// one for every field that asks about this load. The DACL is read by itself, never with the sheet's attributes.
+    /// </summary>
+    public Task<PermissionOptionReading> ReadPermissionOptionsAsync(DirectoryObject obj, CancellationToken cancellationToken)
+    {
+        if (_permissionOptions is { } cached && ReferenceEquals(cached.Object, obj))
+        {
+            return cached.Reading;
+        }
+
+        var session = Session;
+        var dn = obj.DistinguishedName;
+        var reading = Task.Run(() => new PermissionOptionReader(session).ReadAsync(dn, cancellationToken), cancellationToken);
+        _permissionOptions = (obj, reading);
+        return reading;
+    }
 
     public bool HasSchema => Schema.Attributes.Count > 0;
 

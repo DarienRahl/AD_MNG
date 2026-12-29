@@ -502,8 +502,14 @@ public static partial class L
         /// <summary><em>Suggested</em></summary>
         public const string GroupSuggested = "Cards.GroupSuggested";
 
-        /// <summary><em>Other text attributes</em></summary>
+        /// <summary><em>Other attributes</em> (docs/dev/phase3-card-lookup.md T5; was <em>Other text attributes</em>).</summary>
         public const string GroupOther = "Cards.GroupOther";
+
+        /// <summary><em>Name suggests a card</em> – the group of attributes whose LDAP name has a card word (T5).</summary>
+        public const string GroupNameSuggestsCard = "Cards.GroupNameSuggestsCard";
+
+        /// <summary><em>only on accounts whose classes allow it</em> – an entry outside the static class chains (T5).</summary>
+        public const string OnlySomeAccounts = "Cards.OnlySomeAccounts";
 
         /// <summary><em>{0} ({1})</em> – {0} = the display name, {1} = the LDAP name.</summary>
         public const string AttributeEntry = "Cards.AttributeEntry";
@@ -522,6 +528,30 @@ public static partial class L
 
         /// <summary><em>Your account may not write it on {0} – the preview checks everyone</em> – {0} = the first person's name.</summary>
         public const string MayNotWrite = "Cards.MayNotWrite";
+
+        /// <summary>
+        /// <em>{0} cannot be used here: {1}. {2} is used instead – choose another attribute in Settings</em> – {0} = the remembered
+        /// attribute, {1} = one of the <c>Fallback…</c> reasons, {2} = the attribute used (docs/dev/phase3-card-lookup.md T6).
+        /// </summary>
+        public const string AttributeFallback = "Cards.AttributeFallback";
+
+        /// <summary><em>it is not in the schema of {0}</em> – {0} = the DNS name of the domain.</summary>
+        public const string FallbackNotInSchema = "Cards.FallbackNotInSchema";
+
+        /// <summary><em>it holds binary data</em></summary>
+        public const string FallbackBinary = "Cards.FallbackBinary";
+
+        /// <summary><em>it is secret or confidential</em></summary>
+        public const string FallbackSecret = "Cards.FallbackSecret";
+
+        /// <summary><em>a card number cannot be written to it</em></summary>
+        public const string FallbackNotWritable = "Cards.FallbackNotWritable";
+
+        /// <summary><em>The classes of this account do not allow {0}</em> – a person left out of the walk (T5), {0} = the attribute.</summary>
+        public const string ClassesDoNotAllow = "Cards.ClassesDoNotAllow";
+
+        /// <summary><em>{0} takes digits only – choose the decimal format</em> – the pane's error (T4), {0} = the attribute.</summary>
+        public const string OutputDigitsOnly = "Cards.OutputDigitsOnly";
 
 
         // ---- The status line (D15) ----

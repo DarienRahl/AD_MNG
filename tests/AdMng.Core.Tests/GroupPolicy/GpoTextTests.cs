@@ -4,7 +4,7 @@ using AdMng.Core.GroupPolicy;
 namespace AdMng.Core.Tests.GroupPolicy;
 
 /// <summary>
-/// Decoding of the GPO text files (shared by AdMng Watchdog, stage B design 8.4, and the privileged access review U4c): the
+/// Decoding of the GPO text files (shared by Sternik Watchdog, stage B design 8.4, and the privileged access review U4c): the
 /// accepted encodings and the hostile ones that fail closed.
 /// </summary>
 public sealed class GpoTextTests

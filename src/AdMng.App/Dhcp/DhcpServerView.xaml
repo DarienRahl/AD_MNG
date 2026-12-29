@@ -1,0 +1,345 @@
+<!--
+  One DHCP server (DhcpServerDocumentViewModel, Track N, stage N4 first part, docs/dev/n4-dhcp-read.md 6): header with "Show
+  leases", Refresh (while the server is read, its Cancel) and the CSV export; the status line; the lease search over every
+  scope; the scope filter (Ctrl+F, Esc); the virtualized scope list (Enter and double click show the leases) and, beside it
+  behind a splitter, the server options and the effective options of the selected scope; the findings. Read-only: nothing here
+  writes, to AD or to the server.
+-->
+<UserControl x:Class="AdMng.App.Dhcp.DhcpServerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:dhcp="clr-namespace:AdMng.Presentation.Dhcp;assembly=AdMng.Presentation"
+             xmlns:dhcpv="clr-namespace:AdMng.App.Dhcp"
+             xmlns:gp="clr-namespace:AdMng.App.GroupPolicy"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             AutomationProperties.Name="{Binding Title, Mode=OneWay}">
+  <UserControl.Resources>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+    <dhcpv:DhcpPillKindConverter x:Key="PillKind" />
+    <Style x:Key="ScopeRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name">
+        <Setter.Value>
+          <MultiBinding StringFormat="{}{0} {1}">
+            <Binding Mode="OneWay" Path="ScopeId" />
+            <Binding Mode="OneWay" Path="Name" />
+          </MultiBinding>
+        </Setter.Value>
+      </Setter>
+      <EventSetter Event="MouseDoubleClick" Handler="OnScopeDoubleClick" />
+    </Style>
+    <!-- Router, DNS servers, DNS domain and lease time are listed first and stand out. -->
+    <Style x:Key="OptionRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name">
+        <Setter.Value>
+          <MultiBinding StringFormat="{}{0} {1}: {2}">
+            <Binding Mode="OneWay" Path="OptionId" />
+            <Binding Mode="OneWay" Path="Name" />
+            <Binding Mode="OneWay" Path="ValueText" />
+          </MultiBinding>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsMain, Mode=OneWay}" Value="True">
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="FindingItemStyle" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Text, Mode=OneWay}" />
+    </Style>
+    <Style x:Key="FieldLabel" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel Margin="8,6,8,8">
+    <!-- Header: the title, show leases, refresh, export -->
+    <Grid Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <c:ObjectIconView Margin="0,0,8,0" VerticalAlignment="Center" Icon="{Binding Icon, Mode=OneWay}" Size="18" />
+      <TextBlock x:Name="TitleText"
+                 Grid.Column="1"
+                 Margin="0,0,12,0"
+                 VerticalAlignment="Center"
+                 FontWeight="SemiBold"
+                 Text="{Binding Title, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding Title, Mode=OneWay}" />
+      <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+        <Button x:Name="ShowLeasesButton" Margin="0,0,6,0" Command="{Binding ShowLeasesCommand}" Content="{l:Tr Dhcp.ShowLeasesCommand}" />
+        <c:ActionButton x:Name="RefreshButton"
+                        Margin="0,0,12,0"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding RefreshCommand}"
+                        Content="{l:Tr Dhcp.RefreshCommand}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsLoading, Mode=OneWay}"
+                        Style="{StaticResource Ad.ActionButton}" />
+        <Button x:Name="ExportCsvButton" Command="{Binding ExportCsvCommand}" Content="{l:Tr Dhcp.ExportCsv}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Status line: the read with Stop, the summary, a stopped or failed read, a changed connection. -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="0,0,0,6"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- The lease search over every scope: its results open in a tab. Enter in the field searches. -->
+    <Border x:Name="SearchPanel"
+            Margin="0,0,0,6"
+            Padding="12,8"
+            DockPanel.Dock="Top"
+            Style="{StaticResource Ad.Card}">
+      <Border.InputBindings>
+        <KeyBinding Key="Return" Command="{Binding SearchLeasesCommand}" />
+      </Border.InputBindings>
+      <WrapPanel>
+        <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
+          <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr Dhcp.LeaseSearch}" />
+          <TextBox x:Name="LeaseSearchBox"
+                   Width="240"
+                   AutomationProperties.Name="{l:Tr Dhcp.LeaseSearch}"
+                   Text="{Binding LeaseSearchText, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <Button x:Name="SearchLeasesButton"
+                Margin="0,0,12,0"
+                Command="{Binding SearchLeasesCommand}"
+                Content="{l:Tr Dhcp.SearchLeasesCommand}" />
+        <TextBlock VerticalAlignment="Center"
+                   Style="{StaticResource Ad.SecondaryText}"
+                   Text="{l:Tr Dhcp.LeaseSearchHint}"
+                   TextWrapping="Wrap" />
+      </WrapPanel>
+    </Border>
+
+    <!-- The scope filter: address, name, description and superscope (Ctrl+F, Esc) -->
+    <WrapPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+      <Grid Width="340" Margin="0,0,16,4">
+        <TextBox x:Name="SearchBox"
+                 gp:GroupPolicyUi.IsDocumentSearch="True"
+                 AutomationProperties.Name="{l:Tr Dhcp.FilterScopesPlaceholder}"
+                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                 ToolTip="{l:Tr GpEditing.SearchHint}" />
+        <TextBlock Style="{StaticResource Ad.HintText}"
+                   Text="{l:Tr Dhcp.FilterScopesPlaceholder}"
+                   Visibility="{Binding Text, ElementName=SearchBox, Converter={StaticResource Ad.EmptyToVisible}}" />
+      </Grid>
+      <TextBlock x:Name="FilterText"
+                 Margin="0,0,0,4"
+                 VerticalAlignment="Center"
+                 Style="{StaticResource Ad.SecondaryText}"
+                 Text="{Binding FilterText, Mode=OneWay}"
+                 Visibility="{Binding FilterText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+    </WrapPanel>
+
+    <TextBlock x:Name="ReadOnlyText"
+               Margin="0,6,0,0"
+               DockPanel.Dock="Bottom"
+               Style="{StaticResource Ad.SecondaryText}"
+               Text="{l:Tr Dhcp.ReadOnlyNote}" />
+
+    <Border x:Name="FindingsPanel"
+            Margin="0,6,0,0"
+            Padding="12,8"
+            DockPanel.Dock="Bottom"
+            Style="{StaticResource Ad.Card}"
+            Visibility="{Binding HasFindings, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Dhcp.Findings}" />
+        <ScrollViewer MaxHeight="120" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="FindingsList"
+                        Focusable="False"
+                        ItemContainerStyle="{StaticResource FindingItemStyle}"
+                        ItemsSource="{Binding Findings, Mode=OneWay}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type dhcp:DhcpFindingRowViewModel}">
+                <DockPanel Margin="0,1">
+                  <c:StatusPill Margin="0,0,8,0"
+                                VerticalAlignment="Top"
+                                DockPanel.Dock="Left"
+                                Kind="{Binding Severity, Mode=OneWay, Converter={StaticResource PillKind}}"
+                                Text="{Binding SeverityText, Mode=OneWay}" />
+                  <TextBlock VerticalAlignment="Center" Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <!-- The scopes and, behind the splitter, the options -->
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="360" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="440" MinWidth="260" />
+      </Grid.ColumnDefinitions>
+      <Grid>
+        <ListView x:Name="ScopesList"
+                  gp:GroupPolicyUi.KeepsSelectionInView="True"
+                  AutomationProperties.Name="{Binding Title, Mode=OneWay}"
+                  IsSynchronizedWithCurrentItem="False"
+                  ItemContainerStyle="{StaticResource ScopeRowStyle}"
+                  ItemsSource="{Binding Rows, Mode=OneWay}"
+                  ScrollViewer.CanContentScroll="True"
+                  SelectedItem="{Binding SelectedScope}"
+                  SelectionMode="Single"
+                  VirtualizingPanel.IsVirtualizing="True"
+                  VirtualizingPanel.VirtualizationMode="Recycling">
+          <ListView.InputBindings>
+            <KeyBinding Key="Return" Command="{Binding ShowLeasesCommand}" />
+          </ListView.InputBindings>
+          <ListView.ContextMenu>
+            <ContextMenu>
+              <MenuItem x:Name="ShowLeasesMenuItem" Command="{Binding ShowLeasesCommand}" FontWeight="SemiBold" Header="{l:Tr Dhcp.ShowLeasesCommand}" />
+            </ContextMenu>
+          </ListView.ContextMenu>
+          <ListView.View>
+            <GridView AllowsColumnReorder="True">
+              <GridViewColumn Width="140" Header="{l:Tr Dhcp.Column.Scope}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type dhcp:DhcpScopeRowViewModel}">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding ScopeId, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="190" Header="{l:Tr Dhcp.Column.Name}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type dhcp:DhcpScopeRowViewModel}">
+                    <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="100" DisplayMemberBinding="{Binding StateText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.State}" />
+              <GridViewColumn Width="150" DisplayMemberBinding="{Binding UtilisationText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Utilisation}" />
+              <GridViewColumn Width="100" DisplayMemberBinding="{Binding InUseText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.InUse}" />
+              <GridViewColumn Width="90" DisplayMemberBinding="{Binding FreeText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Free}" />
+              <GridViewColumn Width="150" Header="{l:Tr Dhcp.Column.Finding}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type dhcp:DhcpScopeRowViewModel}">
+                    <c:StatusPill HorizontalAlignment="Left"
+                                  Kind="{Binding Finding, Mode=OneWay, Converter={StaticResource PillKind}}"
+                                  Text="{Binding FindingText, Mode=OneWay}"
+                                  Visibility="{Binding HasFinding, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+              <GridViewColumn Width="220" DisplayMemberBinding="{Binding RangeText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Range}" />
+              <GridViewColumn Width="130" DisplayMemberBinding="{Binding SubnetMask, Mode=OneWay}" Header="{l:Tr Dhcp.Column.SubnetMask}" />
+              <GridViewColumn Width="130" DisplayMemberBinding="{Binding SuperscopeText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Superscope}" />
+              <GridViewColumn Width="150" DisplayMemberBinding="{Binding LeaseDurationText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.LeaseDuration}" />
+              <GridViewColumn Width="140" DisplayMemberBinding="{Binding ReservedText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Reserved}" />
+              <GridViewColumn Width="160" DisplayMemberBinding="{Binding PendingText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Pending}" />
+              <GridViewColumn Width="250" Header="{l:Tr Dhcp.Column.Description}">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate DataType="{x:Type dhcp:DhcpScopeRowViewModel}">
+                    <TextBlock Text="{Binding Description, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Description, Mode=OneWay}" />
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+            </GridView>
+          </ListView.View>
+        </ListView>
+        <!--
+          A list that was read and has no scope says why, with the next step: "no scope matches the filter" with "Clear
+          filters", or "no IPv4 scope" with Refresh. Not while it is read and not when it could not be read.
+        -->
+        <c:EmptyState x:Name="EmptyList"
+                      ActionCommand="{Binding EmptyState.ActionCommand, Mode=OneWay}"
+                      ActionParameter="{Binding EmptyState.ActionParameter, Mode=OneWay}"
+                      ActionText="{Binding EmptyState.ActionText, Mode=OneWay}"
+                      FocusTarget="{Binding ElementName=ScopesList, Mode=OneWay}"
+                      Icon="{Binding EmptyState.Icon, Mode=OneWay}"
+                      Message="{Binding EmptyState.Message, Mode=OneWay}" />
+      </Grid>
+
+      <gp:PaneSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <Border Grid.Column="2" Padding="12,8" Style="{StaticResource Ad.Card}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Dhcp.ServerOptions}" />
+          <ListView x:Name="ServerOptionsList"
+                    Grid.Row="1"
+                    AutomationProperties.Name="{l:Tr Dhcp.ServerOptions}"
+                    ItemContainerStyle="{StaticResource OptionRowStyle}"
+                    ItemsSource="{Binding ServerOptions, Mode=OneWay}">
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="70" DisplayMemberBinding="{Binding OptionId, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Option}" />
+                <GridViewColumn Width="150" DisplayMemberBinding="{Binding Name, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Name}" />
+                <GridViewColumn Width="190" Header="{l:Tr Dhcp.Column.Value}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type dhcp:DhcpOptionRowViewModel}">
+                      <TextBlock Text="{Binding ValueText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ValueText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="150" DisplayMemberBinding="{Binding ClassText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Class}" />
+              </GridView>
+            </ListView.View>
+          </ListView>
+          <TextBlock Grid.Row="2" Margin="0,10,0,4" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Dhcp.ScopeOptions}" />
+          <StackPanel Grid.Row="3" Orientation="Horizontal">
+            <c:ProgressRing x:Name="ScopeOptionsRing"
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center"
+                            IsActive="{Binding IsReadingOptions, Mode=OneWay}"
+                            Visibility="{Binding IsReadingOptions, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <TextBlock x:Name="ScopeOptionsText"
+                       MaxWidth="380"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{Binding ScopeOptionsText, Mode=OneWay}"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding ScopeOptionsText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+          </StackPanel>
+          <ListView x:Name="ScopeOptionsList"
+                    Grid.Row="4"
+                    AutomationProperties.Name="{l:Tr Dhcp.ScopeOptions}"
+                    ItemContainerStyle="{StaticResource OptionRowStyle}"
+                    ItemsSource="{Binding ScopeOptions, Mode=OneWay}">
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="70" DisplayMemberBinding="{Binding OptionId, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Option}" />
+                <GridViewColumn Width="140" DisplayMemberBinding="{Binding Name, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Name}" />
+                <GridViewColumn Width="180" Header="{l:Tr Dhcp.Column.Value}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type dhcp:DhcpOptionRowViewModel}">
+                      <TextBlock Text="{Binding ValueText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ValueText, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="120" DisplayMemberBinding="{Binding OriginText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Origin}" />
+                <GridViewColumn Width="150" DisplayMemberBinding="{Binding ClassText, Mode=OneWay}" Header="{l:Tr Dhcp.Column.Class}" />
+              </GridView>
+            </ListView.View>
+          </ListView>
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

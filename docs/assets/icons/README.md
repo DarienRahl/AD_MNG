@@ -1,6 +1,6 @@
-# AD Manager icon set
+# Sternik AD icon set
 
-Original vector icons for AD Manager: directory object kinds, application areas, statuses and the overlays (badges)
+Original vector icons for Sternik AD: directory object kinds, application areas, statuses and the overlays (badges)
 that the state variants are built from. They are small colourful pictures (not font glyphs), drawn for this project in
 one palette that comes from the application icon (`tools/icon/admng-icon.svg`: blue to indigo, white figures, a green
 shield).
@@ -137,9 +137,29 @@ dropped fill rules) and expects the comparison to notice each time. On Windows,
 `tests/AdMng.App.UiTests/IconSetTests.cs` loads every key and renders it at 16 and 48 px. The icons are resources
 only: the views still show their glyphs until the icons are wired in.
 
+## Application icon and the Microsoft Store pictures
+
+The application icon is not part of this set: it has its own two SVG sources, `tools/icon/admng-icon.svg` and, for 16
+to 24 px, the simplified `tools/icon/admng-icon-small.svg`. Two scripts render them – `tools/icon/render-svg.js` draws
+the SVG at each exact pixel size in Chromium (Node with Playwright), Pillow assembles the result – and what they write
+is committed:
+
+| Script | Writes |
+|---|---|
+| `tools/icon/build-icon.sh` | `src/AdMng.App/Assets/AdMng.ico` (16 to 256 px) and `docs/assets/admng-icon-256.png` |
+| `tools/icon/build-msix-assets.sh` | the pictures of the Microsoft Store edition: `packaging/msix/Assets/` – the logos the package's manifest names (the app icon in 14 target sizes from 16 to 256 px, each plated, unplated and light unplated; the app list icon at 100, 200 and 400 %; the medium tile at the same three scales with the icon at two thirds of it on a transparent background; the package logo at 100, 125, 150, 200 and 400 %) – and `packaging/msix/listing/` – the 300 x 300 app tile icon of the Store listing, uploaded in Partner Center |
+
+The Store pictures, their pixel sizes and the size of the icon in each are one list, `ASSETS` in
+`tools/packaging/check_msix.py`: the generator renders exactly that list, and the check – part of
+`tools/release/release.sh check`, so of the CI job `checks` – fails when a picture is missing, has another size, is not
+an 8-bit RGBA PNG, is not in the list or – in `Assets/` – has 204,800 bytes or more (the certification kit's limit); the
+generator deletes what the list does not name (in `Assets/` every such file or folder, in `listing/` only pictures). The
+renderer is not byte-reproducible, so CI checks the pictures instead of rendering them again. After a change of the
+application icon, run both scripts and commit what they wrote (the design is `docs/dev/microsoft-store.md`, D6).
+
 ## Licence
 
-The icons are original drawings made for AD Manager and are part of it: Apache-2.0 (see `LICENSE` in the repository
+The icons are original drawings made for Sternik AD and are part of it: Apache-2.0 (see `LICENSE` in the repository
 root). No shape was taken from another icon set.
 
 ## Gallery
@@ -209,6 +229,7 @@ root). No shape was taken from another icon set.
 | <img src="areas/powershell.svg" width="32" height="32" alt="powershell"> | `powershell` | `Icon.Powershell` | PowerShell (generated scripts, the console) |
 | <img src="areas/dns.svg" width="32" height="32" alt="dns"> | `dns` | `Icon.Dns` | DNS |
 | <img src="areas/dhcp.svg" width="32" height="32" alt="dhcp"> | `dhcp` | `Icon.Dhcp` | DHCP |
+| <img src="areas/card.svg" width="32" height="32" alt="card"> | `card` | `Icon.Card` | Access cards (RFID): Find card owner and the card settings |
 
 ### Statuses
 

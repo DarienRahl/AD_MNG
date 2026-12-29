@@ -1,0 +1,384 @@
+<!--
+  The body of the change plan preview (ChangePlanPreviewViewModel; docs/dev/k-computers-and-gpo.md 3.3): the notes, the
+  note that the undo plan is shown, and the tabs - "Changes" (the settings an editor's save changes, the rows of the plan
+  and the differences of a selected file), the PowerShell equivalent, the results and - only when the plan generated
+  passwords (the PowerShell window's plan, docs/dev/r2b-powershell-create.md 6) - "Passwords": each is masked until it is
+  shown, copied through the protected clipboard, or exported after a warning, and the results tab says where they are.
+  It has no status line, no title and no footer buttons: the window that hosts it (the preview window, "Copy user") has
+  those. Its DataContext is the preview's view model; while it has none, nothing of it is shown by its host. The results
+  tab is selected after an execution.
+-->
+<UserControl x:Class="AdMng.App.Views.ChangePlanPreviewBody"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:batch="clr-namespace:AdMng.Presentation.BatchEditing;assembly=AdMng.Presentation"
+             xmlns:c="clr-namespace:AdMng.App.Controls"
+             xmlns:changes="clr-namespace:AdMng.Presentation.Changes;assembly=AdMng.Presentation"
+             xmlns:conv="clr-namespace:AdMng.App.Converters"
+             xmlns:dlg="clr-namespace:AdMng.Presentation.Dialogs;assembly=AdMng.Presentation"
+             xmlns:l="clr-namespace:AdMng.App.Localization"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             Focusable="False">
+  <UserControl.Resources>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+    <conv:RowSeverityToGlyphConverter x:Key="RowSeverityGlyph" />
+    <conv:NotEmptyToBooleanConverter x:Key="NotEmpty" />
+    <Style x:Key="PreviewRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Attribute, Mode=OneWay}" />
+    </Style>
+    <Style x:Key="SettingChangeRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Setting, Mode=OneWay}" />
+    </Style>
+    <!-- The view model, for the copy buttons inside the password rows. -->
+    <c:BindingProxy x:Key="PreviewProxy" Data="{Binding}" />
+
+    <Style x:Key="PasswordRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="30" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+
+    <!-- A setting in the operator's language (its technical line as tool tip, K6), or a text line of the file -->
+    <DataTemplate x:Key="DiffLineTemplate" DataType="{x:Type changes:PreviewDiffLineViewModel}">
+      <TextBlock x:Name="LineText" FontFamily="Consolas" Text="{Binding Text, Mode=OneWay}" ToolTip="{Binding ToolTip, Mode=OneWay}" />
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static changes:PreviewDiffKind.Added}">
+          <Setter TargetName="LineText" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static changes:PreviewDiffKind.Removed}">
+          <Setter TargetName="LineText" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+          <Setter TargetName="LineText" Property="TextDecorations" Value="Strikethrough" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static changes:PreviewDiffKind.Changed}">
+          <Setter TargetName="LineText" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind, Mode=OneWay}" Value="{x:Static changes:PreviewDiffKind.Unchanged}">
+          <Setter TargetName="LineText" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <ItemsControl x:Name="NotesList"
+                  Margin="0,0,0,6"
+                  DockPanel.Dock="Top"
+                  Focusable="False"
+                  ItemsSource="{Binding Notes, Mode=OneWay}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <Border Margin="0,0,0,4" Padding="12,6" Style="{StaticResource Ad.Card}">
+            <TextBlock Text="{Binding Mode=OneWay}" TextWrapping="Wrap" />
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <!-- A note: what the plan shown is, while it waits to be executed. -->
+    <ContentControl x:Name="RollbackNote"
+                    Margin="0,0,0,6"
+                    DockPanel.Dock="Top"
+                    Style="{StaticResource Ad.Note.Attention}"
+                    Visibility="{Binding IsRollbackNoteShown, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+      <TextBlock x:Name="RollbackNoteText"
+                 AutomationProperties.LiveSetting="Polite"
+                 Text="{l:Tr PlanPreview.RollbackShown}"
+                 TextWrapping="Wrap" />
+    </ContentControl>
+
+    <TabControl x:Name="PreviewTabs">
+      <TabItem x:Name="ChangesTab" Header="{l:Tr PlanPreview.Changes}">
+        <Grid Margin="0,6,0,0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="90" />
+          </Grid.RowDefinitions>
+
+          <!-- "Zmiany ustawień": what an editor's save changes, in its language -->
+          <Expander x:Name="SettingChangesExpander"
+                    Margin="0,0,0,8"
+                    Header="{Binding SettingChangesTitle, Mode=OneWay}"
+                    IsExpanded="{Binding AreSettingChangesExpanded, Mode=OneTime}"
+                    Visibility="{Binding HasSettingChanges, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+            <ListView x:Name="SettingChangesList"
+                      MaxHeight="220"
+                      Margin="0,4,0,0"
+                      AutomationProperties.Name="{Binding SettingChangesTitle, Mode=OneWay}"
+                      ItemContainerStyle="{StaticResource SettingChangeRowStyle}"
+                      ItemsSource="{Binding SettingChanges, Mode=OneTime}">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="240" Header="{l:Tr GpEditing.ColumnArea}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type changes:GroupPolicySettingChange}">
+                          <TextBlock Text="{Binding Group, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Group, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  <GridViewColumn Width="280" Header="{l:Tr AdmTemplates.ColumnSetting}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type changes:GroupPolicySettingChange}">
+                          <TextBlock Text="{Binding Setting, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Setting, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  <GridViewColumn Width="220" Header="{l:Tr Batch.Before}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type changes:GroupPolicySettingChange}">
+                          <TextBlock Text="{Binding Before, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Before, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  <GridViewColumn Width="220" Header="{l:Tr Batch.After}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type changes:GroupPolicySettingChange}">
+                          <TextBlock Text="{Binding After, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding After, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </Expander>
+
+          <ListView x:Name="RowsList"
+                    Grid.Row="1"
+                    AutomationProperties.Name="{l:Tr PlanPreview.Changes}"
+                    ItemContainerStyle="{StaticResource PreviewRowStyle}"
+                    ItemsSource="{Binding Rows, Mode=OneWay}"
+                    SelectedItem="{Binding SelectedRow}"
+                    SelectionMode="Single">
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="34">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type batch:PreviewRowViewModel}">
+                      <TextBlock x:Name="SeverityGlyph"
+                                 FontSize="13"
+                                 Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                 Style="{StaticResource Ad.GlyphText}"
+                                 Text="{Binding Severity, Mode=OneWay, Converter={StaticResource RowSeverityGlyph}}"
+                                 ToolTip="{Binding IssueText, Mode=OneWay}"
+                                 ToolTipService.IsEnabled="{Binding IssueText, Mode=OneWay, Converter={StaticResource NotEmpty}}" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Severity, Mode=OneWay}" Value="{x:Static batch:RowSeverity.Warning}">
+                          <Setter TargetName="SeverityGlyph" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Severity, Mode=OneWay}" Value="{x:Static batch:RowSeverity.Error}">
+                          <Setter TargetName="SeverityGlyph" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="210" Header="{l:Tr PlanPreview.Object}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type batch:PreviewRowViewModel}">
+                      <TextBlock x:Name="NameText"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                 Text="{Binding Name, Mode=OneWay}"
+                                 TextTrimming="CharacterEllipsis"
+                                 ToolTip="{Binding Dn, Mode=OneWay}" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsFirstOfObject, Mode=OneWay}" Value="True">
+                          <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold" />
+                          <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="170" DisplayMemberBinding="{Binding Action, Mode=OneWay}" Header="{l:Tr Batch.Action}" />
+                <GridViewColumn Width="230" Header="{l:Tr PlanPreview.Item}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type batch:PreviewRowViewModel}">
+                      <TextBlock Text="{Binding Attribute, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Attribute, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="170" Header="{l:Tr Batch.Before}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type batch:PreviewRowViewModel}">
+                      <TextBlock Text="{Binding Before, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Before, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="170" Header="{l:Tr Batch.After}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type batch:PreviewRowViewModel}">
+                      <TextBlock Text="{Binding After, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding After, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+          <TextBlock x:Name="DiffHeaderText"
+                     Grid.Row="2"
+                     Margin="0,8,0,4"
+                     Style="{StaticResource Ad.SectionHeader}"
+                     Text="{Binding DiffHeader, Mode=OneWay}" />
+          <ListBox x:Name="DiffList"
+                   Grid.Row="3"
+                   AutomationProperties.Name="{l:Tr PlanPreview.Diff}"
+                   ItemTemplate="{StaticResource DiffLineTemplate}"
+                   ItemsSource="{Binding DiffLines, Mode=OneWay}"
+                   VirtualizingPanel.IsVirtualizing="True" />
+        </Grid>
+      </TabItem>
+      <TabItem x:Name="PowerShellTab" Header="{l:Tr PlanPreview.PowerShell}">
+        <DockPanel Margin="0,6,0,0">
+          <Button x:Name="CopyPowerShellButton"
+                  Margin="0,0,0,6"
+                  HorizontalAlignment="Right"
+                  Command="{Binding CopyPowerShellCommand}"
+                  Content="{l:Tr PlanPreview.CopyPowerShell}"
+                  DockPanel.Dock="Top" />
+          <TextBox x:Name="PowerShellBox"
+                   AutomationProperties.Name="{l:Tr PlanPreview.PowerShell}"
+                   FontFamily="Consolas"
+                   HorizontalScrollBarVisibility="Auto"
+                   IsReadOnly="True"
+                   Text="{Binding PowerShellScript, Mode=OneWay}"
+                   VerticalScrollBarVisibility="Auto" />
+        </DockPanel>
+      </TabItem>
+      <TabItem x:Name="ResultsTab"
+               Header="{l:Tr PlanPreview.Results}"
+               Visibility="{Binding IsResultsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <DockPanel Margin="0,6,0,0">
+          <ContentControl x:Name="PasswordsNote"
+                          Margin="0,0,0,6"
+                          DockPanel.Dock="Top"
+                          Style="{StaticResource Ad.Note.Info}"
+                          Visibility="{Binding HasGeneratedPasswords, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+            <TextBlock Text="{l:Tr PendingPlan.PasswordsWhere}" TextWrapping="Wrap" />
+          </ContentControl>
+          <ListView x:Name="ResultsList"
+                    AutomationProperties.Name="{l:Tr PlanPreview.Results}"
+                    ItemsSource="{Binding ResultRows, Mode=OneWay}">
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="260" DisplayMemberBinding="{Binding Name, Mode=OneWay}" Header="{l:Tr PlanPreview.Object}" />
+                <GridViewColumn Width="160" DisplayMemberBinding="{Binding StatusText, Mode=OneWay}" Header="{l:Tr GroupPolicy.ColumnResult}" />
+                <GridViewColumn Width="560" Header="{l:Tr GroupPolicy.ColumnDescription}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type batch:ResultRowViewModel}">
+                      <TextBlock Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+      <!-- The generated passwords: only here, only after the execution, and only until the window closes (CLAUDE.md rule 2). -->
+      <TabItem x:Name="PasswordsTab"
+               Header="{l:Tr PendingPlan.PasswordsTab}"
+               Visibility="{Binding HasGeneratedPasswords, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <DockPanel Margin="0,6,0,0">
+          <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+            <Button x:Name="ExportPasswordsButton"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Top"
+                    Command="{Binding ExportPasswordsCommand}"
+                    Content="{l:Tr PendingPlan.PasswordsExport}"
+                    DockPanel.Dock="Right" />
+            <TextBlock x:Name="PasswordsHintText"
+                       VerticalAlignment="Center"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{l:Tr ObjectDialogs.GeneratedPasswordsHint}"
+                       TextWrapping="Wrap" />
+          </DockPanel>
+          <ListView x:Name="PasswordsList"
+                    AutomationProperties.Name="{l:Tr PendingPlan.PasswordsTab}"
+                    ItemContainerStyle="{StaticResource PasswordRowStyle}"
+                    ItemsSource="{Binding GeneratedPasswords, Mode=OneWay}"
+                    SelectionMode="Single">
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Width="260" Header="{l:Tr PlanPreview.Object}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type dlg:PasswordResultViewModel}">
+                      <DockPanel ToolTip="{Binding Dn, Mode=OneWay}">
+                        <Grid Margin="0,0,6,0" DockPanel.Dock="Left">
+                          <TextBlock AutomationProperties.Name="{l:Tr SessionLog.Succeeded}"
+                                     FontSize="12"
+                                     Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                     Style="{StaticResource Ad.GlyphText}"
+                                     Text="{x:Static c:Glyphs.Completed}"
+                                     ToolTip="{l:Tr SessionLog.Succeeded}"
+                                     Visibility="{Binding Succeeded, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                          <TextBlock AutomationProperties.Name="{l:Tr SessionLog.Failed}"
+                                     FontSize="12"
+                                     Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                     Style="{StaticResource Ad.GlyphText}"
+                                     Text="{x:Static c:Glyphs.Error}"
+                                     ToolTip="{l:Tr SessionLog.Failed}"
+                                     Visibility="{Binding Succeeded, Mode=OneWay, Converter={StaticResource Ad.InverseBoolToVisibility}}" />
+                        </Grid>
+                        <TextBlock VerticalAlignment="Center" Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="300" Header="{l:Tr Batch.Password}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type dlg:PasswordResultViewModel}">
+                      <DockPanel>
+                        <Button Margin="2,0,0,0"
+                                AutomationProperties.Name="{l:Tr Common.Copy}"
+                                Command="{Binding Data.CopyPasswordCommand, Source={StaticResource PreviewProxy}}"
+                                CommandParameter="{Binding Mode=OneWay}"
+                                Content="{x:Static c:Glyphs.Copy}"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource Ad.SmallIconButton}"
+                                ToolTip="{l:Tr Common.Copy}" />
+                        <ToggleButton Margin="2,0,0,0"
+                                      AutomationProperties.Name="{l:Tr ResetPassword.Reveal}"
+                                      Content="{x:Static c:DialogGlyphs.Reveal}"
+                                      DockPanel.Dock="Right"
+                                      FontFamily="{StaticResource Ad.IconFont}"
+                                      FontSize="10"
+                                      Height="22"
+                                      MinHeight="0"
+                                      IsChecked="{Binding IsRevealed}"
+                                      MinWidth="22"
+                                      Padding="2"
+                                      ToolTip="{l:Tr ResetPassword.Reveal}" />
+                        <TextBlock VerticalAlignment="Center"
+                                   FontFamily="{StaticResource Ad.Font.Mono}"
+                                   Text="{Binding DisplayedPassword, Mode=OneWay}"
+                                   TextTrimming="CharacterEllipsis" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+                <GridViewColumn Width="420" Header="{l:Tr Batch.Message}">
+                  <GridViewColumn.CellTemplate>
+                    <DataTemplate DataType="{x:Type dlg:PasswordResultViewModel}">
+                      <TextBlock Text="{Binding Message, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Message, Mode=OneWay}" />
+                    </DataTemplate>
+                  </GridViewColumn.CellTemplate>
+                </GridViewColumn>
+              </GridView>
+            </ListView.View>
+          </ListView>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

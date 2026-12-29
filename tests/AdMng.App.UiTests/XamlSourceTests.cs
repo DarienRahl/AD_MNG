@@ -5,6 +5,7 @@ using System.Resources;
 using System.Text.RegularExpressions;
 using AdMng.App.Services;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Pki.Certificates;
 
 namespace AdMng.App.UiTests;
 
@@ -69,11 +70,23 @@ public sealed partial class XamlSourceTests
     /// </summary>
     private static readonly string[] PagesWithAStatusLine =
     [
+        "Cards/CardOwnerWindow.xaml",
         "Computers/ComputerReviewWindow.xaml",
         "Computers/RemoteComputerWindow.xaml",
         "Correspondence/CorrespondenceWindow.xaml",
+        "Delegation/DelegateControlWindow.xaml",
+        "Delegation/DelegationReviewWindow.xaml",
+        "Dhcp/DhcpLeasesView.xaml",
+        "Dhcp/DhcpServerView.xaml",
+        "Dhcp/DhcpServersView.xaml",
+        "DnsZones/DnsRecordsView.xaml",
+        "DnsZones/DnsReviewView.xaml",
+        "DnsZones/DnsZonesView.xaml",
+        "EventLogs/ComputerLogonsView.xaml",
+        "EventLogs/DcHistoryView.xaml",
         "EventLogs/EventLogReaderView.xaml",
         "EventLogs/FailedLogonsView.xaml",
+        "EventLogs/HardeningView.xaml",
         "EventLogs/LockoutView.xaml",
         "GroupPolicy/AdministrativeTemplatesEditorView.xaml",
         "GroupPolicy/CentralStoreUpdateWindow.xaml",
@@ -89,6 +102,9 @@ public sealed partial class XamlSourceTests
         "GroupPolicy/GroupPolicyScopeView.xaml",
         "GroupPolicy/SecuritySettingsEditorView.xaml",
         "GroupPolicy/WmiFiltersView.xaml",
+        "Helpdesk/BitLockerSearchWindow.xaml",
+        "Helpdesk/PasswordPoliciesWindow.xaml",
+        "Permissions/PermissionOptionsWindow.xaml",
         "Pki/PkiOverviewView.xaml",
         "Pki/PkiReadinessView.xaml",
         "Pki/PkiSecurityReviewView.xaml",
@@ -96,24 +112,48 @@ public sealed partial class XamlSourceTests
         "PowerShell/PowerShellGridWindow.xaml",
         "PowerShell/PowerShellWindow.xaml",
         "Readiness/ReadinessView.xaml",
+        "Reports/ContainerCountsWindow.xaml",
+        "Reports/LargeGroupsWindow.xaml",
+        "Reports/MembershipReportWindow.xaml",
         "Views/AccountReviewWindow.xaml",
+        "Views/BasketWindow.xaml",
         "Views/BatchEditorWindow.xaml",
         "Views/ChangeDomainControllerWindow.xaml",
         "Views/ChangePlanPreviewWindow.xaml",
         "Views/CompareObjectsWindow.xaml",
+        "Views/CompareOusWindow.xaml",
         "Views/ConnectWindow.xaml",
         "Views/ContainerPickerWindow.xaml",
+        "Views/CopyMembershipsWindow.xaml",
+        "Views/CopyUserWindow.xaml",
+        "Views/ExtractValuesWindow.xaml",
         "Views/FilterEditorWindow.xaml",
         "Views/FindWindow.xaml",
+        "Views/GroupSyncWindow.xaml",
+        "Views/InactiveAccountsWindow.xaml",
+        "Views/MailAddressesWindow.xaml",
         "Views/NewObjectWindow.xaml",
         "Views/ObjectListView.xaml",
         "Views/ObjectPickerWindow.xaml",
+        "Views/PasteListWindow.xaml",
+        "Views/Pki/CertificatesCaDatabaseView.xaml",
+        "Views/Pki/CertificatesChecksView.xaml",
+        "Views/Pki/CertificatesDirectoryView.xaml",
+        "Views/Pki/CertificatesFolderView.xaml",
+        "Views/Pki/CertificatesIssueView.xaml",
+        "Views/Pki/CertificatesRequestView.xaml",
+        "Views/Pki/CertificatesStartView.xaml",
+        "Views/Pki/PkiRepairWindow.xaml",
         "Views/PropertiesWindow.xaml",
+        "Views/QuarantineDeleteWindow.xaml",
         "Views/RecycleBinWindow.xaml",
         "Views/ResetPasswordWindow.xaml",
         "Views/SavedViewEditorWindow.xaml",
         "Views/SessionLogWindow.xaml",
         "Views/SettingsWindow.xaml",
+        "Views/SheetEditorWindow.xaml",
+        "Views/SurnameChangeWindow.xaml",
+        "Views/UpnSuffixWindow.xaml",
         "Views/UserMessagesWindow.xaml",
         "Views/Watchdog/WatchdogView.xaml",
     ];
@@ -129,9 +169,13 @@ public sealed partial class XamlSourceTests
     /// batch editor and says its status in that window's one line. The dialog that asks for the restart of a computer hands its
     /// request to the remote actions window, which says what became of it. The pages of the Watchdog tab and its trust window:
     /// the tab has one line, and the pages it hosts say their reads, saves and tests there. The two small windows of the
-    /// correspondence window: a read-only report and a prompt for text - they start no operation. The card step and its settings
+    /// correspondence window: a read-only report and a prompt for text - they start no operation. The body of the change plan
+    /// preview, hosted by the preview window and by "Copy user": the line of the window says how the plan is executed. The card step and its settings
     /// pane of docs/dev/phase3-card-assignment.md, unit 4: the walk is hosted in the first step of the batch editor and says its
-    /// summary and its reads in that window's one line; what stays in the step are notes.)
+    /// summary and its reads in that window's one line; what stays in the step are notes. The body of the pasted list, hosted
+    /// by "Paste a list" and "Synchronise group members": the line of the window says what the list does. The Security tab of
+    /// the property sheets: the sheet's line says its read, its count and Stop, as for the other tabs. The DNS record
+    /// editor hands its request to the records tab, which plans, previews and says how it went.)
     /// <see cref="AConvertedViewWithoutAStatusLine_HasNoStatusLine"/> keeps a status line out of it, and
     /// <see cref="NoXamlFile_HasAProgressBarThatSaysStatus"/> the progress bars - as it does for every view.
     /// </summary>
@@ -149,13 +193,17 @@ public sealed partial class XamlSourceTests
         "Controls/HtmlPreviewView.xaml",
         "Correspondence/ReportWindow.xaml",
         "Correspondence/TextPromptWindow.xaml",
+        "DnsZones/DnsRecordEditorWindow.xaml",
         "GroupPolicy/GpoCopySettingsWindow.xaml",
         "GroupPolicy/GroupPolicyHealthPanel.xaml",
         "GroupPolicy/GroupPolicyNotes.xaml",
         "GroupPolicy/NewGpoWindow.xaml",
         "GroupPolicy/WmiFilterEditorWindow.xaml",
         "PowerShell/PowerShellEditor.xaml",
+        "SecurityView/SecurityPageView.xaml",
+        "Views/ChangePlanPreviewBody.xaml",
         "Views/LogonHoursWindow.xaml",
+        "Views/PasteListBody.xaml",
         "Views/Watchdog/WatchdogCertificateTrustWindow.xaml",
         "Views/Watchdog/WatchdogChannelEditorView.xaml",
         "Views/Watchdog/WatchdogChannelsView.xaml",
@@ -201,8 +249,14 @@ public sealed partial class XamlSourceTests
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
         // The palette and the descriptor lists of the feature partials (ShellViewModel.GroupPolicy.cs, ...) it spreads in.
+        // An id is written as a literal, or as a constant of PkiPageIds (the Certificates window and its navigator share them).
+        var pageIds = typeof(PkiPageIds).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral)
+            .ToDictionary(f => f.Name, f => (string)f.GetRawConstantValue()!, StringComparer.Ordinal);
         var ids = System.IO.Directory.EnumerateFiles(Path.Combine(SourceDirectory(), "..", "AdMng.Presentation", "Shell"), "ShellViewModel*.cs")
-            .SelectMany(file => DescriptorId().Matches(File.ReadAllText(file)).Select(m => m.Groups["id"].Value))
+            .Select(File.ReadAllText)
+            .SelectMany(text => DescriptorId().Matches(text).Select(m => m.Groups["id"].Value)
+                .Concat(PageIdDescriptor().Matches(text).Select(m => pageIds[m.Groups["name"].Value])))
             .ToHashSet(StringComparer.Ordinal);
         var used = XamlFiles()
             .SelectMany(file => CommandId().Matches(File.ReadAllText(file)).Select(m => (File: Path.GetFileName(file), Id: m.Groups["id"].Value)))
@@ -244,6 +298,46 @@ public sealed partial class XamlSourceTests
 
         Assert.True(used > 1000, $"only {used} references found");
         Assert.Equal([], missing.Distinct(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void AStaticResource_NamesAKeyDefinedAboveIt_WhenItsOwnFileDefinesTheKey()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
+
+        // WPF reads a dictionary from the top: a {StaticResource} that names a key defined further down the same file is
+        // not found, and the template that holds it throws when it is first applied ("Cannot find resource named ...").
+        // The settings renewal did this once (Ad.HorizontalDivider in Ad.SettingsNavItem) and every settings test failed.
+        var checkedReferences = 0;
+        var forward = new List<string>();
+        foreach (var file in XamlFiles())
+        {
+            // Comments become blanks of the same length, so the offsets of the markup stay as they were.
+            var text = XmlComment().Replace(File.ReadAllText(file), m => new string(' ', m.Length));
+            var defined = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (Match definition in ResourceKeyDefinition().Matches(text))
+            {
+                defined.TryAdd(definition.Groups["key"].Value, definition.Index);
+            }
+
+            foreach (Match reference in ResourceReference().Matches(text))
+            {
+                var key = reference.Groups["key"].Value;
+                if (reference.Groups["kind"].Value != "StaticResource" || !defined.TryGetValue(key, out var definedAt))
+                {
+                    continue;
+                }
+
+                checkedReferences++;
+                if (definedAt > reference.Index)
+                {
+                    forward.Add($"{Path.GetFileName(file)}: {key}");
+                }
+            }
+        }
+
+        Assert.True(checkedReferences > 100, $"only {checkedReferences} references found");
+        Assert.Equal([], forward.Distinct(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -494,7 +588,7 @@ public sealed partial class XamlSourceTests
     /// <summary>
     /// The card step (docs/dev/phase3-card-assignment.md D3, D4, D15): the batch editor keeps its one status line and the step adds
     /// none; the scan box takes no input method and has no undo of its own, and Ctrl+Z on it is <em>Undo last scan</em>; the
-    /// notes are live regions (the ready note polite); no button of the step is a default button, every key binding with a
+    /// notes are live regions (the ready note and the attribute's attention note polite); no button of the step is a default button, every key binding with a
     /// letter has Ctrl or Alt (a reader in keyboard mode sends no modifiers), and no text of the step has an underscore, so no
     /// button gets a plain-letter access key.
     /// </summary>
@@ -511,7 +605,7 @@ public sealed partial class XamlSourceTests
 
         // The keyboard of the card window (D4) is the window's, not the step's; the note of a card read on a later step is an
         // assertive live region of the window (unit 4b).
-        Assert.Contains("b:CardScanInput.Walk=\"{Binding Cards, Mode=OneWay}\"", editor, StringComparison.Ordinal);
+        Assert.Contains("b:CardScanInput.Target=\"{Binding Cards, Mode=OneWay}\"", editor, StringComparison.Ordinal);
         Assert.DoesNotContain("CardScanInput", step, StringComparison.Ordinal);
         Assert.Matches(@"x:Name=""CardsStepNoteText""\s+AutomationProperties.LiveSetting=""Assertive""", editor);
         Assert.DoesNotMatch(StatusLineElement(), step);
@@ -523,6 +617,7 @@ public sealed partial class XamlSourceTests
         Assert.Matches(@"<KeyBinding Key=""Z""\s+Command=""\{Binding UndoLastScanCommand\}""\s+Modifiers=""Control"" />", scanBox);
 
         Assert.Matches(@"x:Name=""ReadyNoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
+        Assert.Matches(@"x:Name=""AttributeWarningText""\s+AutomationProperties.LiveSetting=""Polite""", step);
         Assert.Matches(@"x:Name=""NoteText""\s+AutomationProperties.LiveSetting=""Polite""", step);
         Assert.Matches(@"x:Name=""ConflictText""\s+AutomationProperties.LiveSetting=""Assertive""", step);
         Assert.Equal(2, Regex.Matches(step, @"Property=""AutomationProperties.LiveSetting"" Value=""Assertive""").Count);
@@ -541,6 +636,107 @@ public sealed partial class XamlSourceTests
         var keys = TrKey().Matches(step + pane).Select(m => m.Groups["key"].Value).Distinct(StringComparer.Ordinal).ToList();
         Assert.True(keys.Count > 50, $"only {keys.Count} texts");
         Assert.Equal([], keys.Where(k => (english.GetString(k) ?? string.Empty).Contains('_') || (polish.GetString(k) ?? string.Empty).Contains('_')));
+    }
+
+    /// <summary>
+    /// The window of <em>Find card owner</em> (docs/dev/phase3-card-lookup.md L2, L3, L8): one status line; the window is a card
+    /// window of the keyboard (<c>b:CardScanInput.Target</c>); its scan box takes no input method and has no undo of its own, and
+    /// there is no Ctrl+Z (the lookup has no undo); the ready note is a polite live region with the guard's note as its tool tip,
+    /// the summary an assertive one; <em>Find</em> is an action button; the empty state shows the card picture; no button is a
+    /// default button, every key binding with a letter has Ctrl or Alt and no text of the window has an underscore, so no key of a
+    /// scan presses a button.
+    /// </summary>
+    [Fact]
+    public void TheLookupWindow_HasOneStatusLine_IsACardWindowOfTheKeyboard_AndNoKeyOfAScanPressesAButton()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
+        var window = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Cards", "CardOwnerWindow.xaml")));
+        var pane = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Cards", "CardSettingsView.xaml")));
+
+        AssertOneStatusLine("Cards/CardOwnerWindow.xaml", window);
+        Assert.Contains("b:CardScanInput.Target=\"{Binding Mode=OneWay}\"", window, StringComparison.Ordinal);
+        Assert.Contains("<local:CardSettingsView />", window, StringComparison.Ordinal);
+
+        var scanBox = Regex.Match(window, @"<TextBox x:Name=""ScanBox""[^>]*/>", RegexOptions.Singleline).Value;
+        Assert.Contains("InputMethod.IsInputMethodEnabled=\"False\"", scanBox, StringComparison.Ordinal);
+        Assert.Contains("IsUndoEnabled=\"False\"", scanBox, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"<KeyBinding Key=""Z""", window);
+
+        Assert.Matches(@"x:Name=""ReadyNoteText""\s+AutomationProperties.LiveSetting=""Polite""", window);
+        Assert.Matches(@"x:Name=""ReadyNoteHost""[^>]*ToolTip=""\{Binding GuardNote, Mode=OneWay\}""", window);
+        Assert.Matches(@"x:Name=""AnnouncementText""\s+AutomationProperties.LiveSetting=""Assertive""", window);
+        Assert.Matches(@"<c:ActionButton x:Name=""FindButton""", window);
+        // Find follows the scan box in the tab order, as it does on the screen.
+        Assert.True(window.IndexOf("x:Name=\"ScanBox\"", StringComparison.Ordinal) < window.IndexOf("x:Name=\"FindButton\"", StringComparison.Ordinal),
+            "the scan box is declared after Find, so Tab from the box skips it");
+
+        // The result cards are no list of one Tab stop (a list box's default): Tab reaches the buttons of every card (L9).
+        var results = Regex.Match(window, @"<ListBox x:Name=""ResultsList""[^>]*>", RegexOptions.Singleline).Value;
+        Assert.Contains("KeyboardNavigation.TabNavigation=\"Continue\"", results, StringComparison.Ordinal);
+        Assert.Matches(@"<c:EmptyState x:Name=""OwnerEmptyState""[^>]*Icon=""\{x:Static icons:ObjectIcon.Card\}""", window);
+
+        Assert.DoesNotContain("IsDefault", window, StringComparison.Ordinal);
+        var letters = Regex.Matches(window, @"<KeyBinding Key=""[A-Z]""[^>]*>").Select(m => m.Value).ToList();
+        Assert.All(letters, binding => Assert.Matches(@"Modifiers=""(Control|Alt)""", binding));
+
+        var english = Resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false)!;
+        var polish = Resources.GetResourceSet(CultureInfo.GetCultureInfo("pl"), createIfNotExists: true, tryParents: false)!;
+        var keys = TrKey().Matches(window + pane).Select(m => m.Groups["key"].Value).Distinct(StringComparer.Ordinal).ToList();
+        Assert.True(keys.Count > 30, $"only {keys.Count} texts");
+        Assert.Equal([], keys.Where(k => (english.GetString(k) ?? string.Empty).Contains('_') || (polish.GetString(k) ?? string.Empty).Contains('_')));
+    }
+
+    /// <summary>
+    /// The settings window (docs/dev/v5-settings.md D2, D3, D5, D8; unit 2): the category list and the page host choose by id -
+    /// <c>SelectedValuePath</c>, never an index - and the host has a page for every category of the catalog in its order plus the
+    /// search results; every card names a card of the catalog of its page's category; Ctrl+Tab and Ctrl+Shift+Tab are the
+    /// window's; only Save is a default button; the numbers, the switches and the combo boxes of the cards take the window's
+    /// styles.
+    /// </summary>
+    [Fact]
+    public void TheSettingsWindow_ChoosesItsPagesById_AndEveryCardIsACardOfTheCatalog()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Runs with the Windows test suite.");
+        var xaml = WithoutComments(File.ReadAllText(Path.Combine(SourceDirectory(), "Views", "SettingsWindow.xaml")));
+
+        Assert.DoesNotContain("SelectedIndex", xaml, StringComparison.Ordinal);
+        Assert.Matches(@"<ListBox x:Name=""CategoryList""[^>]*SelectedValue=""\{Binding SelectedCategoryId\}""[^>]*SelectedValuePath=""Id""", xaml);
+        Assert.Matches(@"<c:SettingsPages x:Name=""SettingsTabs""[^>]*SelectedValue=""\{Binding ShownPageId, Mode=OneWay\}""[^>]*SelectedValuePath=""Tag""", xaml);
+
+        // The pages: one per category of the catalog, in its order, then the search results.
+        var tags = Regex.Matches(xaml, @"<TabItem x:Name=""(?<name>\w+)""[^>]*Tag=""(?<tag>\w+)""").Select(m => m.Groups["tag"].Value).ToList();
+        Assert.Equal([.. AdMng.Presentation.Settings.Catalog.SettingsCatalog.Categories.Select(c => c.Id), "search"], tags);
+
+        // Every card is a card of the catalog, on the page of its category.
+        var pages = Regex.Split(xaml, @"<TabItem ").Skip(1).ToList();
+        var cards = 0;
+        foreach (var page in pages)
+        {
+            var tag = Regex.Match(page, @"Tag=""(?<tag>\w+)""").Groups["tag"].Value;
+            foreach (var id in Regex.Matches(page, @"CardId=""(?<id>[\w.]+)""").Select(m => m.Groups["id"].Value))
+            {
+                cards++;
+                Assert.Equal(tag, AdMng.Presentation.Settings.Catalog.SettingsCatalog.Card(id).CategoryId);
+            }
+        }
+
+        Assert.True(cards > 70, $"only {cards} cards");
+
+        // D4: the header of a category page stays put - it comes before the ScrollViewer of the cards, not inside it.
+        foreach (var page in pages.Take(AdMng.Presentation.Settings.Catalog.SettingsCatalog.Categories.Count))
+        {
+            var header = page.IndexOf("Style=\"{StaticResource PageHeader}\"", StringComparison.Ordinal);
+            var viewer = page.IndexOf("<ScrollViewer", StringComparison.Ordinal);
+            Assert.True(header >= 0 && header < viewer, $"the header of {page[..page.IndexOf('>', StringComparison.Ordinal)]} scrolls with the cards");
+        }
+
+        Assert.Matches(@"<KeyBinding Key=""Tab""\s+Command=""\{Binding NextCategoryCommand\}""\s+Modifiers=""Control"" />", xaml);
+        Assert.Matches(@"<KeyBinding Key=""Tab""\s+Command=""\{Binding PreviousCategoryCommand\}""\s+Modifiers=""Control\+Shift"" />", xaml);
+        Assert.Single(Regex.Matches(xaml, @"IsDefault=""True"""));
+        Assert.Matches(@"x:Name=""SaveButton""[^>]*IsDefault=""True""", xaml);
+        Assert.Matches(@"x:Name=""UnsavedChangesText""\s+AutomationProperties.LiveSetting=""Polite""", xaml);
+        Assert.Matches(@"x:Name=""SearchResultsText""[^>]*AutomationProperties.LiveSetting=""Polite""", xaml);
+        Assert.Matches(@"x:Name=""ErrorMessage""\s+AutomationProperties.LiveSetting=""Assertive""", xaml);
     }
 
     /// <summary>Exactly one status line, with the fixed name of design note 6.1, over the status holder of the page.</summary>
@@ -595,6 +791,9 @@ public sealed partial class XamlSourceTests
 
     [GeneratedRegex(@"new\(""(?<id>[a-zA-Z.]+)""")]
     private static partial Regex DescriptorId();
+
+    [GeneratedRegex(@"new\(PkiPageIds\.(?<name>[A-Za-z]+)\b")]
+    private static partial Regex PageIdDescriptor();
 
     /// <summary>{StaticResource Key} / {DynamicResource Key} with a plain key (not {x:Type ...} or {x:Static ...}).</summary>
     [GeneratedRegex(@"\{(?<kind>StaticResource|DynamicResource)\s+(?:ResourceKey=)?(?<key>[^\s{}=,]+)\s*\}")]

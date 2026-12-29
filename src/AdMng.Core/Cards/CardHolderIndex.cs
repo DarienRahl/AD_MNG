@@ -1,6 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
+using AdMng.Core.Model;
 
 namespace AdMng.Core.Cards;
 
@@ -63,7 +64,7 @@ public sealed class CardHolderIndex
     /// naming context of <paramref name="session"/>. Progress: the number of holders read so far (every 100 and at the end).
     /// </summary>
     public static async Task<CardHolderIndex> ReadAsync(
-        IDirectorySession session,
+        IDirectoryReader session,
         string attribute,
         IProgress<int>? progress,
         CancellationToken cancellationToken)
@@ -85,10 +86,7 @@ public sealed class CardHolderIndex
                 continue;
             }
 
-            var name = found.GetString(Attr.DisplayName) is { Length: > 0 } displayName ? displayName
-                : found.GetString(Attr.Cn) is { Length: > 0 } cn ? cn
-                : found.Name;
-            index.Add(new CardHolder(guid, found.DistinguishedName, name, values));
+            index.Add(new CardHolder(guid, found.DistinguishedName, NameOf(found), values));
             if (index.Count % ProgressStep == 0)
             {
                 progress?.Report(index.Count);
@@ -101,6 +99,15 @@ public sealed class CardHolderIndex
         }
 
         return index;
+    }
+
+    /// <summary>The name a holder is shown with: displayName, else cn, else the RDN value.</summary>
+    public static string NameOf(DirectoryObject entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.GetString(Attr.DisplayName) is { Length: > 0 } displayName ? displayName
+            : entry.GetString(Attr.Cn) is { Length: > 0 } cn ? cn
+            : entry.Name;
     }
 
     /// <summary>Adds a holder and every reading of its values.</summary>

@@ -393,7 +393,7 @@
     <value>Uzupełnienie: priorytet podniesiony</value>
   </data>
   <data name="Card.OpenInWatchdog" xml:space="preserve">
-    <value>Otwórz w AD Watchdog</value>
+    <value>Otwórz w przeglądarce</value>
   </data>
   <data name="Card.Rule" xml:space="preserve">
     <value>reguła: {0}</value>
@@ -408,7 +408,7 @@
     <value>Jeśli widzisz tę kartę, przepływ Teams działa.</value>
   </data>
   <data name="Card.TestTitle" xml:space="preserve">
-    <value>Wiadomość testowa AD Watchdog</value>
+    <value>{0} – wiadomość testowa</value>
   </data>
   <data name="Confidence.High" xml:space="preserve">
     <value>wysoka</value>
@@ -780,16 +780,16 @@
     <value>Usługa {0} · wiadomość automatyczna, nie odpowiadaj</value>
   </data>
   <data name="Email.InAdMng" xml:space="preserve">
-    <value>W AD_MNG: Narzędzia → Watchdog → zdarzenie nr {0}</value>
+    <value>W programie Sternik AD: Narzędzia → Watchdog → zdarzenie nr {0}</value>
   </data>
   <data name="Email.InAdMngList" xml:space="preserve">
-    <value>W AD_MNG: Narzędzia → Watchdog</value>
+    <value>W programie Sternik AD: Narzędzia → Watchdog</value>
   </data>
   <data name="Email.OpenInBrowser" xml:space="preserve">
     <value>Otwórz w przeglądarce</value>
   </data>
   <data name="Email.ServiceStopped" xml:space="preserve">
-    <value>AdMng Watchdog zatrzymany – sprawdź systemctl status admng-watchdog</value>
+    <value>Sternik Watchdog zatrzymany – sprawdź systemctl status admng-watchdog</value>
   </data>
   <data name="Email.TestBody" xml:space="preserve">
     <value>To jest wiadomość testowa usługi {0}. Wysłano: {1}. Jeśli ją widzisz, dostarczanie poczty działa.</value>
@@ -1506,7 +1506,7 @@
     <value>Zmiany historii SID</value>
   </data>
   <data name="Kind.Test.Sentence" xml:space="preserve">
-    <value>To jest wiadomość testowa usługi AD Watchdog.</value>
+    <value>To jest wiadomość testowa usługi {0}.</value>
   </data>
   <data name="Kind.Test.Title" xml:space="preserve">
     <value>Wiadomość testowa</value>
@@ -1926,7 +1926,7 @@
     <value>Zdarzenia</value>
   </data>
   <data name="Subject.ServiceStopped" xml:space="preserve">
-    <value>AdMng Watchdog zatrzymany</value>
+    <value>Sternik Watchdog zatrzymany</value>
   </data>
   <data name="Subject.Test" xml:space="preserve">
     <value>Wiadomość testowa</value>

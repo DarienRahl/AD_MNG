@@ -32,7 +32,7 @@ public sealed record SmtpSettings
     public string? UserName { get; init; }                // Basic: login; OAuth2: sender mailbox (XOAUTH2 user=)
     public SecretField Password { get; init; } = new();
     public SmtpOAuthSettings OAuth { get; init; } = new();
-    public string? From { get; init; }                    // "AD Watchdog <watchdog@contoso.com>"
+    public string? From { get; init; }                    // "Sternik Watchdog <watchdog@contoso.com>"
     public string? ReplyTo { get; init; }
     public string? LocalDomain { get; init; }             // EHLO + Message-ID domain (hostname syntax); null = machine FQDN
     public CertificateValidationMode CertificateValidation { get; init; } = CertificateValidationMode.System;

@@ -1,0 +1,118 @@
+# Old names kept on purpose – the allow file of the "names" check of tools/docs/check_docs.py
+# (docs/dev/rename-sternik-ad.md, RN-U10; ADR-0011).
+#
+# The check reads every file that `git ls-files` lists and decodes as UTF-8 (this file excepted) and reports every
+# "AD Manager" (with its Polish endings), "AdMng Watchdog", "AD Watchdog", "ADManager", "AdManager" inside an identifier
+# (a test method's name) and "AD_MNG", and the Polish forms of the new names that RN-D3 rejects – "Sterniku AD" and a
+# declined "Sternik Watchdog" (Sternika, Sterniku, Sternikowi, Sternikiem Watchdog) –, that no entry below allows.
+# Between the two words of a name it accepts spaces, or a line break with an optional ///, //, #, >, * or -- after it,
+# so a name split over two lines is found too.
+#
+# One entry per line; a line that starts with # is a comment. The kinds of entries:
+#   <path glob>             every old name in the matching files (history; whole files) – never a rejected form
+#                           (in a Debian changelog only its history: check_docs.py CHANGELOGS checks the entries of
+#                           1.0.0 and later)
+#   !<path glob>            takes matching files back out of the path entries above it, so they are checked
+#   <path glob> | <text>    an old name or a rejected form that lies inside an occurrence of <text> in a matching file;
+#                           the words of <text> are matched with the same gaps as the words of a name (a line break
+#                           with a marker too)
+#   * | <text>              the same in every file
+# Globs as in Python's fnmatch: * and ? match "/" too, so docs/dev/* is the whole folder; the last path entry that
+# matches a file decides. An entry that allows no old name – or, with a text, only ones a path entry allows anyway – is
+# an error: delete it with the text it allowed (as the transition lines of RN-D9 went before 1.0.0). Comments, XML
+# docs and test names are checked like any other text (RN-U11): one that names the program says Sternik AD, one that
+# names the service Sternik Watchdog; a comment keeps an old name only where a section below says why (what an
+# installation keeps, the migrations' SQL, the guards).
+
+# ---- History, kept as written (RN-D4, RN-D13)
+docs/releases/v*.md
+docs/adr/*
+docs/en/adr/*
+docs/dev/*
+!docs/dev/README.md
+!docs/dev/releasing.md
+# the history of the Debian changelogs only: the check holds their entries of 1.0.0 and later to the rule all the same
+# (admng-watchdog's of a version from 1.0.0 on, "@VERSION@" standing for VersionPrefix; admng-openwec's "@VERSION@"),
+# so a --watchdog-note of release.sh or a new revision's entry that names an earlier name fails
+packaging/*/debian/changelog
+# a research report of 13 October 2026 that compares "AD_MNG" with other products, with the sentence of RN-D13
+docs/RESEARCH.md
+docs/en/RESEARCH.md
+
+# ---- No transition lines: 1.0.0 names the program and the service by no earlier name (the owner's decision of
+# 2026-12-08, under RN-D9 of the note). The line of the developer notes' index, and the naming rule
+docs/dev/README.md | Notes written before 1.0.0 call the program AD Manager and the service AdMng Watchdog.
+CLAUDE.md | `AD_MNG` is the repository, never the program.
+CLAUDE.md | "AD Manager", "AdMng Watchdog" and "AD Watchdog" are the names up to 0.17.0
+CLAUDE.md | the subject prefix `[AD Watchdog]` and instance name that configured installations stored
+CLAUDE.md | never "w Sterniku AD"
+
+# ---- Values an installation configured before 1.0.0 keeps (RN-D10, RN-D12): its stored instance name and subject
+# prefix (the subjects in the formatters' examples are those of the tests' stored samples), the audit rows of its
+# automatic migrations, the GECOS of its system user, the lab that runs as such an installation (RN-U4), and the samples
+# of stored configurations in the tests
+docs/WATCHDOG.md | zwykle `AD Watchdog` i `[AD Watchdog]`
+docs/en/WATCHDOG.md | usually `AD Watchdog` and `[AD Watchdog]`
+src/AdMng.Watchdog.Contracts/Configuration/GeneralSettings.cs | saved before 1.0.0 says "AD Watchdog"
+src/AdMng.Watchdog.Contracts/Configuration/NotificationSettings.cs | saved before 1.0.0 says "[AD Watchdog]"
+src/AdMng.Watchdog.Core/Configuration/ConfigurationMigration.cs | entries written before 1.0.0 keep "AdMng Watchdog"
+src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | saved before 1.0.0 keeps "AD Watchdog" and "[AD Watchdog]"
+src/AdMng.Presentation/Watchdog/WatchdogNotificationNamesViewModel.cs | ("[AD Watchdog]" in a configuration saved before 1.0.0)
+src/AdMng.Watchdog.Core/Formatting/EmailSubjectBuilder.cs | For a configuration saved before 1.0.0: "[AD Watchdog]
+src/AdMng.Watchdog.Core/Formatting/EmailDigestFormatter.cs | for a configuration saved before 1.0.0: "[AD Watchdog]
+tools/packaging/test-deb-install.sh | which keeps "AdMng Watchdog" (RN-D12)
+tools/testlab/watchdog/* | AD Watchdog
+tests/AdMng.Watchdog.* | AD Watchdog
+tests/AdMng.Presentation.Tests/Watchdog/* | AD Watchdog
+tests/AdMng.App.UiTests/WatchdogViewTests.cs | AD Watchdog
+
+# ---- The conffiles stay byte for byte, comments included (RN-D12, G10)
+packaging/admng-watchdog/etc/ldap.conf | # AdMng Watchdog – private libldap configuration (LDAPCONF)
+packaging/admng-watchdog/default/admng-wec-rotate | # AdMng Watchdog – clean-up of the OpenWEC output files
+packaging/admng-openwec/etc/openwec.conf.toml | # OpenWEC configuration of AdMng Watchdog
+
+# ---- The repository keeps its name until the owner decides (RN-Q4): its address, its contributors as the copyright
+# holder and company, and the tools that name it
+* | github.com/DarienRahl/AD_MNG
+* | img.shields.io/github/downloads/DarienRahl/AD_MNG
+* | AD_MNG contributors
+* | of the AD_MNG repository
+tools/*.py | consistency checks of AD_MNG.
+Directory.Build.props | <Company>AD_MNG</Company>
+NOTICE | repository AD_MNG
+tools/testlab/generate_ldif.py | test data (LDIF) for the AD_MNG test lab.
+tools/testlab/setup-samba-dc.sh | with test data for AD_MNG development.
+
+# ---- Lab data and identifiers: the clean-up finds the runs of earlier tests by their OU descriptions, and the other
+# descriptions are data of the disposable labs (RN-U4)
+* | AD_MNG integration tests
+* | AD_MNG PowerShell engine lab tests
+tests/AdMng.Watchdog.IntegrationTests/Infrastructure/LabFixture.cs | "AdMng Watchdog integration tests"
+tools/testlab/watchdog/krb5-lab.sh | description: AdMng Watchdog Kerberos lab (safe to delete)
+tools/testlab/watchdog/lab-scenario.sh | "description=AdMng Watchdog – scenariusz demonstracyjny (do usunięcia)"
+
+# ---- The Windows service of 0.2.0: compiled until its code is removed, not shipped since 0.3.0 (1.14); its event
+# source "AdMng Watchdog" is an identifier of the Application log
+src/AdMng.Watchdog.Service/Deploy/*
+src/AdMng.Watchdog.Service/appsettings.json | "SourceName": "AdMng Watchdog"
+src/AdMng.Watchdog.Service/Hosting/LoggingSetup.cs | EventLogSource = "AdMng Watchdog";
+* | source "AdMng Watchdog"
+
+# ---- The SQL comments of the applied migrations are history (RN-D17)
+src/AdMng.Watchdog.Service/Storage/Migrations/Migration000*.cs | -- AdMng Watchdog database, schema version
+
+# ---- The guards hold the names they reject
+tests/AdMng.Presentation.Tests/Localization/ProductNameTests.cs
+tests/AdMng.PowerShell.Tests/ProductNameTests.cs
+tests/AdMng.Watchdog.Core.Tests/Formatting/ProductNameTests.cs
+tests/AdMng.Watchdog.Service.Tests/Hosting/ProductNameTests.cs
+tests/AdMng.Watchdog.Service.Tests/Hosting/PackagingFilesTests.cs
+tools/docs/check_docs.py | {NAME_GAP}Watchdog|ADManager\b|AdManager|
+tools/docs/check_docs.py | "Sterniku AD"
+tools/docs/check_docs.py | "AdManager"
+
+# ---- The rule's own statements of the rejected forms (RN-D3): a path entry above does not allow them
+docs/adr/0011-nazwa-produktu-sternik-ad.md | nigdy *w Sterniku AD* – piszemy *w programie Sternik AD*
+docs/en/adr/0011-product-name-sternik-ad.md | never *w Sterniku AD* – write *w programie Sternik AD*
+docs/dev/rename-sternik-ad.md | Sterniku AD
+tests/*/ProductNameTests.cs | "w Sterniku AD" is written "w programie Sternik AD"

@@ -1,4 +1,4 @@
-# Example of the OpenWEC subscription of AdMng Watchdog (docs/dev/watchdog-linux-design.md 7.3) – NOT a conffile and
+# Example of the OpenWEC subscription of Sternik Watchdog (docs/dev/watchdog-linux-design.md 7.3) – NOT a conffile and
 # never loaded from here. Generate the real file with the configured uuid and your DCs' principals:
 #   sudo admng-watchdog print-wec-subscription --dc 'DC01$@CONTOSO.COM' --dc 'DC02$@CONTOSO.COM' \
 #     | install -m 0644 /dev/stdin /etc/openwec/subscriptions/admng-dc-security.toml

@@ -37,7 +37,7 @@ namespace AdMng.Presentation.BatchEditing.Cards;
 /// settings keep choices and the scan gap only (D16); the status line logs keys and counts only (D15);
 /// <see cref="ToString"/> names counts.</para>
 /// </remarks>
-public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPageStatus, IDisposable
+public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPageStatus, IDisposable, ICardScanTarget
 {
     /// <summary>The card the settings pane shows its example with (D8): <c>04 A1 B2 C3</c>.</summary>
     private static readonly CardUid ExampleCard = new([0x04, 0xA1, 0xB2, 0xC3]);
@@ -76,8 +76,10 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     // Apply changes Attribute before its values are read (D8), so the two differ until that read ends (D14: CardsToWrite).
     private string? _valuesAttribute;
 
-    // allowedAttributesEffective of the first person (one read, D9); null until read, empty when unknown.
-    private HashSet<string>? _firstWritable;
+    // allowedAttributesEffective of the first person found (one read, D9) with that person's DN and objectClass values; null
+    // until read, Writable empty when unknown. A DC computes the list from the object's own classes, so it says nothing about
+    // rights on an attribute those classes do not allow (docs/dev/phase3-card-lookup.md T5).
+    private FirstPersonRights? _firstRights;
 
     // A newer read of the people makes an older one's results void.
     private int _generation;
@@ -90,6 +92,10 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
     // What the status line says that lasts (a stopped or failed read), built again in a new UI language (D15); null for none.
     private Func<PageStatus>? _lasting;
+
+    // Builds AttributeWarning (docs/dev/phase3-card-lookup.md T6), again in a new UI language; null while the remembered
+    // attribute is used.
+    private Func<string>? _attributeWarning;
 
     // The window's own copy of the settings (D16): the choices it opened with or applied. The settings are shared by every
     // window, and another card window's Apply must not change the format of this walk's cards under the operator's hands.
@@ -107,10 +113,27 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         _session = session ?? (() => services.Sessions.Current);
         _feedback = cards?.Feedback ?? SilentScanFeedback.Instance;
         _settings = Snapshot(services.Settings.Current.CardAssignment);
+
+        // Assign a new card… of Find card owner (docs/dev/phase3-card-lookup.md L9): the person already has a card, which the new
+        // one replaces (D10) – for this window only; the setting itself stays as it is.
+        if (request.Reissue)
+        {
+            _settings.IncludePeopleWithCard = true;
+        }
+
         Status = new PageStatusHolder(_localizer, services.Dispatcher, services.Lists.StatusLog);
         Rows = [.. request.DistinguishedNames.Select((dn, i) => new CardPersonRowViewModel(_localizer, i, dn))];
-        AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, CardSettings.Format.OutputEncoding == CardOutputEncoding.Decimal);
+        AttributeChoices = BuildChoices(CardSettings.Attribute);
         Attribute = DefaultAttribute(CardSettings.Attribute);
+
+        // A stored output the attribute's kind does not take (hex for a Numeric String) is read as the nearest one it takes
+        // (docs/dev/phase3-card-lookup.md T4); the window's copy then differs from the confirmed one, so a check scan confirms it.
+        if (CardFormatRules.Fit(AttributeKind, CardSettings.Format.ToOutputFormat()) is { } fit
+            && fit.Encoding != CardSettings.Format.OutputEncoding)
+        {
+            _settings.Format.OutputEncoding = fit.Encoding;
+        }
+
         TypedEncoding = CardSettings.TypedEncoding;
         TypedByteOrder = CardSettings.TypedByteOrder;
         (TypedEncodingOptions, TypedByteOrderOptions) = TypedOptions(_localizer);
@@ -157,6 +180,14 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary>The notes under the picker for the attribute (D9).</summary>
     public IReadOnlyList<string> AttributeNotes => NotesFor(Attribute);
 
+    /// <summary>
+    /// Why the remembered attribute is not used, and which one is (docs/dev/phase3-card-lookup.md T6: never a silent fallback):
+    /// <em>uLLegPracCSN cannot be used here: it is not in the schema of contoso.test. serialNumber is used instead – choose
+    /// another attribute in Settings</em>. An attention note of the step until the next <em>Apply</em>; null otherwise.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? AttributeWarning { get; private set; }
+
     /// <summary>The person the next scan is for; null when nobody waits (D3).</summary>
     [ObservableProperty]
     public partial CardPersonRowViewModel? CurrentRow { get; private set; }
@@ -188,7 +219,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// <summary>The cards already assigned are held in memory (tests: they are dropped when the session ends, D12).</summary>
     internal bool HasIndex => _index is not null;
 
-    /// <summary>The read of the photos that runs, or ran last.</summary>
+    /// <summary>The reads of the photos: completed when the last one and every read it superseded have ended.</summary>
     internal Task PhotoRead { get; private set; } = Task.CompletedTask;
 
     /// <summary>The tones of the walk: those of the window's <see cref="CardServices"/>, else <see cref="SilentScanFeedback"/> (tests).</summary>
@@ -284,6 +315,16 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     public bool EndLinesAfterPause => CardSettings.Format.EndLinesAfterPause;
 
     /// <summary>
+    /// The walk takes lines from the scan box (docs/dev/phase3-card-lookup.md L3): its Edit step is shown and the settings pane and
+    /// the typed entry are closed. It rejects a line itself while it cannot use one (people being read, a question, the end of
+    /// the session).
+    /// </summary>
+    public bool TakesLines => !_disposed && IsShown && !IsSettingsOpen && !IsTypedEntryOpen;
+
+    /// <summary>Ctrl+Z is <em>Undo last scan</em> (D4 e).</summary>
+    IRelayCommand? ICardScanTarget.UndoCommand => UndoLastScanCommand;
+
+    /// <summary>
     /// Scan or typed by timing, with the window's scan gap (the settings' one, or the gap a check scan learned): the window's
     /// keyboard behaviour and the process-wide guard of stray scans tell a scan by it (D4, D5).
     /// </summary>
@@ -359,7 +400,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     public bool CanPreview => Rows.Any(r => r.State is CardRowState.Scanned or CardRowState.Checking or CardRowState.NotChecked or CardRowState.InUse);
 
     /// <summary>The rows with a card of this walk that takes part (the summary counts them, D15; the close question counts <see cref="CardsToWrite"/>).</summary>
-    public int ScannedCount => Rows.Count(r => r.HasScan && !r.Skipped && !r.IsMissing);
+    public int ScannedCount => Rows.Count(r => r.HasScan && !r.Skipped && !r.IsLeftOut);
 
     /// <summary>
     /// The rows whose card the window has yet to write (D14: the close question counts them, <em>Export the list…</em> writes
@@ -370,7 +411,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     /// </summary>
     public IReadOnlyList<CardPersonRowViewModel> CardsToWrite =>
     [
-        .. Rows.Where(r => r.HasScan && !r.Skipped && !r.IsMissing
+        .. Rows.Where(r => r.HasScan && !r.Skipped && !r.IsLeftOut
             && !(r.State == CardRowState.AlreadyHolds && string.Equals(_valuesAttribute, Attribute, StringComparison.OrdinalIgnoreCase))),
     ];
 
@@ -433,6 +474,10 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
     private ISchemaCatalog Schema => _session()?.Schema ?? SchemaCatalog.Empty;
 
     private AttributeDefinition? AttributeDefinition => Schema.FindAttribute(Attribute);
+
+    /// <summary>The kind of the card attribute (T1); text while the schema does not know it.</summary>
+    private CardAttributeKind AttributeKind =>
+        AttributeDefinition is { } definition ? CardAttributeKinds.Of(definition) : CardAttributeKind.Text;
 
     private bool IncludePeopleWithCard => CardSettings.IncludePeopleWithCard;
 
@@ -598,9 +643,12 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
                 reading.Report(ReadingPeopleText(done, total), PageProgress.Of(done, total), new PageStatusLog(L.Cards.ReadingPeople, done, total));
             }
 
-            if (_firstWritable is null && dns.Select(dn => found.GetValueOrDefault(DnKey.For(dn))).FirstOrDefault(o => o is not null) is { } first)
+            if (_firstRights is null && dns.Select(dn => found.GetValueOrDefault(DnKey.For(dn))).FirstOrDefault(o => o is not null) is { } first)
             {
-                _firstWritable = await ReadWritableAsync(session, first.DistinguishedName, token).ConfigureAwait(true);
+                _firstRights = new FirstPersonRights(
+                    DnKey.For(first.DistinguishedName),
+                    first.GetStrings(Attr.ObjectClass),
+                    await ReadWritableAsync(session, first.DistinguishedName, token).ConfigureAwait(true));
             }
 
             if (reading.IsEnded || generation != _generation)
@@ -674,9 +722,16 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         }
     }
 
+    /// <summary>
+    /// The people as read. An attribute the static class chains of users and inetOrgPersons do not allow was kept
+    /// provisionally (docs/dev/phase3-card-lookup.md T5): each person's classes decide, and one whose classes do not allow it
+    /// is left out (<em>Skipped</em>, <see cref="CardPersonRowViewModel.IsNotAllowed"/>).
+    /// </summary>
     private void ApplyPeople(Dictionary<string, DirectoryObject> found, string attribute, ISchemaCatalog schema)
     {
-        var singleValued = schema.FindAttribute(attribute)?.IsSingleValued ?? false;
+        var definition = schema.FindAttribute(attribute);
+        var singleValued = definition?.IsSingleValued ?? false;
+        var perPerson = definition is not null && !CardAttributeChoices.InClassChains(schema, attribute, CardAttributePurpose.Assign);
         foreach (var row in Rows)
         {
             if (found.TryGetValue(DnKey.For(row.DistinguishedName), out var obj)
@@ -684,6 +739,8 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
                 && CardPersonInfo.From(obj) is { } person)
             {
                 row.SetPerson(person);
+                row.SetAllowed(!perPerson
+                    || schema.GetAllowedAttributes(obj.GetStrings(Attr.ObjectClass)).Contains(attribute, StringComparer.OrdinalIgnoreCase));
                 row.SetCurrentValues(obj.GetStrings(attribute), singleValued);
             }
             else
@@ -700,9 +757,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         {
             SetCurrent(NextAwaiting(null));
         }
-        else if (CurrentRow is { IsMissing: true } missing)
+        else if (CurrentRow is { IsLeftOut: true } leftOut)
         {
-            SetCurrent(NextAwaiting(missing));
+            SetCurrent(NextAwaiting(leftOut));
         }
         else if (!MoveOnFromCurrentWithCard())
         {
@@ -821,7 +878,12 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         // Without a session the schema is empty: the attributes offered stay as they were.
         if (_session() is not null)
         {
-            AttributeChoices = CardAttributeChoices.Build(Schema, _localizer, CardSettings.Format.OutputEncoding == CardOutputEncoding.Decimal);
+            AttributeChoices = BuildChoices(Attribute);
+        }
+
+        if (_attributeWarning is { } warning)
+        {
+            AttributeWarning = warning();
         }
 
         if (_lasting is { } lasting && Status.Lasting is not null)
@@ -946,7 +1008,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             }
 
             CurrentPhoto = current is not null && _photos.TryGetValue(current, out var photo) ? photo : null;
-            missing = [.. keep.Where(r => r.IsRead && !r.IsMissing && !_photos.ContainsKey(r))];
+            missing = [.. keep.Where(r => r.IsRead && !r.IsLeftOut && !_photos.ContainsKey(r))];
         }
 
         if (missing.Count == 0 || _session() is not { } session || IsSessionEnded)
@@ -956,7 +1018,9 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
 
         _photoCancel?.Cancel();
         _photoCancel = new CancellationTokenSource();
-        PhotoRead = ReadPhotosAsync(session, missing, _photoCancel.Token);
+
+        // A superseded read still ends on its own: the awaitable covers it too, so that nothing of it runs after.
+        PhotoRead = Task.WhenAll(PhotoRead, ReadPhotosAsync(session, missing, _photoCancel.Token));
     }
 
     private async Task ReadPhotosAsync(IDirectorySession session, IReadOnlyList<CardPersonRowViewModel> rows, CancellationToken token)
@@ -1122,6 +1186,7 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         {
             CardRowState.AlreadyHolds => _localizer.Format(L.Cards.AlreadyHoldsDetail, row.Name, row.StoredAs),
             CardRowState.Skipped when row.IsMissing => _localizer[L.Cards.NotFoundDetail],
+            CardRowState.Skipped when row.IsNotAllowed => _localizer.Format(L.Cards.ClassesDoNotAllow, Attribute),
             CardRowState.Checking => _localizer[L.Cards.CheckingDetail],
             CardRowState.NotChecked => _localizer[L.Cards.NotCheckedDetail],
             CardRowState.InUse when holder is not null => InUseText(holder),
@@ -1168,13 +1233,33 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
             notes.Add(_localizer[L.Cards.HrNumberNote]);
         }
 
-        if (_firstWritable is { Count: > 0 } writable && !writable.Contains(attribute)
-            && Rows.FirstOrDefault(r => r.IsRead && !r.IsMissing) is { } first)
+        // The rights of the first person found say something only about an attribute their classes allow (T5): for another
+        // one each person's classes decide, and the preview checks the rights.
+        if (_firstRights is { Writable.Count: > 0 } rights && !rights.Writable.Contains(attribute)
+            && ClassesAllow(Schema, rights.Classes, attribute)
+            && Rows.FirstOrDefault(r => r.IsRead && !r.IsMissing && DnKey.For(r.DistinguishedName) == rights.Key) is { } first)
         {
             notes.Add(_localizer.Format(L.Cards.MayNotWrite, first.Name));
         }
 
         return notes;
+    }
+
+    /// <summary>
+    /// The classes allow <paramref name="attribute"/> on a person: through the static class chains of users and inetOrgPersons,
+    /// or through the person's own <c>objectClass</c> values (a dynamic auxiliary class, T5).
+    /// </summary>
+    private static bool ClassesAllow(ISchemaCatalog schema, IReadOnlyList<string> classes, string attribute) =>
+        CardAttributeChoices.InClassChains(schema, attribute, CardAttributePurpose.Assign)
+        || schema.GetAllowedAttributes(classes).Contains(attribute, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// allowedAttributesEffective of the first person found (D9), with that person's DN key and classes – kept in memory
+    /// while the window is open, never shown or written (rule 1).
+    /// </summary>
+    private sealed record FirstPersonRights(string Key, IReadOnlyList<string> Classes, HashSet<string> Writable)
+    {
+        public override string ToString() => $"FirstPersonRights {{ Writable = {Writable.Count} }}";
     }
 
     /// <summary>The two lists of the typed entry in the language of <paramref name="localizer"/>.</summary>
@@ -1184,17 +1269,53 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         [.. Enum.GetValues<CardByteOrder>().Select(e => new Option<CardByteOrder>(e, localizer[CardWalkText.ByteOrderKey(e)]))]
     );
 
+    /// <summary>
+    /// The attributes a card can go to (T5, purpose <em>Assign</em>), with <paramref name="kept"/> listed when it exists and fits
+    /// although outside the class chains and the card words: the walk keeps it provisionally.
+    /// </summary>
+    private IReadOnlyList<CardAttributeChoice> BuildChoices(string kept) =>
+        CardAttributeChoices.Build(Schema, _localizer, CardAttributePurpose.Assign, [kept]);
+
+    /// <summary>
+    /// The remembered attribute when it is listed (a remembered attribute that exists and fits always is, T5), else
+    /// <c>serialNumber</c>, else <c>employeeNumber</c>, else the first one – and then <see cref="AttributeWarning"/> says why
+    /// (T6). Without a schema (no session) nothing can be judged: the remembered attribute stays, with no note.
+    /// </summary>
     private string DefaultAttribute(string remembered)
     {
+        SetAttributeWarning(null);
         if (AttributeChoices.Count == 0)
         {
             return remembered;
         }
 
-        return AttributeChoices.FirstOrDefault(c => string.Equals(c.LdapName, remembered, StringComparison.OrdinalIgnoreCase))?.LdapName
-            ?? AttributeChoices.FirstOrDefault(c => c.LdapName == Attr.SerialNumber)?.LdapName
+        if (AttributeChoices.FirstOrDefault(c => string.Equals(c.LdapName, remembered, StringComparison.OrdinalIgnoreCase)) is { } listed)
+        {
+            return listed.LdapName;
+        }
+
+        var used = AttributeChoices.FirstOrDefault(c => c.LdapName == Attr.SerialNumber)?.LdapName
             ?? AttributeChoices.FirstOrDefault(c => c.LdapName == Attr.EmployeeNumber)?.LdapName
             ?? AttributeChoices[0].LdapName;
+        var problem = CardAttributeChoices.AssignProblem(Schema, remembered);
+        var domain = _session()?.Info.DomainDnsName ?? string.Empty;
+        SetAttributeWarning(() => _localizer.Format(L.Cards.AttributeFallback, remembered, FallbackReason(problem, domain), used));
+        return used;
+    }
+
+    /// <summary>The reason of <see cref="AttributeWarning"/> (T6).</summary>
+    private string FallbackReason(CardAttributeProblem problem, string domain) => problem switch
+    {
+        CardAttributeProblem.NotInSchema => _localizer.Format(L.Cards.FallbackNotInSchema, domain),
+        CardAttributeProblem.Secret => _localizer[L.Cards.FallbackSecret],
+        CardAttributeProblem.Binary => _localizer[L.Cards.FallbackBinary],
+        _ => _localizer[L.Cards.FallbackNotWritable],
+    };
+
+    private void SetAttributeWarning(Func<string>? build)
+    {
+        _attributeWarning = build;
+        AttributeWarning = build?.Invoke();
     }
 
     /// <summary>
@@ -1212,6 +1333,8 @@ public sealed partial class CardAssignmentViewModel : ObservableObject, IHasPage
         TypedByteOrder = source.TypedByteOrder,
         Sounds = source.Sounds,
         ScanGap = source.ScanGap,
+        LookupAttributes = [.. source.LookupAttributes ?? []],
+        ShowPhotos = source.ShowPhotos,
     };
 
     /// <summary>

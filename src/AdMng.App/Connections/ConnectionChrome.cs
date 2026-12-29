@@ -88,6 +88,25 @@ public static class ConnectionChrome
         }
     }
 
+    /// <summary>
+    /// The colour strip and header of <paramref name="identity"/> for a window that follows its connection from one session to the
+    /// next (the <i>Certyfikaty</i> window), which replaces them when the identity changes; null without one (not connected). Such a
+    /// window names the domain in its own title, so it gets no title suffix (<see cref="Apply"/> is not used for it).
+    /// </summary>
+    public static FrameworkElement? Banner(ConnectionIdentity? identity, ILocalizer localizer)
+    {
+        ArgumentNullException.ThrowIfNull(localizer);
+        if (identity is null)
+        {
+            return null;
+        }
+
+        var panel = new StackPanel();
+        panel.Children.Add(Strip(identity.Color));
+        panel.Children.Add(Header(identity, localizer));
+        return panel;
+    }
+
     /// <summary>A colour strip (<see cref="StripHeight"/>) in the connection colour; grey when not connected.</summary>
     public static Border Strip(ConnectionColor? color) => new()
     {

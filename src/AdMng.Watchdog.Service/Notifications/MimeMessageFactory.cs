@@ -132,11 +132,11 @@ public static partial class MimeMessageFactory
     }
 
     /// <summary>
-    /// A message to a user (README U1b, <see cref="DeliveryKind.UserMessage"/>) as AD Manager's direct SMTP transport builds
+    /// A message to a user (README U1b, <see cref="DeliveryKind.UserMessage"/>) as Sternik AD's direct SMTP transport builds
     /// it: header From / Reply-To / To / CC from the checked <see cref="UserMessageEnvelope"/>, <c>Message-ID:
     /// &lt;{MessageId}@{LocalDomain}&gt;</c>, <c>Auto-Submitted: auto-generated</c>, <c>X-Auto-Response-Suppress: All</c>,
     /// <c>X-AdMng-Message: user-notification</c>, text + HTML (text only when the HTML is empty) and the inline images of the
-    /// HTML in <c>multipart/related</c> – the body built by AD Manager's own <see cref="UserMessageMimeBody"/> (U1c). No
+    /// HTML in <c>multipart/related</c> – the body built by Sternik AD's own <see cref="UserMessageMimeBody"/> (U1c). No
     /// attachments, no severity or rule headers. The envelope sender (MAIL FROM) is chosen by the transport (<c>smtp.from</c>).
     /// </summary>
     /// <exception cref="FormatException">An address is not a single valid mailbox.</exception>

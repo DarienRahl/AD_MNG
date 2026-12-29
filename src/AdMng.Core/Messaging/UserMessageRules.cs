@@ -338,7 +338,7 @@ public static partial class UserMessageRules
 
     /// <summary>
     /// The complete HTML document of a message: <paramref name="bodyHtml"/> (a fragment or a document) with the fixed footer
-    /// before <c>&lt;/body&gt;</c>. The document itself passes <see cref="FindForbiddenHtml"/> (AdMng Watchdog checks the
+    /// before <c>&lt;/body&gt;</c>. The document itself passes <see cref="FindForbiddenHtml"/> (Sternik Watchdog checks the
     /// whole HTML body again), so it has no <c>&lt;meta charset&gt;</c> – the MIME part declares UTF-8.
     /// </summary>
     public static string HtmlDocument(string bodyHtml, string footer, MessageLanguage language)

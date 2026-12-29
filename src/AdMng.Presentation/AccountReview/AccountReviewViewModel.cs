@@ -19,6 +19,7 @@ using AdMng.Presentation.Services;
 using AdMng.Presentation.Session;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Views;
+using AdMng.Presentation.Wizards;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -37,7 +38,8 @@ namespace AdMng.Presentation.AccountReview;
 /// the window: the line says what is checked, in which scope and how much so far, on both tabs, and "Check" is its
 /// Cancel. How a check ended belongs to the tab it was for: each tab owns a holder (<see cref="AccountsStatus"/>, the
 /// one of <see cref="Privileges"/>) with its summary, a check that failed (the state of the tab, with Retry) or was
-/// stopped, and - on this tab - the read of the exact last logon; the tab shown is in front.
+/// stopped, and - on this tab - the reads from the domain controllers (the exact last logon, the bad password
+/// attempts); the tab shown is in front.
 /// </remarks>
 public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPageStatus
 {
@@ -129,7 +131,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
     /// <summary>
     /// The status of the "Account state" tab: its summary ("As of 12:00 · 1 234 accounts read · 56 accounts with
     /// findings · 3 selected"), a check that failed (for as long as that lasts, with Retry) or was stopped, and the
-    /// read of the exact last logon with how it ended.
+    /// reads from the domain controllers with how they ended.
     /// </summary>
     public PageStatusHolder AccountsStatus { get; }
 
@@ -240,12 +242,13 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(StopCommand), nameof(ReadExactLastLogonCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReadBadPasswordsCommand), nameof(HandToInactiveWizardCommand))]
     [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial bool IsRunning { get; private set; }
 
-    /// <summary>"Dokładne ostatnie logowanie" reads the domain controllers.</summary>
+    /// <summary>A read from the domain controllers runs (the exact last logon or the bad password attempts), one at a time.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StopCommand), nameof(ReadExactLastLogonCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StopCommand), nameof(ReadExactLastLogonCommand), nameof(ReadBadPasswordsCommand))]
     public partial bool IsReadingDomainControllers { get; private set; }
 
     /// <summary>A run was started (the tiles are shown).</summary>
@@ -333,6 +336,12 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
 
     public bool ShowExactLastLogon => SelectedCheck is AccountCheck.Inactive or AccountCheck.NeverLoggedOn;
 
+    /// <summary><em>Bad password attempts (all DCs)</em>, on the locked accounts.</summary>
+    public bool ShowBadPasswords => SelectedCheck is AccountCheck.Locked;
+
+    /// <summary><em>Inactive accounts wizard…</em>, on the lists the wizard can take over (docs/dev/p3-daily-small.md 4).</summary>
+    public bool ShowHandToInactiveWizard => SelectedCheck is AccountCheck.Inactive or AccountCheck.NeverLoggedOn or AccountCheck.Disabled;
+
     public bool ShowClearFlag => SelectedCheck is AccountCheck.PasswordNeverExpires or AccountCheck.PasswordNotRequired or AccountCheck.ReversibleEncryption;
 
     public bool ShowRemoveFromGroups => SelectedCheck is AccountCheck.DisabledInGroups;
@@ -361,7 +370,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
     };
 
     /// <summary>
-    /// Stops whatever runs - a check, the read of the exact last logon - as the operator's Stop: the status line says
+    /// Stops whatever runs - a check, a read from the domain controllers - as the operator's Stop: the status line says
     /// "Stopping…" at once and what was stopped says so when it ended.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanStop))]
@@ -526,10 +535,11 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         var columns = Columns.Select(c => c.Id).Append(AccountReviewColumns.DistinguishedName).ToList();
         var headers = columns.Select(c => Localizer[AccountReviewFormatter.ColumnKey(c)]).ToList();
         var rows = Items.Select(r => (IReadOnlyList<string>)[.. columns.Select(c => r[c])]).ToList();
-        var delimiter = CsvFiles.ListSeparator(Services.Regional.Culture);
+        var format = Services.CsvExport;
+        var delimiter = format.Delimiter;
         try
         {
-            await CsvFiles.WriteAsync(path, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
+            await CsvFiles.WriteAsync(path, format.Encoding, writer => _csv.Write(writer, headers, rows, delimiter, protectFormulas: true)).ConfigureAwait(true);
             Services.Notifications.Show(NotificationSeverity.Success, Localizer.Format(L.Files.Exported, rows.Count, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -616,7 +626,43 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
     /// are active after all leave the inactivity lists.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanReadExactLastLogon))]
-    private async Task ReadExactLastLogonAsync()
+    private Task ReadExactLastLogonAsync() => ReadFromDomainControllersAsync(
+        new DomainControllerQuery(
+            [Attr.LastLogon],
+            L.AccountReview.ReadingDomainControllers,
+            L.AccountReviewStatus.ReadingExact,
+            L.AccountReviewStatus.ExactFailed,
+            L.AccountReviewStatus.ExactStopped,
+            L.AccountReview.ExactLastLogon,
+            ReadExactLastLogonCommand),
+        ApplyExactLastLogon);
+
+    private bool CanReadExactLastLogon() => ShowExactLastLogon && !IsRunning && !IsReadingDomainControllers && !IsSessionEnded && Items.Count > 0;
+
+    /// <summary>
+    /// <em>Bad password attempts (all DCs)</em>: <c>badPwdCount</c> and <c>badPasswordTime</c> of the selection (or the
+    /// list) on every DC, shown per DC (docs/dev/p3-daily-small.md 3). Neither attribute is replicated.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanReadBadPasswords))]
+    private Task ReadBadPasswordsAsync() => ReadFromDomainControllersAsync(
+        new DomainControllerQuery(
+            BadPasswordReport.Attributes,
+            L.AccountReview.ReadingBadPasswordCounters,
+            L.AccountReviewStatus.ReadingBadPasswords,
+            L.AccountReviewStatus.BadPasswordsFailed,
+            L.AccountReviewStatus.BadPasswordsStopped,
+            L.AccountReview.ReadBadPasswords,
+            ReadBadPasswordsCommand),
+        ApplyBadPasswords);
+
+    private bool CanReadBadPasswords() => ShowBadPasswords && !IsRunning && !IsReadingDomainControllers && !IsSessionEnded && Items.Count > 0;
+
+    /// <summary>
+    /// The operation of the reads of this tab from the domain controllers: one at a time, said in the status line with Stop.
+    /// <paramref name="apply"/> gets the rows asked about and the reads of the DCs, when at least one DC answered; a read
+    /// that failed everywhere, was stopped or was replaced by a check is said (or not) here.
+    /// </summary>
+    private async Task ReadFromDomainControllersAsync(DomainControllerQuery query, DomainControllerResult apply)
     {
         var rows = Targets();
         if (rows.Count == 0 || Session is not { } session || _run is not { } run)
@@ -629,62 +675,32 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         // replaces it without a word.
         var latest = _exactReads.Next();
         using var reading = AccountsStatus.Begin(
-            Localizer.Format(L.AccountReviewStatus.ReadingExact, rows.Count), new PageStatusLog(L.AccountReviewStatus.ReadingExact, rows.Count));
+            Localizer.Format(query.ReadingKey, rows.Count), new PageStatusLog(query.ReadingKey, rows.Count));
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(latest, reading.Token);
         var token = linked.Token;
         IsReadingDomainControllers = true;
-        StatusText = Localizer.Format(L.AccountReview.ReadingDomainControllers, rows.Count);
+        StatusText = Localizer.Format(query.FooterKey, rows.Count);
         try
         {
             var dns = Dns(rows);
-            var reads = await Task.Run(() => _domainControllers.ReadAsync(session, dns, [Attr.LastLogon], token), token).ConfigureAwait(true);
+            var asked = rows.Select(r => (Row: r, r.Facts)).ToList();
+            var read = await Task.Run(() => _domainControllers.ReadWithListAsync(session, dns, query.Attributes, token), token).ConfigureAwait(true);
             if (!ReferenceEquals(run, _run) || reading.IsEnded)
             {
                 return;
             }
 
-            var answered = reads.Where(r => r.Succeeded).ToList();
-            var active = 0;
-            foreach (var row in rows)
+            if (!read.Reads.Any(r => r.Succeeded))
             {
-                var best = answered
-                    .Select(r => (r.Server, Time: r.Find(row.Dn)?.GetFileTime(Attr.LastLogon)))
-                    .Where(v => v.Time is not null)
-                    .OrderByDescending(v => v.Time)
-                    .FirstOrDefault();
-                var facts = row.Facts with
-                {
-                    ExactLastLogon = best.Time,
-                    ExactLastLogonServer = best.Time is null ? null : best.Server,
-                    HasExactLastLogon = true,
-                    Status = row.Facts.Status.WithExactLastLogon(best.Time),
-                };
-                var before = row.Checks.Contains(AccountCheck.Inactive) || row.Checks.Contains(AccountCheck.NeverLoggedOn);
-                Place(run, facts);
-                var after = _rows.TryGetValue(DnKey.For(facts.DistinguishedName), out var current)
-                    && (current.Checks.Contains(AccountCheck.Inactive) || current.Checks.Contains(AccountCheck.NeverLoggedOn));
-                if (before && !after)
-                {
-                    active++;
-                }
+                // Nothing was read: the list stays as it was, and no account is said never to have logged on.
+                reading.CompleteError(
+                    PageStatusText.Failure(Localizer[query.FailedKey], DomainControllerRead.DescribeFailures(read.Reads), Localizer[L.Feedback.RetryNext]),
+                    new PageStatusLog(query.FailedKey),
+                    new PageStatusAction(Localizer[L.Common.Retry], query.Command));
+                return;
             }
 
-            UpdateTiles(complete: true);
-            RebuildItems();
-
-            // What happened: on how many domain controllers the value was read and how many accounts left the list;
-            // with the ones that could not be read - each named with why - it is an "attention". Their names are on
-            // screen only - the log copy has the numbers.
-            var done = Localizer.Format(L.AccountReviewStatus.ExactDone, PageStatusText.Progress(Localizer, answered.Count, reads.Count), active);
-            var log = new PageStatusLog(L.AccountReviewStatus.ExactDone, answered.Count, reads.Count, active);
-            if (answered.Count == reads.Count)
-            {
-                reading.CompleteDone(done, log);
-            }
-            else
-            {
-                reading.CompleteAttention($"{done} {Localizer.Format(L.AccountReviewStatus.ExactNotRead, DomainControllerRead.DescribeFailures(reads))}", log);
-            }
+            apply(run, asked, read, reading);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -693,18 +709,18 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
             if (reading.IsCancelling)
             {
                 reading.CompleteAttention(
-                    Localizer.Format(L.AccountReviewStatus.ExactStopped, Localizer[L.AccountReview.ExactLastLogon]),
-                    new PageStatusLog(L.AccountReviewStatus.ExactStopped),
-                    new PageStatusAction(Localizer[L.AccountReview.ExactLastLogon], ReadExactLastLogonCommand));
+                    Localizer.Format(query.StoppedKey, Localizer[query.ButtonKey]),
+                    new PageStatusLog(query.StoppedKey),
+                    new PageStatusAction(Localizer[query.ButtonKey], query.Command));
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             var code = ResultCode.Of(ex);
             reading.CompleteError(
-                PageStatusText.Failure(Localizer[L.AccountReviewStatus.ExactFailed], Errors.Translate(ex), Localizer[L.Feedback.RetryNext], code),
-                new PageStatusLog(L.AccountReviewStatus.ExactFailed).WithCode(code),
-                new PageStatusAction(Localizer[L.Common.Retry], ReadExactLastLogonCommand));
+                PageStatusText.Failure(Localizer[query.FailedKey], Errors.Translate(ex), Localizer[L.Feedback.RetryNext], code),
+                new PageStatusLog(query.FailedKey).WithCode(code),
+                new PageStatusAction(Localizer[L.Common.Retry], query.Command));
         }
         finally
         {
@@ -713,7 +729,175 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         }
     }
 
-    private bool CanReadExactLastLogon() => ShowExactLastLogon && !IsRunning && !IsReadingDomainControllers && !IsSessionEnded && Items.Count > 0;
+    private void ApplyExactLastLogon(
+        RunContext run,
+        IReadOnlyList<(AccountReviewRowViewModel Row, AccountReviewFacts Facts)> asked,
+        DomainControllerReads read,
+        OperationScope reading)
+    {
+        var reads = read.Reads;
+        var answered = reads.Where(r => r.Succeeded).ToList();
+        var active = 0;
+        foreach (var (row, _) in asked)
+        {
+            var best = answered
+                .Select(r => (r.Server, Time: r.Find(row.Dn)?.GetFileTime(Attr.LastLogon)))
+                .Where(v => v.Time is not null)
+                .OrderByDescending(v => v.Time)
+                .FirstOrDefault();
+            if (read.OnlyServer is not null && row.Facts.ExactLastLogon is { } earlier && (best.Time is null || earlier > best.Time))
+            {
+                // Only one DC was asked this time: a logon seen by an earlier read stays seen.
+                best = (row.Facts.ExactLastLogonServer ?? string.Empty, earlier);
+            }
+
+            var facts = row.Facts with
+            {
+                ExactLastLogon = best.Time,
+                ExactLastLogonServer = best.Time is null ? null : best.Server,
+                ExactLastLogonOnlyServer = read.OnlyServer,
+                HasExactLastLogon = true,
+                Status = row.Facts.Status.WithExactLastLogon(best.Time),
+            };
+            var before = row.Checks.Contains(AccountCheck.Inactive) || row.Checks.Contains(AccountCheck.NeverLoggedOn);
+            Place(run, facts);
+            var after = _rows.TryGetValue(DnKey.For(facts.DistinguishedName), out var current)
+                && (current.Checks.Contains(AccountCheck.Inactive) || current.Checks.Contains(AccountCheck.NeverLoggedOn));
+            if (before && !after)
+            {
+                active++;
+            }
+        }
+
+        UpdateTiles(complete: true);
+        RebuildItems();
+
+        // What happened: on how many domain controllers the value was read and how many accounts left the list;
+        // with the ones that could not be read - each named with why - it is an "attention". Their names are on
+        // screen only - the log copy has the numbers.
+        if (read.OnlyServer is { } only)
+        {
+            // The list of DCs was not read: "1 of 1" would claim the whole domain.
+            reading.CompleteAttention(
+                Localizer.Format(L.AccountReviewStatus.ExactNotListed, only, active),
+                new PageStatusLog(L.AccountReviewStatus.ExactNotListed, active));
+            return;
+        }
+
+        CompleteDomainControllerRead(reading, reads, L.AccountReviewStatus.ExactDone, active);
+    }
+
+    private void ApplyBadPasswords(
+        RunContext run,
+        IReadOnlyList<(AccountReviewRowViewModel Row, AccountReviewFacts Facts)> asked,
+        DomainControllerReads read,
+        OperationScope reading)
+    {
+        var counted = 0;
+        var changed = 0;
+        foreach (var (row, facts) in asked)
+        {
+            // An account that was read again while the domain controllers answered (an unlock resets the counter) does not
+            // get values from before that.
+            if (!_rows.TryGetValue(DnKey.For(row.Dn), out var current) || !ReferenceEquals(current, row) || !ReferenceEquals(row.Facts, facts))
+            {
+                changed++;
+                continue;
+            }
+
+            var report = BadPasswordReport.From(read.Reads.Select(r => (r.Server, r.Find(row.Dn), r.Succeeded)));
+            row.Update(facts with { BadPasswords = report, BadPasswordsOnlyServer = read.OnlyServer }, row.Checks);
+            if (report.HighestCount > 0)
+            {
+                counted++;
+            }
+        }
+
+        // The list keeps its selection (the accounts can be unlocked next), unless it is sorted by what was read.
+        if (_sortColumn is AccountReviewColumns.BadPasswords or AccountReviewColumns.LastBadPassword)
+        {
+            RebuildItems();
+        }
+
+        // "Counted now" says nothing about the accounts that got no values: they are said too, with the read offered again.
+        var leftOut = changed == 0
+            ? null
+            : new ReadLeftOut(
+                Localizer.Format(L.AccountReviewStatus.BadPasswordsChanged, changed, Localizer[L.AccountReview.ReadBadPasswords]),
+                changed,
+                new PageStatusAction(Localizer[L.AccountReview.ReadBadPasswords], ReadBadPasswordsCommand));
+
+        if (read.OnlyServer is { } only)
+        {
+            var message = Localizer.Format(L.AccountReviewStatus.BadPasswordsNotListed, only, counted);
+            reading.CompleteAttention(
+                leftOut is null ? message : $"{message} {leftOut.Text}",
+                new PageStatusLog(L.AccountReviewStatus.BadPasswordsNotListed, leftOut is null ? [counted] : [counted, leftOut.Count]),
+                leftOut?.Action);
+            return;
+        }
+
+        CompleteDomainControllerRead(reading, read.Reads, L.AccountReviewStatus.BadPasswordsDone, counted, leftOut);
+    }
+
+    /// <summary>The accounts a read left without values: what to say after its result, how many, and what to do.</summary>
+    private sealed record ReadLeftOut(string Text, int Count, PageStatusAction Action);
+
+    /// <summary>
+    /// How a read of the listed DCs ended: on how many it was read and <paramref name="count"/> (what
+    /// <paramref name="doneKey"/> counts). With DCs that could not be read, each named with why, or with accounts left
+    /// without values (<paramref name="leftOut"/>) it is an "attention". Names are on screen only - the log copy has the
+    /// numbers.
+    /// </summary>
+    private void CompleteDomainControllerRead(
+        OperationScope reading,
+        IReadOnlyList<DomainControllerRead> reads,
+        string doneKey,
+        int count,
+        ReadLeftOut? leftOut = null)
+    {
+        var answered = reads.Count(r => r.Succeeded);
+        var message = Localizer.Format(doneKey, PageStatusText.Progress(Localizer, answered, reads.Count), count);
+        if (answered < reads.Count)
+        {
+            message = $"{message} {Localizer.Format(L.AccountReviewStatus.ExactNotRead, DomainControllerRead.DescribeFailures(reads))}";
+        }
+
+        long[] counts = [answered, reads.Count, count];
+        var log = new PageStatusLog(doneKey, leftOut is null ? counts : [.. counts, leftOut.Count]);
+        if (leftOut is not null)
+        {
+            reading.CompleteAttention($"{message} {leftOut.Text}", log, leftOut.Action);
+        }
+        else if (answered < reads.Count)
+        {
+            reading.CompleteAttention(message, log);
+        }
+        else
+        {
+            reading.CompleteDone(message, log);
+        }
+    }
+
+    /// <summary>
+    /// Hands the selection (or the whole list) over to the inactive accounts wizard, which reads the accounts again and
+    /// judges them by its own rules (docs/dev/p3-daily-small.md 4). From the disabled list it also searches disabled
+    /// accounts.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanHandToInactiveWizard))]
+    private Task HandToInactiveWizardAsync()
+    {
+        var rows = Targets();
+        return rows.Count == 0 || Session is null
+            ? Task.CompletedTask
+            : Services.Dialogs.ShowInactiveAccountsAsync(new InactiveAccountsStart
+            {
+                AccountDns = Dns(rows),
+                IncludeDisabled = SelectedCheck is AccountCheck.Disabled,
+            });
+    }
+
+    private bool CanHandToInactiveWizard() => ShowHandToInactiveWizard && HasRowsForChange();
 
     /// <summary>U1 hook (hidden while no <see cref="IUserMessageLauncher"/> is registered).</summary>
     [RelayCommand(CanExecute = nameof(CanSendMessage))]
@@ -863,6 +1047,8 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         OnPropertyChanged(nameof(ShowExtend));
         OnPropertyChanged(nameof(ShowDisable));
         OnPropertyChanged(nameof(ShowExactLastLogon));
+        OnPropertyChanged(nameof(ShowBadPasswords));
+        OnPropertyChanged(nameof(ShowHandToInactiveWizard));
         OnPropertyChanged(nameof(ShowClearFlag));
         OnPropertyChanged(nameof(ShowRemoveFromGroups));
         OnPropertyChanged(nameof(ShowHideFromGal));
@@ -1097,7 +1283,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         ScopeKind.Value,
         ScopeDn,
         SavedView is { } option ? _views.FindView(option.Value) : null,
-        Services.Settings.Current.InactiveDays,
+        QuickFilterDays.From(Services.Settings.Current),
         string.IsNullOrEmpty(ScopeFilter.Value) ? null : ScopeFilter.Value);
 
     private async Task<DomainPolicy> ReadPolicyAsync(CancellationToken token)
@@ -1128,7 +1314,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
                 break;
             case AccountReviewScopeKind.SavedView:
                 var view = request.View ?? throw new ScopeException(Localizer[L.AccountReview.ViewNotFound]);
-                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, request.InactiveDays, policy.DomainSid);
+                var filter = QuickFilters.Combine(LdapFilter.Wrap(view.Filter), view.QuickFilters ?? [], now, request.Days, policy.DomainSid);
                 filterIds.AddRange(view.SavedFilters ?? []);
                 target = new ReviewScope(view.ResolveBaseDn(nc), view.Scope, filter, null);
                 break;
@@ -1311,6 +1497,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
                     : null),
                 ExactLastLogon = facts.HasExactLastLogon ? facts.ExactLastLogon : existing.Facts.ExactLastLogon,
                 ExactLastLogonServer = facts.HasExactLastLogon ? facts.ExactLastLogonServer : existing.Facts.ExactLastLogonServer,
+                ExactLastLogonOnlyServer = facts.HasExactLastLogon ? facts.ExactLastLogonOnlyServer : existing.Facts.ExactLastLogonOnlyServer,
                 HasExactLastLogon = facts.HasExactLastLogon || existing.Facts.HasExactLastLogon,
                 Status = facts.HasExactLastLogon || !existing.Facts.HasExactLastLogon
                     ? facts.Status
@@ -1660,6 +1847,8 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         RemoveFromGroupsCommand.NotifyCanExecuteChanged();
         HideFromGalCommand.NotifyCanExecuteChanged();
         ReadExactLastLogonCommand.NotifyCanExecuteChanged();
+        ReadBadPasswordsCommand.NotifyCanExecuteChanged();
+        HandToInactiveWizardCommand.NotifyCanExecuteChanged();
         SendMessageCommand.NotifyCanExecuteChanged();
         OpenCommand.NotifyCanExecuteChanged();
     }
@@ -1724,7 +1913,24 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
             Privileged);
     }
 
-    private sealed record ScopeRequest(AccountReviewScopeKind Kind, string? Dn, Views.SavedView? View, int InactiveDays, string? FilterId);
+    /// <summary>What a read from the domain controllers reads and says (resource keys), and the command that reads it again.</summary>
+    private sealed record DomainControllerQuery(
+        IReadOnlyList<string> Attributes,
+        string FooterKey,
+        string ReadingKey,
+        string FailedKey,
+        string StoppedKey,
+        string ButtonKey,
+        IRelayCommand Command);
+
+    /// <summary>Takes the answers of the domain controllers about the rows asked, with the facts they had when asked.</summary>
+    private delegate void DomainControllerResult(
+        RunContext run,
+        IReadOnlyList<(AccountReviewRowViewModel Row, AccountReviewFacts Facts)> asked,
+        DomainControllerReads read,
+        OperationScope reading);
+
+    private sealed record ScopeRequest(AccountReviewScopeKind Kind, string? Dn, Views.SavedView? View, QuickFilterDays Days, string? FilterId);
 
     /// <summary>The scope cannot be resolved (nothing chosen, view or group gone); the message is localized.</summary>
     private sealed class ScopeException(string message) : Exception(message);

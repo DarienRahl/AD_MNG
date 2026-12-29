@@ -7,7 +7,7 @@ public enum TransportFitReason
 {
     None,
 
-    /// <summary>Messages carry images, the transport takes none (an older AdMng Watchdog, or images switched off).</summary>
+    /// <summary>Messages carry images, the transport takes none (an older Sternik Watchdog, or images switched off).</summary>
     ImagesNotSupported,
 
     /// <summary>Images of a message exceed the transport's count or size limits.</summary>

@@ -34,7 +34,7 @@ public sealed record GroupPolicyLink(string GpoDn, int Options, int Order)
         && dn.Parent is { } policies && policies.Parent is { } system && system.Parent is { } owner && owner == domain;
 }
 
-/// <summary>Parser of <c>gPLink</c> (shared by the privileged access review and AdMng Watchdog).</summary>
+/// <summary>Parser of <c>gPLink</c> (shared by the privileged access review and Sternik Watchdog).</summary>
 public static class GroupPolicyLinks
 {
     /// <summary><c>gPOptions</c> bit of a domain head or OU that blocks inheritance from the containers above it.</summary>

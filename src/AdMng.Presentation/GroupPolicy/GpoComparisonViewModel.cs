@@ -280,11 +280,12 @@ public sealed partial class GpoComparisonViewModel : WindowViewModelBase, IHasPa
             return;
         }
 
-        var separator = CsvFiles.ListSeparator(Services.Regional.Culture).ToString();
+        var format = Services.CsvExport;
+        var separator = format.Delimiter.ToString();
         var rows = Rows;
         try
         {
-            await CsvFiles.WriteAsync(path, writer =>
+            await CsvFiles.WriteAsync(path, format.Encoding, writer =>
             {
                 writer.WriteLine(string.Join(separator, new[]
                 {

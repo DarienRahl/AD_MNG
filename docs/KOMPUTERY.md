@@ -1,6 +1,6 @@
 [English](en/COMPUTERS.md) · **Polski**
 
-# Komputery w AD Managerze (etap K1)
+# Komputery w programie Sternik AD (etap K1)
 
 Ten dokument opisuje pracę z kontami komputerów: **Przegląd komputerów** (inwentarz i raporty), kartę **Stan** we
 właściwościach komputera, **cykl życia kont** (przygotowanie konta przed dołączeniem, reset, wyłączanie, przenoszenie,
@@ -43,7 +43,7 @@ pominięto), oraz co trwa: sesja okna się skończyła albo sprawdzanie się nie
 | *Wyłączone* | wyłączone konta komputerów (informacyjnie) |
 | *Bez systemu operacyjnego* | konta bez `operatingSystem` (przygotowane albo systemy inne niż Windows) |
 
-**Nieaktywne komputery to tylko raport.** AD Manager niczego nie wyłącza ani nie usuwa sam. Operator zaznacza wiersze i
+**Nieaktywne komputery to tylko raport.** Sternik AD niczego nie wyłącza ani nie usuwa sam. Operator zaznacza wiersze i
 wybiera *Wyłącz…*, *Przenieś…* albo *Usuń…*. Każda z tych akcji pokazuje plan zmian i wymaga potwierdzenia.
 
 **Katalog wersji Windows.** O wersji decyduje **numer kompilacji**, a nie nazwa systemu. Wczesne kompilacje Windows 11
@@ -57,15 +57,19 @@ pierwszeństwo przed katalogiem.
 
 **Kolumny i szczegóły.** Każdy kafelek ma własne kolumny: nazwa z ikoną typu (stacja, serwer, kontroler domeny,
 wyłączony), nazwa DNS, typ, system, wersja, stan wsparcia z datą, ostatnie logowanie, dokładne ostatnie logowanie,
-lokacja i podsieć, twórca (`mS-DS-CreatorSID`), właściciel (`managedBy`), lokalizacja, opis i OU. Panel szczegółów pokazuje
+lokacja i podsieć, twórca (`mS-DS-CreatorSID`), właściciel (`managedBy`), lokalizacja, opis i OU. Każda lista ma kolumnę
+*Właściciel* (z dopiskiem, gdy właściciel jest wyłączony lub usunięty), także w eksporcie CSV. Panel szczegółów pokazuje
 wszystkie fakty o zaznaczonym komputerze, ustalenia raportów i wiersz katalogu. Kliknięcie nagłówka sortuje listę.
 
 **Akcje** (dla zaznaczenia, a gdzie ma to sens – dla całej listy):
 
-- *Właściwości*, *Edycja zbiorcza…*, *Eksportuj CSV…* (plik wskazany przez operatora, separator z ustawień regionalnych,
-  ochrona przed formułami, kolumna DN).
+- *Właściwości*, *Edycja zbiorcza…*, *Eksportuj CSV…* (plik wskazany przez operatora, separator i kodowanie z ustawień
+  programu – domyślnie separator z ustawień regionalnych, ochrona przed formułami, kolumna DN).
 - *Dokładne ostatnie logowanie* – `lastLogon` z każdego kontrolera domeny (do 500 komputerów, najwyżej 4 kontrolery
-  naraz). Komputer, który okazuje się aktywny, znika z raportów nieaktywności. Gdy zaznaczenie lub lista ma więcej niż
+  naraz). Komputer, który okazuje się aktywny, znika z raportów nieaktywności. Gdy nie da się odczytać listy kontrolerów
+  domeny, zapytany zostaje tylko kontroler okna (także przez *Sprawdź na wszystkich DC* na karcie *Stan*): kolumna
+  dopisuje wtedy *innych DC nie zapytano*, a wiersz stanu podaje ten kontroler. Gdy nie odpowie żaden, lista i karta
+  zostawiają to, co pokazywały. Gdy zaznaczenie lub lista ma więcej niż
   500 komputerów, okno najpierw pyta, czy sprawdzić tylko pierwsze 500 w bieżącej kolejności, a wynik podaje, ile
   komputerów sprawdzono z ilu. Kontroler domeny, z którego nie udało się odczytać, wynik wymienia razem z powodem
   (np. *Nie udało się odczytać z: dc02.contoso.test (Odmowa dostępu).*), bo kontroler, który odmówił, to nie to samo co
@@ -74,6 +78,9 @@ wszystkie fakty o zaznaczonym komputerze, ustalenia raportów i wiersz katalogu.
   adres dopasowywany do podsieci lasu (najdłuższy prefiks, także IPv6). Lokacja kontrolera domeny to lokacja jego obiektu
   serwera. Przy ponad 500 komputerach okno najpierw pyta o zgodę. Komunikaty: *brak podsieci*, *nie rozwiązano*.
 - *Zdalne akcje…*, *Pulpit zdalny*, *Ping* – rozdział 4.
+- *Logowania na tym komputerze…* (jeden zaznaczony komputer) – lista logowań na nim (konto, czas, sposób) z jego
+  dzienników zdarzeń, w karcie okna głównego:
+  [DZIENNIKI-ZDARZEN.md, rozdział 7](DZIENNIKI-ZDARZEN.md#7-logowania-na-komputerze).
 - *Ustaw właściciela…* (`managedBy` z okna wyboru), *Wyłącz…*, *Przenieś…*, *Resetuj konto…*, *Usuń…* – rozdział 3.
 
 Po każdej opublikowanej zmianie zmienione wiersze są odczytywane ponownie.
@@ -110,7 +117,7 @@ komputera udaje się tylko wtedy, gdy:
 - właściciel konta należy do tych grup,
 - właściciela wskazuje zasada *Kontroler domeny: Zezwalaj na ponowne użycie konta komputera podczas dołączania do domeny*.
 
-Właścicielem przygotowanego konta jest konto okna AD Managera. Jeśli to konto nie jest administratorem, a dołączać ma
+Właścicielem przygotowanego konta jest konto okna Sternika AD. Jeśli to konto nie jest administratorem, a dołączać ma
 ktoś inny, podsumowanie kreatora uprzedza, że bez tej zasady dołączenie się nie uda.
 
 ### Resetuj konto
@@ -172,7 +179,7 @@ Ważne zasady:
 
 - **Ping** – w samym programie, bez poświadczeń.
 - **Pulpit zdalny** – `mstsc /v:<nazwa DNS>`. **Nie dostaje żadnych poświadczeń:** mstsc używa zapisanych poświadczeń
-  operatora albo o nie pyta. AD Manager niczego nie zapisuje w Menedżerze poświadczeń.
+  operatora albo o nie pyta. Sternik AD niczego nie zapisuje w Menedżerze poświadczeń.
 - **Zarządzanie komputerem** i **Podgląd zdarzeń** – `compmgmt.msc /computer:` i `eventvwr`. Okno zalogowane innym kontem
   uruchamia je tak jak `runas /netonly`: lokalnie działa konto Windows operatora, a w sieci – poświadczenia okna. Przed
   uruchomieniem okno o to pyta. Poświadczenia żyją wtedy w pamięci sesji logowania narzędzia do jego zamknięcia, nigdy na
@@ -207,22 +214,24 @@ Test-WSMan -ComputerName pc01.contoso.test -Authentication Kerberos
 ```
 
 HTTPS (5986) wymaga certyfikatu na każdym komputerze i odbiornika HTTPS. Włącza się je w *Ustawienia → Komputery*
-(*Używaj HTTPS*). Kerberos szyfruje ruch także po HTTP.
+(*Używaj HTTPS do zdalnych akcji*). Kerberos szyfruje ruch także po HTTP.
 
-## 6. Ustawienia (karta „Komputery”)
+## 6. Ustawienia (kategoria „Komputery”)
 
-*Ustawienia → Komputery*:
+*Narzędzia → Ustawienia → Komputery* – rozwijane karty (cała kategoria: [USTAWIENIA.md, rozdział
+8](USTAWIENIA.md#8-komputery)):
 
-- **WinRM:** limit czasu (5–300 s), HTTPS zamiast HTTP, własny port (puste: 5985 albo 5986) i odświeżanie zasad
-  zalogowanych użytkowników (domyślnie wyłączone do czasu pilotażu).
-- **Ponowne uruchomienie:** domyślne opóźnienie i domyślny komunikat (puste: tekst wbudowany w języku interfejsu).
+- **Zdalne akcje (WinRM, Kerberos):** limit czasu (5–300 s, domyślnie 30), własny port (puste: 5985 albo 5986), HTTPS
+  zamiast HTTP i odświeżanie zasad zalogowanych użytkowników (domyślnie wyłączone do czasu pilotażu).
+- **Ponowne uruchomienie:** domyślne opóźnienie (0–1440 min, domyślnie 10) i domyślny komunikat (puste: tekst wbudowany
+  w języku interfejsu).
 - **Własne daty końca wsparcia:** kompilacja, klasa wydania i data. Mają pierwszeństwo przed katalogiem. Tu też ustawia się
-  horyzont ostrzeżenia (dni naprzód).
+  horyzont ostrzeżenia – *Ostrzegaj przed końcem wsparcia (dni naprzód)*, domyślnie 90, także w oknie przeglądu.
 - **Oczekiwane kontenery** stacji roboczych i serwerów: jeden kontener w wierszu (razem z poddrzewem), `{domain}` oznacza
   domenę połączenia, np. `OU=Stacje robocze,{domain}`. Puste pole wyłącza sprawdzanie danego typu.
 
 Ustawienia nie zawierają nazw komputerów ani wyników. Parametry raportów, wybrane raporty i zakres ostatniego przeglądu
-zapamiętuje samo okno przeglądu.
+zapamiętuje samo okno przeglądu – karta *Raporty przeglądu komputerów* ma przycisk *Otwórz przegląd komputerów*.
 
 ## 7. Ograniczenia i pilotaż
 

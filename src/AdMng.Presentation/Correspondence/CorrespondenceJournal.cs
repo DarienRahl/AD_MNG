@@ -19,7 +19,7 @@ public sealed record CorrespondenceJournalLoad(int Entries, int Pruned, string? 
 /// with one line per sent address – the keyed hash (<see cref="JournalHashing"/>; for a mailbox owner row of the address
 /// together with the mailbox key, so the row is "already sent" only for its mailbox), the time and the subject as typed –
 /// and <c>journal.key</c> (32 random bytes protected by <see cref="ICorrespondenceKeyProtector"/>). Never the address or the
-/// mailbox (rule 1 as amended for U5). Each line is written and flushed at once (FileShare.ReadWrite, so other windows and AD Manager
+/// mailbox (rule 1 as amended for U5). Each line is written and flushed at once (FileShare.ReadWrite, so other windows and Sternik AD
 /// processes can read and append); pruning rewrites the file atomically (temporary file + move) after reading it again.
 /// Thread-safe within a process; across instances and processes every file operation holds <c>journal.lock</c> (an empty
 /// file opened exclusively), so appends of two processes never overwrite each other and a rewrite never loses a line.
@@ -133,7 +133,7 @@ public sealed class CorrespondenceJournal
 
     /// <summary>
     /// Reads the key (a new one when there is none; see the remarks for an unreadable one) and the journal, and prunes entries
-    /// older than <paramref name="retention"/>. Every window calls it when it opens, so entries other AD Manager processes
+    /// older than <paramref name="retention"/>. Every window calls it when it opens, so entries other Sternik AD processes
     /// appended are read too.
     /// </summary>
     /// <exception cref="IOException">The folder or a file cannot be read or written.</exception>

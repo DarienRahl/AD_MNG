@@ -78,7 +78,14 @@ public sealed partial class SavedViewEditorViewModel : ObservableObject, IHasPag
 
     public bool IsNew { get; }
 
-    public string WindowTitle => _localizer[IsNew ? L.Views.NewViewTitle : L.Views.EditViewTitle];
+    /// <summary>"New view" or "Edit view"; for a view in <em>Saved queries</em>, "New query" or "Edit query".</summary>
+    public string WindowTitle => _localizer[(_original.QueryFolderId is not null, IsNew) switch
+    {
+        (true, true) => L.SavedQueries.NewQueryTitle,
+        (true, false) => L.SavedQueries.EditQueryTitle,
+        (false, true) => L.Views.NewViewTitle,
+        (false, false) => L.Views.EditViewTitle,
+    }];
 
     /// <summary>
     /// The status of the window - what its one status line shows: the running test of the view (with Stop) and how it

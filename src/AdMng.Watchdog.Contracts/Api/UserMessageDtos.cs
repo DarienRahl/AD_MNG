@@ -33,10 +33,10 @@ public sealed record UserMessageImageDto
 
 /// <summary>
 /// <c>POST /api/v1/user-messages</c> (Viewer): ONE message to the recipients of one account, already rendered and checked
-/// by AD Manager (design note <c>docs/dev/u1-user-messages.md</c>, section 7). Idempotent by <see cref="Id"/>: the same id
+/// by Sternik AD (design note <c>docs/dev/u1-user-messages.md</c>, section 7). Idempotent by <see cref="Id"/>: the same id
 /// with the same content from the same caller returns the state of the first submission. There is deliberately no
 /// attachment field and unknown members are rejected (400 <c>invalidJson</c>) – an older service rejects
-/// <see cref="InlineImages"/> the same way, so AD Manager sends it only with the <see cref="UserMessagingCapabilities.InlineImages"/>
+/// <see cref="InlineImages"/> the same way, so Sternik AD sends it only with the <see cref="UserMessagingCapabilities.InlineImages"/>
 /// capability. The service re-validates everything (<see cref="UserMessageLimits"/>, <see cref="UserMessageIssueCodes"/>)
 /// and chooses the envelope sender itself. <see cref="ToString"/> never shows the content.
 /// </summary>
@@ -107,7 +107,7 @@ public sealed record UserMessageResult
     public override string ToString() => $"UserMessageResult({Id:N}, {State}, {Code})";
 }
 
-/// <summary><c>GET /api/v1/user-messages/status</c> (Viewer): whether AD Manager may send messages to users through the
+/// <summary><c>GET /api/v1/user-messages/status</c> (Viewer): whether Sternik AD may send messages to users through the
 /// service, over which channel and with which limits.</summary>
 public sealed record UserMessagingStatusDto
 {
@@ -159,16 +159,16 @@ public static class UserMessageLimits
     public const int MaxTo = 2;
     /// <summary>To + CC of one message.</summary>
     public const int MaxRecipients = 10;
-    /// <summary>Subject length after rendering (as UserMessageRules.MaxSubjectLength of AD Manager).</summary>
+    /// <summary>Subject length after rendering (as UserMessageRules.MaxSubjectLength of Sternik AD).</summary>
     public const int MaxSubjectLength = 250;
     public const int MaxDisplayNameLength = 200;
     public const int MaxAddressLength = 320;
     /// <summary>Characters of the text body.</summary>
     public const int MaxTextLength = 50_000;
-    /// <summary>Characters of the HTML body (U1c: Outlook HTML is verbose once its styles are inlined; equal to AD Manager's
+    /// <summary>Characters of the HTML body (U1c: Outlook HTML is verbose once its styles are inlined; equal to Sternik AD's
     /// MessageHtmlLimits.MaxHtmlLength).</summary>
     public const int MaxHtmlLength = 400_000;
-    /// <summary>Inline images of one message (as AD Manager's MessageImageLimits).</summary>
+    /// <summary>Inline images of one message (as Sternik AD's MessageImageLimits).</summary>
     public const int MaxInlineImages = 10;
     /// <summary>Bytes of one inline image (1 MiB).</summary>
     public const long MaxInlineImageBytes = 1024 * 1024;

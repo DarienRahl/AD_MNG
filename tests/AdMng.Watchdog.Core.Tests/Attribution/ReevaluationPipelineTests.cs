@@ -1318,13 +1318,16 @@ public sealed class ReevaluationPipelineTests : IDisposable
 
         public NotificationDispatchJob Dispatch { get; private set; } = null!;
 
-        /// <summary>The default document with SMTP, the it-admins mailbox, rollout ended and <paramref name="extra"/> rules.</summary>
+        /// <summary>The default document with SMTP, the it-admins mailbox, rollout ended, <paramref name="extra"/> rules and the
+        /// subject prefix of an installation configured before the rename (stored values stay, docs/dev/rename-sternik-ad.md,
+        /// RN-D10).</summary>
         public static WatchdogConfiguration Configuration(params RuleSettings[] extra)
         {
             var defaults = new DefaultConfigurationFactory().Create();
             return defaults with
             {
                 General = (defaults.General ?? new GeneralSettings()) with { RolloutEnded = true, TimeZone = "Europe/Warsaw" },
+                Notifications = (defaults.Notifications ?? new NotificationSettings()) with { SubjectPrefix = "[AD Watchdog]" },
                 Smtp = (defaults.Smtp ?? new SmtpSettings()) with { Enabled = true, Host = "smtp.contoso.test", From = "AD Watchdog <watchdog@contoso.test>" },
                 RecipientGroups = [.. (defaults.RecipientGroups ?? []).Select(g => g.Id == DefaultRules.ItAdminsGroup ? g with { Addresses = [Mailbox] } : g)],
                 Rules = [.. defaults.Rules ?? [], .. extra],

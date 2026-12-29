@@ -40,6 +40,20 @@ public sealed class EntryReaderAndRootDseTests
         Assert.Equal(raw, Assert.IsType<byte[]>(Assert.Single(values)));
     }
 
+    [Theory]
+    [InlineData("dnsRecord")]
+    [InlineData("dnsRecord;range=0-1499")]
+    [InlineData("dNSProperty")]
+    public void DnsValues_StayBytes_WhenTheSchemaWasNotRead(string name)
+    {
+        // The rank byte 0xF0 before a zero byte is not valid UTF-8: decoded as text, the record would be shifted.
+        var raw = new byte[] { 0x04, 0x00, 0x01, 0x00, 0x05, 0xF0, 0x00, 0x00, 192, 0, 2, 10 };
+
+        var values = EntryReader.Decode(name, [raw], SchemaCatalog.Empty);
+
+        Assert.Equal(raw, Assert.IsType<byte[]>(Assert.Single(values)));
+    }
+
     [Fact]
     public void RangedTextAttributes_KeepTheirNameAndDecode()
     {

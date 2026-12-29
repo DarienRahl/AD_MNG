@@ -43,7 +43,7 @@ public sealed class PowerShellPolicyNoteTests
 
         Assert.Equal(
             "Transcription is on (computer policy): the commands you run here and their results, which can include directory data, are written to \\\\fileserver\\transcripts. "
-            + "AD Manager does not change these policies and does not get around them.",
+            + "Sternik AD does not change these policies and does not get around them.",
             note.Message);
         Assert.Equal(L.PowerShellPolicy.Note, note.Log.Key);
         Assert.Equal([PowerShellPolicyNotes.TranscriptionBit], note.Log.Counts);
@@ -67,7 +67,7 @@ public sealed class PowerShellPolicyNoteTests
 
         Assert.Equal(
             "Script block logging is on (user policy of Windows PowerShell): the text of the commands you run here is written to the Windows event log (PowerShellCore/Operational). "
-            + "AD Manager does not change these policies and does not get around them.",
+            + "Sternik AD does not change these policies and does not get around them.",
             note.Message);
         Assert.Equal([PowerShellPolicyNotes.ScriptBlockLoggingBit], note.Log.Counts);
     }
@@ -96,11 +96,11 @@ public sealed class PowerShellPolicyNoteTests
 
         Assert.Equal(
             "Module logging is on (computer policy, modules: ActiveDirectory): details of the commands of these modules, which can include their results and so directory data, are written to the Windows event log. "
-            + "AD Manager does not change these policies and does not get around them.",
+            + "Sternik AD does not change these policies and does not get around them.",
             PowerShellPolicyNotes.For(policies, English)!.Message);
         Assert.Equal(
             "Rejestrowanie modułów jest włączone (zasady komputera, moduły: ActiveDirectory): szczegóły poleceń tych modułów, które mogą obejmować ich wyniki, także dane z katalogu, są zapisywane w dzienniku zdarzeń systemu Windows. "
-            + "AD Manager nie zmienia tych zasad i ich nie omija.",
+            + "Sternik AD nie zmienia tych zasad i ich nie omija.",
             PowerShellPolicyNotes.For(policies, Polish)!.Message);
     }
 
@@ -155,7 +155,7 @@ public sealed class PowerShellPolicyNoteTests
         Assert.Contains("Transkrypcja jest włączona (zasady komputera)", note.Message, StringComparison.Ordinal);
         Assert.Contains("Rejestrowanie bloków skryptów jest włączone", note.Message, StringComparison.Ordinal);
         Assert.Contains("(plik powershell.config.json silnika, moduły: brak na liście)", note.Message, StringComparison.Ordinal);
-        Assert.EndsWith("AD Manager nie zmienia tych zasad i ich nie omija.", note.Message, StringComparison.Ordinal);
+        Assert.EndsWith("Sternik AD nie zmienia tych zasad i ich nie omija.", note.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("{", note.Message, StringComparison.Ordinal);
     }
 

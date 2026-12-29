@@ -18,7 +18,10 @@
 #   * the group "Demo Tier0" of lab-scenario.sh as a privileged root (High, by sAMAccountName – found live in every
 #     cycle, so a group re-created by the next scenario run counts as well) and a 30 s creation settle window (the
 #     scenario's multi-step account creation still folds into one event, later changes are reported sooner);
-#   * the digest time = now + 2 minutes (Europe/Warsaw; --digest-in changes the delay).
+#   * the digest time = now + 2 minutes (Europe/Warsaw; --digest-in changes the delay);
+#   * the instance name "AD Watchdog – laboratorium" and the subject prefix "[AD Watchdog]", pinned: the lab runs the
+#     path of an installation configured before the rename, which keeps its stored values (docs/dev/rename-sternik-ad.md,
+#     RN-D10); a new installation gets "[Sternik Watchdog]" (ServiceEndToEndTests).
 # --test sends a test e-mail and a test call to both channels afterwards and prints the stages.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -77,6 +80,7 @@ updated="$(jq \
   --argjson rolloutEnded "$rollout_ended" \
   '{version: .version, configuration: (.configuration
     | .general.instanceName = "AD Watchdog – laboratorium"
+    | .notifications.subjectPrefix = "[AD Watchdog]"
     | .general.publicBaseUrl = $base
     | .general.rolloutEnded = $rolloutEnded
     | .businessHours = (.businessHours + {days: ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],

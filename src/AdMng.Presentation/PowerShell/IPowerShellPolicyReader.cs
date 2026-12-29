@@ -36,7 +36,7 @@ public interface IPowerShellPolicySource
 
     /// <summary>
     /// The text of a <c>powershell.config.json</c>, or null when there is none: <see cref="PowerShellPolicyScope.Computer"/> is the
-    /// file in the folder of <c>System.Management.Automation.dll</c> (the engine's all-users file, the one AD Manager ships),
+    /// file in the folder of <c>System.Management.Automation.dll</c> (the engine's all-users file, the one Sternik AD ships),
     /// <see cref="PowerShellPolicyScope.User"/> the file of the user (<c>Documents\PowerShell\powershell.config.json</c>).
     /// </summary>
     string? ReadConfigFile(PowerShellPolicyScope scope);
