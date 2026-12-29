@@ -1,3 +1,5 @@
+using AdMng.Core.Pki.KeyFiles;
+using AdMng.Core.Pki.Requests;
 using AdMng.Presentation.BatchEditing;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Errors;
@@ -29,6 +31,8 @@ public sealed class CertificatesServices
     /// <param name="engines">The change engines of the plan previews (CA actions of <i>W bazie urzędu</i>).</param>
     /// <param name="locator">Shows an object in the connection window's tree (<i>Pokaż w drzewie</i>); null: not offered.</param>
     /// <param name="features">What the program offers (the code's switch); null: <see cref="CertificateFeatures.Default"/>.</param>
+    /// <param name="files">The file system of request files and <c>.pfx</c> files (<i>Wystaw certyfikat…</i>); null: not offered.</param>
+    /// <param name="serverIssuer">The issuer of server certificates (its <c>Zapisz plik .pfx ponownie…</c>); null: not offered.</param>
     public CertificatesServices(
         DialogServices ui,
         PkiServices pki,
@@ -41,7 +45,9 @@ public sealed class CertificatesServices
         CertificateLookups lookups,
         BatchEngines engines,
         IObjectLocator? locator = null,
-        CertificateFeatures? features = null)
+        CertificateFeatures? features = null,
+        IKeyFileStore? files = null,
+        IServerCertificateIssuer? serverIssuer = null)
     {
         Ui = ui ?? throw new ArgumentNullException(nameof(ui));
         Pki = pki ?? throw new ArgumentNullException(nameof(pki));
@@ -55,6 +61,8 @@ public sealed class CertificatesServices
         Engines = engines ?? throw new ArgumentNullException(nameof(engines));
         Locator = locator;
         Features = features ?? CertificateFeatures.Default;
+        Files = files;
+        ServerIssuer = serverIssuer;
     }
 
     /// <summary>Session, dialogs, settings, clock, clipboard and the change pipeline of the connection window.</summary>
@@ -85,6 +93,12 @@ public sealed class CertificatesServices
 
     /// <summary>What the program offers of the certificates stage (<see cref="CertificateFeatures.SigFiles"/>).</summary>
     public CertificateFeatures Features { get; }
+
+    /// <summary>The file system of the request and <c>.pfx</c> files, null in hosts without one.</summary>
+    public IKeyFileStore? Files { get; }
+
+    /// <summary>The issuer of server certificates, null in hosts without one.</summary>
+    public IServerCertificateIssuer? ServerIssuer { get; }
 
     /// <summary>The host can scan key-file folders (it has a key-file store).</summary>
     public bool CanScanFolders => Inventory.CanScanFolders;

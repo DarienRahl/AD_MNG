@@ -2,6 +2,8 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using AdMng.Core.Pki.Ca;
+using AdMng.Core.Pki.KeyFiles;
+using AdMng.Core.Pki.Requests;
 using AdMng.Pki;
 using AdMng.Testing;
 
@@ -11,7 +13,8 @@ namespace AdMng.CertificateAuthority.Tests.Lab;
 /// The CA client against a real CA (docs/dev/p-certificate-services.md 3.9; the CI job <c>ca-lab</c> installs a throwaway
 /// standalone root CA on its Windows runner). Skipped without <c>ADMNG_TEST_CA_CONFIG</c>. With
 /// <c>ADMNG_TEST_CA_STANDALONE=1</c> requests pend by default: a plain PKCS#10 (not EOBO) is submitted, approved or denied,
-/// retrieved, revoked, unrevoked, revoked with an effective time, and the CRLs published; the views and the roles are read. The
+/// retrieved, revoked, unrevoked, revoked with an effective time, and the CRLs published; the views and the roles are read; a
+/// server request of P2b (docs/dev/p2b-certificate-issuance.md 10) is read back, approved and sealed into a <c>.pfx</c>. The
 /// CA's dates are compared as UTC – the job runs the runner in a zone off UTC, so a local-time mapping would fail. The template and EOBO tests need an
 /// enterprise lab CA (<c>ADMNG_TEST_CA_TEMPLATE</c>, <c>ADMNG_TEST_CA_AGENT_THUMBPRINT</c>) and skip otherwise. Keys are made
 /// in memory and dropped; nothing is written to a certificate store.
@@ -104,6 +107,43 @@ public sealed class CaLabTests
         }
 
         await session.PublishCrlAsync(CaCrlPublish.Base, Ct);
+    }
+
+    [Fact]
+    public async Task ARequestOfTheServerBuilder_IsReadSubmittedApprovedAndSealedIntoAPfx()
+    {
+        var target = CaLabVariables.RequireCa();
+        Assert.SkipUnless(CaLabVariables.IsStandalone, "Only a standalone CA pends a plain request by default.");
+        using var key = RSA.Create(2048);
+        IReadOnlyList<ServerName> names = [new(ServerNameKind.Dns, "sternik-lab.contoso.test"), new(ServerNameKind.IpAddress, "10.0.0.1")];
+        var subject = new ServerSubject { CommonName = "sternik-lab.contoso.test", Organization = "Sternik AD lab", Country = "PL" };
+        var request = ServerRequestBuilder.Build(key, subject, names);
+        var reading = CertificateRequestReader.Read(request);
+        Assert.True(reading.IsAccepted, reading.ToString());
+        Assert.Equal(names.Select(n => n.Value), reading.Request!.Names.Select(n => n.Value));
+        await using var session = await new CertificateAuthorityClient().ConnectAsync(target, new FakeDirectorySession(), Ct);
+
+        var submitted = await session.SubmitAsync(new CaSubmitRequest(request, CaRequestFormat.Pkcs10), Ct);
+        Assert.True(submitted.IsPending, $"The submit answered {submitted.Disposition} (0x{submitted.StatusCode:X8}).");
+        Assert.True((await session.ApproveAsync(submitted.RequestId, Ct)).IsIssued);
+        var der = (await session.RetrieveAsync(submitted.RequestId, Ct)).CertificateDer!;
+
+        using var certificate = X509CertificateLoader.LoadCertificate(der);
+        using var certified = certificate.GetRSAPublicKey();
+        Assert.Equal(key.ExportRSAPublicKey(), certified!.ExportRSAPublicKey());
+        Assert.Equal("sternik-lab.contoso.test", certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false));
+        // A standalone CA copies only the requested extensions its policy allows: the SAN is reported, not required.
+        TestContext.Current.SendDiagnosticMessage(
+            $"SAN in the issued certificate: {certificate.Extensions.Any(e => e.Oid?.Value == "2.5.29.17")}");
+
+        using var password = KeyFilePassword.Generate(KeyFilePassword.DefaultLength);
+        using var held = new HeldPrivateKey(new SensitiveBuffer(key.ExportPkcs8PrivateKey()), "RSA", key.KeySize);
+        var pfx = KeyFilePkcs12.Build(der, [], held, password, Pkcs12Parameters.Aes256, "sternik-lab.contoso.test");
+        using var content = KeyFilePkcs12.Read(pfx, password);
+        Assert.Equal(PfxReadStatus.Ok, content.Status);
+        Assert.Equal(der, content.CertificateDer);
+
+        await session.RevokeAsync(certificate.SerialNumber, CaRevocationReason.CessationOfOperation, null, Ct);
     }
 
     [Fact]

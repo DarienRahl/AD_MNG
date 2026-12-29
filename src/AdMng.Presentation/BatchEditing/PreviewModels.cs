@@ -5,6 +5,7 @@ using AdMng.Core.DnsZones;
 using AdMng.Core.Formatting;
 using AdMng.Core.Ldap;
 using AdMng.Core.Pki.Ca;
+using AdMng.Core.Pki.Requests;
 using AdMng.Core.Schema;
 using AdMng.Presentation.Computers;
 using AdMng.Presentation.Dialogs;
@@ -263,10 +264,11 @@ public sealed class ResultRowViewModel
     public bool IsFailure => Status is ObjectResultStatus.Failed or ObjectResultStatus.PartiallySucceeded or ObjectResultStatus.Cancelled;
 
     /// <summary>
-    /// A new password was set (the export can include it after a confirmation). The typed key-file password of an issuance does
-    /// not count (<see cref="ChangePlan.ContainsPasswords"/>: never exported).
+    /// A new password was set (the export can include it after a confirmation). The typed key-file password of an issuance or of
+    /// a requested server certificate does not count (<see cref="ChangePlan.ContainsPasswords"/>: never exported).
     /// </summary>
-    public bool HasPassword => Result.Changes.Any(c => c.Succeeded && c.Change.Password is not null && c.Change.Action != ChangeAction.IssueCertificate);
+    public bool HasPassword => Result.Changes.Any(c => c.Succeeded && c.Change.Password is not null
+        && c.Change.Action is not (ChangeAction.IssueCertificate or ChangeAction.SubmitCertificateRequest));
 }
 
 /// <summary>
@@ -468,6 +470,7 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                     break;
                 case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
                     or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl
+                    or ChangeAction.SubmitCertificateRequest
                     when change.CertificateAuthority is { } ca:
                     var (subject, before, after) = CertificateAuthorityCells(change, ca);
                     Add(action, subject, before, after, change.Issues, isChange: true);
@@ -514,6 +517,10 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                 var password = localizer[change.Password is null ? L.CertificatesIssue.PreviewGeneratedPassword : L.CertificatesIssue.PreviewTypedPassword];
                 return (Join(localizer.Format(L.CertificatesIssue.PreviewTemplateOnCa, template ?? string.Empty, ca.Ca.ConfigString), ca.RequesterName ?? issuance?.Person.RequesterName),
                     string.Empty, Join(localizer[L.CertificatesIssue.PreviewNewCertificate], files, password));
+            case ChangeAction.SubmitCertificateRequest when ca.Request is { } request:
+                var (names, after) = RequestCells(request);
+                return (Join(localizer.Format(L.CertificatesIssue.PreviewTemplateOnCa, request.TemplateCn, ca.Ca.ConfigString), names),
+                    string.Empty, after);
             case ChangeAction.ApproveCertificateRequest:
                 return (Join(localizer.Format(L.CertificatesCa.PreviewRequest, ca.RequestId ?? 0), ca.RequesterName, ca.TemplateCn, ca.Ca.ConfigString),
                     before, Disposition(CaRowDisposition.Issued));
@@ -539,6 +546,39 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                 };
                 return (Join(localizer[L.CertificatesCa.PreviewCrl], ca.Ca.ConfigString), string.Empty, localizer[crl]);
         }
+    }
+
+    /// <summary>
+    /// A requested certificate (P2b, docs/dev/p2b-certificate-issuance.md 6): the names it gets, and the key and file – for a
+    /// request from a file, its key; for a server certificate, the key made in memory, the <c>.pfx</c> and that its password was
+    /// typed (never shown).
+    /// </summary>
+    private (string Names, string After) RequestCells(CertificateRequestStep request)
+    {
+        if (request.Kind == CertificateRequestKind.ServerKey)
+        {
+            var names = request.Names.Select(n => n.Value).Prepend(request.Subject.EffectiveCommonName(request.Names) ?? string.Empty)
+                .Where(n => n.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+            return (string.Join(", ", names), string.Join(" · ",
+                localizer[L.CertificatesRequest.PreviewNewCertificate],
+                localizer.Format(L.CertificatesRequest.PreviewNewKey, request.KeySize.ToString(localizer.Culture)),
+                localizer.Format(L.CertificatesRequest.PreviewPfx, Path.GetFileName(request.PfxPath) ?? string.Empty),
+                localizer[L.CertificatesRequest.PreviewPassword]));
+        }
+
+        var info = CertificateRequestReader.Read(request.Pkcs10 ?? []).Request;
+        if (info is null)
+        {
+            return (string.Empty, localizer[L.CertificatesRequest.PreviewNewCertificate]);
+        }
+
+        var key = info.KeyAlgorithm == RequestKeyAlgorithm.Other
+            ? localizer[L.CertificatesRequest.KeyUnsupported]
+            : localizer.Format(L.Pki.KeyText, info.KeyAlgorithm == RequestKeyAlgorithm.Rsa ? "RSA" : "ECDSA", info.KeySize.ToString(localizer.Culture));
+        return (
+            string.Join(", ", info.CommonNames.Concat(info.Names.Select(n => n.Value)).Distinct(StringComparer.OrdinalIgnoreCase)),
+            string.Join(" · ", localizer[L.CertificatesRequest.PreviewNewCertificate], localizer.Format(L.CertificatesRequest.PreviewKeyFromRequest, key)));
     }
 
     /// <summary>

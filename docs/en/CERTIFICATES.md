@@ -2,8 +2,9 @@
 
 # Certificate Services (AD CS) and the Certificates window in Sternik AD
 
-This document describes stages P1 and P2a + P4a of Track P and the first part of stage P3 – repairs of the findings
-about certificate templates (section 5.6). Stage **P1** is a **read-only overview of the forest's public key
+This document describes stages P1 and P2a + P4a of Track P, the first part of stage P2b – one certificate from a request
+file or for a server (chapter 25) – and the first part of stage P3 – repairs of the findings about certificate templates
+(section 5.6). Stage **P1** is a **read-only overview of the forest's public key
 infrastructure**, read live from the configuration partition over LDAP. Sternik AD shows the enterprise certification
 authorities, the trusted root and intermediate CAs, the NTAuth store, the CRLs, the key recovery agents, the OIDs and
 the certificate templates – with their flags decoded and with **who can really enroll in them**. It assesses the health
@@ -23,13 +24,15 @@ P](../../README.md#track-p--certification-authority-ad-cs-and-certificates--p1-)
 > **Status:** stage P1 is implemented and awaits a pilot on Windows Server AD with AD CS. Stage P2a + P4a is checked by
 > tests on a fake directory and a fake CA, by tests of the `.pfx` files against OpenSSL on Linux, by tests of
 > the CA client against a standalone CA installed in the Windows CI and by UI tests on Windows. It has not run in a
-> domain with an enterprise CA yet: what only the lab will confirm is in chapter 24. The repairs of stage P3 are checked
+> domain with an enterprise CA yet: what only the lab will confirm is in chapter 24. The first part of P2b is checked by
+> tests on a fake directory and CA and, in the Windows CI, by tests against a standalone CA and UI tests; the page has not
+> run in a domain with an enterprise CA (section 25.8). The repairs of stage P3 are checked
 > by tests on a fake directory and by UI tests on Windows – they have not run in a real domain yet either.
 
 Rules that apply everywhere:
 
 - **Changes only through the change plan.** The P1 documents change nothing in AD by themselves. Issuing a certificate
-  and every action on the CA (approval, denial, revocation, taking a hold back, publishing a CRL) are change plan
+  (also from *Issue a certificate…*) and every action on the CA (approval, denial, revocation, taking a hold back, publishing a CRL) are change plan
   actions: preview, validation before the first call to the CA, the session log and – where possible – a rollback plan.
   An issuance cannot be undone: an issued certificate can only be revoked. Only a hold can be taken back. *Repair…* in
   the security review changes certificate templates only, also through the change plan, after the template name has been
@@ -40,14 +43,15 @@ Rules that apply everywhere:
   neither the CertEnroll enrollment policy nor the `/certsrv` enrollment pages and downloads nothing from AIA, CDP or
   OCSP URLs. Apart from that, as in P1: the TLS handshake with the LDAPS ports of the domain controllers and – only on a
   button – the check of the HTTP URLs taken from the certificates (chapter 10).
-- **Nothing from the directory on disk except the key files.** The PKI objects read, the rows of the CA database, the
-  results of the folder scan and the results of an issuance exist only in the memory of the connection window. The
-  `.pfx` files (and their `.bak_<time>` copies) in the folder the operator chose are the operator's export.
+- **Nothing from the directory on disk except the files the operator asks for.** The PKI objects read, the rows of the
+  CA database, the results of the folder scan and the results of an issuance exist only in the memory of the connection
+  window. The `.pfx` files (and their `.bak_<time>` copies) in the folder the operator chose, the server's `.pfx` and the
+  file written by *Save certificate…* are the operator's export.
   The program writes no folder ownership marker, no issuance journal and no certificate inventory: it reads the history
   live from the CA database and scans the folder anew every time. Any other file is created only when the operator
   chooses an export or *Save report…* and picks the file.
-- **Keys and passwords in memory only.** The program creates a person's private key in memory, writes it only encrypted
-  into that person's files and clears the buffers; the key never reaches the Windows certificate store. A file password
+- **Keys and passwords in memory only.** The program creates a person's (and a server's) private key in memory, writes
+  it only encrypted into a file and clears the buffers; the key never reaches the Windows certificate store. A file password
   is visible only on screen (masked, *Show*, *Copy*, a QR code) – never in a file, an e-mail, a report or a log. Key
   material from the directory (`userPKCS12`, the roaming credentials and other keys) is still never shown, copied or
   exported – not in the Attribute Editor and not in list columns either (chapter 8).
@@ -56,7 +60,7 @@ The examples come from the test domain `contoso.test` (NetBIOS name `CONTOSO`) w
 (the root CA) and "Kontoso Wystawiający CA" (the issuing CA) and the people Łucja Żółć-Nowak (`lucja.zolc`), Jan de la
 Cruz (`jan.delacruz`) and Grzegorz Brzęczyszczykiewicz (a disabled account).
 
-## 1. What stages P1 and P2a + P4a cover
+## 1. What stages P1, P2a + P4a and P2b cover
 
 | Page or tab | What it shows | Instead of |
 |---|---|---|
@@ -72,6 +76,7 @@ Cruz (`jan.delacruz`) and Grzegorz Brzęczyszczykiewicz (a disabled account).
 | *In the CA database* (P2a + P4a) | issued, pending, failed and revoked certificates with filters on the CA side; approval, denial, revocation, taking a hold back, CRL publication | `certsrv.msc`, `certutil -view`, `-resubmit`, `-deny`, `-revoke`, `-crl` |
 | *Issue for many people…* (P2a + P4a) | a wizard: people, CA and template, agent, files and passwords, the plan preview, results with passwords and a QR code | the IT team's scripts (`certreq`, CertEnroll; building the `.sig` files – not yet, chapter 21) |
 | *Checks* (P2a + P4a) | expiring certificates, valid certificates of disabled accounts, several valid certificates of one person, folders of other people, `.bak` copies, risky templates | – |
+| *Issue a certificate…* (P2b, first part) | one certificate: from a PKCS#10 request file of any system, or with a new key for a web server or a computer in a `.pfx` file; *Save certificate…* with the chain | `certreq`, *Submit new request* in `certsrv.msc` |
 
 Along the way P1 extends the *Privileges* tab of the *Account review* window (U4b): delegations are now also read from
 the PKI containers in the configuration partition (sites still are not), with two new rights – *Edit a sensitive
@@ -79,8 +84,8 @@ property of the certificate template* and *Write altSecurityIdentities (explicit
 Windows PKI permissions (the forest root domain's administrators, *Cert Publishers*, the CA computer on its own objects)
 are not reported.
 
-**Not in these stages:** issuing for oneself and for the computer, from a PKCS#10 request of any system, renewal, code
-signing, web server and domain controller certificates, self-signed certificates and CEP/CES (P2b); repairs of PKI
+**Not in these stages:** a key in the Windows store (issuing for oneself and for this computer), renewal, certificates of
+domain controllers and templates that allow signing in, self-signed certificates and CEP/CES (further parts of P2b); repairs of PKI
 objects, NTAuth, mappings and accounts and editing templates, permissions, NTAuth, mappings and keys (further parts of
 P3); reading the configuration of the CA itself – and with it ESC6, ESC7, ESC8, ESC10, ESC11 and ESC16 – and the
 anomaly view (P4b); the analysis of the KDC events, Watchdog rules and the key history from the Watchdog (P5). ESC12 is
@@ -106,6 +111,7 @@ pages, on the right the selected page: header, status line, toolbar and content.
 | *In the folder* | the key files of the root folder | 14 |
 | *In the CA database* | the CA database and the actions on the CA | 15, 16 |
 | *Issue for many people…* | the issuance wizard | 17–20 |
+| *Issue a certificate…* | one certificate from a request file or for a server | 25 |
 | *Checks* | problems from every source | 22 |
 
 **How to open the window:**
@@ -135,6 +141,7 @@ pages, on the right the selected page: header, status line, toolbar and content.
 | *In the folder* | `pki.folder` | *Tools* |
 | *In the CA database* | `pki.caDatabase` | *Tools* |
 | *Issue for many people…* | `pki.issue` | *Tools* |
+| *Issue a certificate…* | `pki.request` | *Tools* |
 | *Checks* | `pki.checks` | *Tools* |
 | *Public Key Services in the tree* | `view.pkiNodes` | *View* |
 
@@ -171,6 +178,8 @@ certificates whose files were not written belong to the connection window, not t
   loses nothing either: its results go to the memory of the connection window.
 - While the window itself is running something (e.g. an issuance run), closing asks only what to do with it, without
   this reminder – *Stop and close* stops at once.
+- An unwritten server `.pfx` (section 25.5) is different: it belongs to the *Certificates* window, which asks before it is
+  given up, also while the window is running something.
 - A connection window that is being closed and **Disconnect** ask the same way and offer *Deny these requests* (chapter
   20.2); after the answer the passwords and keys are dropped from memory.
 - When the window connects as another account or is disconnected, the passwords and keys are dropped too; a change of
@@ -757,7 +766,9 @@ session) nor the `/certsrv` pages and reads neither the configuration nor the re
   - exports to the file the operator picks: CSV and HTML of the templates and of the security review, CSV of the
     readiness report, `.cer` from the *Published Certificates* tab, the report of an issuance run (*Save report…*:
     person, request ID, serial number, validity, file names, outcome – **never a password**), CSV of the session log.
-    The HTML reports have a footer about the directory data.
+    The HTML reports have a footer about the directory data;
+  - from one certificate (chapter 25): the server's `.pfx` (and an earlier file renamed to `*.bak_<time>.*`) and the
+    certificate file of *Save certificate…*.
 - The program **does not write** a folder ownership marker (it only reads an old `_owner.txt`), an issuance journal, a
   certificate inventory, a QR picture, passwords or a results file. It reads the issuance history live from the CA
   database.
@@ -862,7 +873,8 @@ The first page of the window collects what needs attention:
 - **Certificates that expire within the threshold** (chapter 9) – on accounts in AD, in the root folder and in the CA
   database.
 - **The summary of the checks** (chapter 22) and **the validity of your enrollment agent certificate** (chapter 17.3).
-- The **Issue for many people…** button.
+- The buttons **Issue certificates for many people…** and **Issue a certificate from a request or for a server…**
+  (chapter 25).
 
 ## 13. In the directory
 
@@ -924,7 +936,7 @@ folder is scanned **live, in the background and streamed, anew every time** – 
 
 ## 15. The connection to the certification authority
 
-The *Start* and *In the CA database* pages, the issuance wizard and *Retrieve* connect to the enterprise CA you choose
+The *Start*, *In the CA database* and *Issue a certificate…* pages, the issuance wizard and *Retrieve* connect to the enterprise CA you choose
 from the PKI read (`<dNSHostName>\<CA name>`). The connection is DCOM/RPC – port 135 and the dynamic RPC ports of the CA
 server – with packet privacy, so a CA that enforces encrypted requests (the ESC11 fix) should accept it too (a lab
 item, chapter 24, item 1). The window has one session per CA; it closes with the connection window.
@@ -1019,6 +1031,9 @@ confirmation above (objects)* setting – ask you to type their number in the pr
 | *Revoke a certificate* – with a reason | officer | only *certificate hold* | `certutil -config … -revoke <serial> <reason>` |
 | *Unrevoke a certificate* – takes a hold back | officer | yes (hold again) | `certutil -config … -revoke <serial> unrevoke` |
 | *Publish a CRL* – base or delta | CA administrator | no | `certutil -config … -crl` |
+
+**Save certificate…** (on an issued certificate) reads it from the database and writes it, with its chain from AD, to the
+file you choose (section 25.6). It is an export, not an action on the CA.
 
 - **Revocation reasons:** *unspecified* (0), *key compromise* (1), *affiliation changed* (3), *superseded* (4),
   *cessation of operation* (5) and *certificate hold* (6) – effective now or from a chosen moment. A certificate on hold
@@ -1440,8 +1455,9 @@ templates); without them they are skipped.
   key files leaves nothing in the key and certificate stores of the profile;
 - on Windows with a standalone CA installed on the CI machine (the job `ca-lab`): connection and roles, approval and
   denial, retrieval, a hold and taking it back, a revocation from a chosen moment (dates in UTC), CRL publication, the
-  views and the requester filter, the restrictions as a result. Templates and on-behalf issuance cannot be checked on a
-  standalone CA.
+  views and the requester filter, the restrictions as a result, and for chapter 25 a PKCS#10 request sent to the CA,
+  approved and retrieved, and a `.pfx` with its key. Templates and on-behalf issuance cannot be checked on a standalone
+  CA.
 
 **What only the lab will confirm:**
 
@@ -1470,3 +1486,146 @@ templates); without them they are skipped.
     the warnings say, and Certipy and Locksmith no longer report the finding.
 
 Pilot scenarios: [PILOT.md, chapter 3.5](PILOT.md#35-certificate-services-p1-p2a--p4a).
+
+## 25. One certificate: from a request file or for a server
+
+The first part of stage **P2b** (design: [docs/dev/p2b-certificate-issuance.md](../dev/p2b-certificate-issuance.md)): the
+**Issue a certificate…** page of the *Certificates* window. It replaces `certreq -submit` and *Submit new request* in
+`certsrv.msc`, and – for servers – INF files and pulling the key out of the Windows store.
+
+### 25.1 Two kinds
+
+| Kind | What you do | Where the key is |
+|---|---|---|
+| *From a request file* | open a PKCS#10 request made on any system (IIS, `certreq`, OpenSSL, a network device) | stays where it was made; the program never sees it |
+| *New key for a server* (web server or computer) | type the names and the subject | made in memory, written only to the `.pfx` file you choose, then wiped |
+
+The page opens from the window's page list, the command palette (`pki.request`, *Issue a certificate from a request or
+for a server…*) and a button with the same name on *Start*. There is no new tree or menu item. Sending a request is a
+change plan step: preview, checks before the first call to the CA, the session log and a way back (revocation or denial).
+It needs a window connected with the Windows account (chapter 15) and the *Request Certificates* role on the CA.
+
+### 25.2 The request file
+
+Type the path or choose it with *Browse…*; *Read* (or Enter) reads the file. The program takes PEM
+(`CERTIFICATE REQUEST` and `NEW CERTIFICATE REQUEST`), bare base64 and DER, with or without a byte order mark, up to
+64 KiB. It shows the subject, the alternative names, the key, whether the request's signature verifies, the template
+named inside, the purposes the request asks for and the identifiers of other extensions. A challenge password
+(`challengePassword`) is only reported as present – never read or shown; the values of other attributes are not shown
+either. The CA gets the same request, unchanged.
+
+No template takes a request that (the reasons appear under the file):
+
+- is not a readable PKCS#10 or is larger than 64 KiB;
+- has a signature that does not verify, a key that is neither RSA nor ECDSA, or an RSA key shorter than 2048 bits;
+- claims to be a user: a UPN or another *other name* (`otherName`), a SID URL or the SID extension
+  (`1.3.6.1.4.1.311.25.2`) – such a certificate could sign in as somebody else;
+- carries `SAN` or `CertificateUsage` pairs in its attributes, which a CA can apply without any extension and which the
+  page would not show;
+- asks for a CA certificate;
+- has no name at all (no CN and no alternative name);
+- names a domain controller or the domain itself (domain controller certificates are a later stage).
+
+### 25.3 CA and template
+
+The CA list holds the enterprise CAs of the forest. For the chosen CA the page shows **every template it publishes**: the
+ones that take the request first, the others disabled, with every reason:
+
+| Reason | Why |
+|---|---|
+| the names come from Active Directory | the CA would name your account, and whoever made the request would hold a key for it |
+| it allows signing in (or has no purpose limit) | *Client Authentication*, smart card logon, KDC, *Certificate Request Agent*, any purpose or none: a typed or foreign name could sign in |
+| it is a certification authority template | |
+| it needs authorized signatures | this stage signs nothing |
+| another key algorithm, or a key shorter than required | the request's key (or the program's RSA key) is not what the template asks for |
+| the request names another template | the CA could follow the request instead of the choice |
+| a version 1 template and a request with application policies | ESC15 |
+| for a server: no server authentication, it needs a certificate manager's approval, or the key cannot be exported | the key would go into a file, or would have to wait for a manager |
+
+Under the list the page says in sentences what the chosen template asks for (where the names come from, purposes, key,
+export, approval, signatures, validity) and warns: the request will wait for a certificate manager (file kind), a name
+with an asterisk, no alternative name, e-mail or URI names, security findings of the template (chapter 5). Whether you
+have the *Enroll* right on the template is checked by the CA when the request is sent – the page neither assumes it nor
+hides templates.
+
+### 25.4 A new key for a server
+
+- **DNS names and IP addresses** – at least one, at most 100. You can paste several at once (separated by spaces, commas,
+  semicolons or new lines). The labels of a DNS name hold letters, digits and hyphens (not at their ends, up to 63
+  characters, 253 in all); an asterisk only as the whole first label, before at least two more labels. A name with other
+  letters (for example Polish ones) is sent in punycode – the page shows how. An IP address must be written in full;
+  unspecified, multicast and broadcast addresses are not accepted.
+- **Subject:** CN (the first DNS name by default, else the first address; when it is longer than 64 characters you type a
+  shorter one), O, OU, L, S and C (two letters). The name of a domain controller (full, short and object name) or of the
+  domain is refused.
+- **Key:** RSA of the template's size (at least 2048 bits), made only when the plan runs.
+- **Password:** typed twice (at least 12 printable ASCII characters without spaces, as in chapter 19). The program never
+  shows it, stores it or puts it in the preview, the script or the log.
+- **`.pfx` file:** you choose it. It holds the key, the certificate and the CA chain from AD; the friendly name is the CN;
+  the encryption is AES-256, 3DES only for old software (with a warning). An existing file of that name gets the
+  `.bak_<time>` suffix (section 18.3). Before anything goes to the CA the program checks the path and that the folder
+  takes a file.
+
+### 25.5 Preview, sending and results
+
+*Preview and send…* shows the CA, template, names, key and file; *Execute* is not the default button, so Enter does not
+send, and a wildcard name must be typed. Before anything is sent the program checks that the CA can be reached, the
+*Request Certificates* role, the request or the names, the template fit, the password and the path. The PowerShell
+equivalent is `certreq -submit -config … -attrib "CertificateTemplate:<name>"` (for a server also the INF file of
+`certreq -new`; `certreq` leaves the key in the Windows store and makes no `.pfx`).
+
+| The CA's answer | From a request file | For a server |
+|---|---|---|
+| certificate issued | success; *Save certificate…* (when the answer carries no certificate, the program retrieves it once by its ID) | the certificate must match the new key; the `.pfx` is written; the key is wiped. When the certificate does not come back or does not match, there is no file: revoke it |
+| the request waits for approval | success; *Open in the CA database* | failure: the key is dropped; deny the request in the CA database (approval templates are refused, so only a CA policy does this) |
+| denied or error | the CA's message | the same; the key is wiped |
+| no answer | the CA may have issued the certificate – check in the CA database | the same; if it did, revoke the certificate |
+| file not written | – | the encrypted bytes of the file stay in memory: *Save .pfx again…* |
+
+The result stands above the form, with the buttons *Save certificate…*, *Save .pfx again…*, *Open in the CA database*,
+*Open folder* and *New request*.
+
+**An unwritten `.pfx`** is the only copy of the key. The *Certificates* window asks before it closes whether to give it
+up; a disconnect, a change of domain controller and a reconnect keep it while the window stays open. **Closing the
+connection window does not ask** – the bytes are lost and the certificate has to be revoked and issued again.
+
+**The session log** holds the CA, the enrollment service object, the action, the template, the request ID, the state and
+the serial number – no names from the request and no paths. **Undo:** certificate issued → revocation (*unspecified*),
+request pending → denial.
+
+### 25.6 Save certificate
+
+*Save certificate…* is in the page's result and on *In the CA database* for an issued certificate. It writes to the file
+you choose: `.pem` (certificate and chain), `.p7b` (certificate and chain) or `.cer` (the certificate alone). The chain
+comes from the CA certificates in AD – nothing is downloaded from the network; the page says so when AD does not hold the
+whole chain. It is your export, not a change plan action: it writes only the chosen file and never a key.
+
+### 25.7 Preparing the templates
+
+For the team that administers AD CS (the program changes nothing in templates):
+
+- a template with the subject name *Supply in the request* and only a purpose that does not sign in – *Server
+  Authentication* for a server; no *Client Authentication*, no authorized signatures;
+- for the server kind: *Allow private key to be exported* (the built-in *Web Server* template does not allow it – make a
+  copy of it) and no certificate manager approval; requests from a file may wait for approval;
+- the *Enroll* right on the template for the people who issue, and the *Request Certificates* role on the CA (chapter 23,
+  item 5);
+- the template issued by the CA (*Certificate Template to Issue*).
+
+### 25.8 What is not here and what a Windows domain will confirm
+
+Later parts of P2b: a key in the Windows store (for oneself or for this computer), renewal, self-signed certificates,
+certificates of domain controllers (LDAPS, KDC) and templates that allow signing in, enrollment on behalf of others for
+smart cards, PKCS#7 and CMC request files, CEP/CES, handing the HTTPS certificate to the Sternik Watchdog service, entry
+points from the CA node, a template and an account, ECDSA keys made by the program, a generated `.pfx` password and
+pending server requests.
+
+To be confirmed in a domain with an enterprise CA (chapter 24):
+
+- the CA takes the subject and the alternative names from a PKCS#10 sent with `CertificateTemplate` (version 1 and newer
+  templates);
+- what it does with purposes and other extensions inside a request, and which codes it returns for a refusal;
+- approval of a waiting request and then *Save certificate…*;
+- request files of IIS, `certreq`, OpenSSL and network devices;
+- the `.pfx` imported into IIS, and the `.pem` and `.p7b` on the servers that use them;
+- that the chain from AD is complete and that DCOM works under the Windows account.

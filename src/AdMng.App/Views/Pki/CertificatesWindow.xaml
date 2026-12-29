@@ -1,7 +1,7 @@
 <!--
   "Certyfikaty" (CertificatesViewModel, modeless, one per connection window; docs/dev/p-certificate-services.md 3.4). Left: the
   pages (a list box, selected by id), in groups; right: the page - the four P1 documents with their own views, and the window's
-  pages Start, "W katalogu", "W folderze", "W bazie urzędu", "Wystaw dla wielu osób…" and "Kontrole". A page's view is created
+  pages Start, "W katalogu", "W folderze", "W bazie urzędu", "Wystaw dla wielu osób…", "Wystaw certyfikat…" and "Kontrole". A page's view is created
   when it is first shown and kept while the window is open (code-behind), so it keeps its scroll position and its column widths.
   Every page has its own status line; the window has none. Ctrl+Tab and Ctrl+Shift+Tab go round the pages, F5 reads the page
   again, Ctrl+F moves to its search box.
@@ -78,6 +78,9 @@
       </DataTemplate>
       <DataTemplate DataType="{x:Type certs:CertificatesIssuePageViewModel}">
         <views:CertificatesIssueView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type certs:CertificatesRequestPageViewModel}">
+        <views:CertificatesRequestView />
       </DataTemplate>
     </ResourceDictionary>
   </Window.Resources>

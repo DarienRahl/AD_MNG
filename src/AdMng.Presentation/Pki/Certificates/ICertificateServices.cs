@@ -5,6 +5,7 @@ using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Inventory;
 using AdMng.Core.Pki.Issuance;
 using AdMng.Core.Pki.KeyFiles;
+using AdMng.Core.Pki.Requests;
 using AdMng.Presentation.Changes;
 
 namespace AdMng.Presentation.Pki.Certificates;
@@ -228,6 +229,14 @@ public interface ICaDatabaseService
     /// the dispositions as they are now.
     /// </summary>
     Task<ChangePlan> PlanAsync(CaActionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The plan of a certificate request (P2b, docs/dev/p2b-certificate-issuance.md 6): the operator's roles read now, the
+    /// window's snapshot, the domain controllers of its domain (the names a certificate must not carry), the ESC
+    /// <paramref name="findings"/> of the templates and the local time, then the Core <see cref="CertificateRequestPlanner"/>.
+    /// The only write is the temporary file of the <c>.pfx</c> folder check; nothing is sent to the CA.
+    /// </summary>
+    Task<CertificateRequestPlan> PlanRequestAsync(CertificateRequestPlanRequest request, PkiEscResult? findings, CancellationToken cancellationToken);
 
     /// <summary>Closes the CA sessions and forgets the roles (F5, another DC, reconnect, disconnect).</summary>
     void Invalidate();

@@ -34,7 +34,7 @@ namespace AdMng.Presentation.Pki.Certificates;
 /// <see cref="ShownText"/>, the grid of <see cref="Rows"/> (<see cref="SelectedRow"/>; the view hands a multi-selection to
 /// <see cref="SetSelection"/>), the row commands (<see cref="OpenAccountCommand"/> – Enter, double-click –,
 /// <see cref="ShowInTreeCommand"/>, <see cref="ShowHistoryCommand"/>, <see cref="ShowCertificateCommand"/> with
-/// <see cref="CertificateDetails"/>) and, while <see cref="Revocation"/> is not null, the revocation panel
+/// <see cref="CertificateDetails"/>, and <see cref="SaveCertificateCommand"/> on issued rows) and, while <see cref="Revocation"/> is not null, the revocation panel
 /// (<see cref="CaRevocationViewModel"/>, <see cref="ConfirmRevocationCommand"/>, <see cref="CancelRevocationCommand"/>).
 /// </remarks>
 public sealed partial class CertificatesCaDatabasePageViewModel : CertificatesPageBase

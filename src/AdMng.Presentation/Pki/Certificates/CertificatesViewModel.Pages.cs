@@ -20,6 +20,7 @@ public sealed partial class CertificatesViewModel
         PkiPageKind.Checks => new CertificatesChecksPageViewModel(Certificates, Navigate),
         PkiPageKind.CaDatabase => new CertificatesCaDatabasePageViewModel(Certificates, Navigate),
         PkiPageKind.Issue => new CertificatesIssuePageViewModel(Certificates, Navigate),
+        PkiPageKind.Request => new CertificatesRequestPageViewModel(Certificates, Navigate),
         PkiPageKind.SigFromPfx => new CertificatesSigFromPfxPageViewModel(Certificates, Navigate),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };

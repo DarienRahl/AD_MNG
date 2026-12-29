@@ -5,6 +5,7 @@ using AdMng.Core.Pki;
 using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
 using AdMng.Core.Pki.KeyFiles;
+using AdMng.Core.Pki.Requests;
 using Microsoft.Extensions.Logging;
 
 namespace AdMng.Core.Batch;
@@ -18,7 +19,10 @@ namespace AdMng.Core.Batch;
 /// issued; a CA call that gets no answer ends through the client's own call time-out (<see cref="CaErrorKind.Timeout"/>).
 /// <see cref="ChangeAction.IssueCertificate"/> runs the optional <see cref="ICertificateIssuer"/>; a pending issuance is a
 /// success of the step, and the object's <see cref="CertificateAuthorityChange.AfterIssuance"/> revocation is then
-/// <see cref="CaStepOutcome.Deferred"/>. A CA step never throws: an exception the client or the issuer did not translate is a
+/// <see cref="CaStepOutcome.Deferred"/>. <see cref="ChangeAction.SubmitCertificateRequest"/> (P2b,
+/// docs/dev/p2b-certificate-issuance.md 6) submits the request of a file (issued and pending are successes; an issued
+/// certificate that did not come back is retrieved once) or runs the optional <see cref="IServerCertificateIssuer"/> (only an
+/// issued certificate with its <c>.pfx</c> written is a success). A CA step never throws: an exception the client or the issuer did not translate is a
 /// failed step (<see cref="CaErrorKind.CaError"/>, logged value-free), so the outcomes of the people already issued in the run
 /// are always returned. Every step is audited with the CA's configuration string as <c>Server</c> – never a key, a password or
 /// file content.
@@ -36,6 +40,23 @@ public sealed partial class BatchExecutor
 
     /// <summary>Message of an <see cref="CertificateAuthorityChange.AfterIssuance"/> step whose object issued nothing.</summary>
     public const string NotAfterIssuanceMessage = "Not attempted: the new certificate was not issued.";
+
+    /// <summary>Message of a server certificate the CA holds for approval: its key is dropped.</summary>
+    public const string ServerRequestPendingMessage =
+        "The certification authority holds the request for approval; the key was dropped, so deny the request.";
+
+    /// <summary>Message of a server certificate issued but whose <c>.pfx</c> was not written.</summary>
+    public const string PfxNotWrittenMessage = "The certificate was issued, but its .pfx file was not written.";
+
+    /// <summary>The value-free message of a server certificate that failed on the program's side.</summary>
+    public static string ServerCertificateFailureMessage(ServerCertificateFailure failure) => failure switch
+    {
+        ServerCertificateFailure.FileNotWritable => "The request was not sent: the chosen file cannot be written.",
+        ServerCertificateFailure.RequestNotBuilt => "The request was not sent: the key or the request could not be built.",
+        ServerCertificateFailure.CertificateNotRetrieved => "The certificate was issued but not returned; revoke it on the certification authority.",
+        ServerCertificateFailure.CertificateUnusable => "The certification authority returned a certificate that is not of the generated key; no file was written.",
+        _ => "The issuance failed.",
+    };
 
     [LoggerMessage(Level = LogLevel.Information, Message = "CA step {Action} failed: {ErrorKind}")]
     private static partial void LogCaStepFailed(ILogger logger, ChangeAction action, CaErrorKind errorKind);
@@ -96,7 +117,9 @@ public sealed partial class BatchExecutor
                 return Invalid(change, missing);
             }
 
-            if (_owner._caClient is null || (change.Action == ChangeAction.IssueCertificate && _owner._issuer is null))
+            if (_owner._caClient is null
+                || (change.Action == ChangeAction.IssueCertificate && _owner._issuer is null)
+                || (ca.Request is { Kind: CertificateRequestKind.ServerKey } && _owner._serverIssuer is null))
             {
                 return CaFailure(change, new CertificateAuthorityException(CaErrorKind.NotSupported));
             }
@@ -113,6 +136,13 @@ public sealed partial class BatchExecutor
                     }
 
                     return FromIssuance(change, outcome);
+                }
+
+                if (change.Action == ChangeAction.SubmitCertificateRequest)
+                {
+                    return ca.Request!.Kind == CertificateRequestKind.ServerKey
+                        ? await IssueServerAsync(session, change, ca.Request).ConfigureAwait(false)
+                        : await SubmitRequestAsync(session, change, ca.Request).ConfigureAwait(false);
                 }
 
                 var result = await CaActionAsync(session, change, ca, CancellationToken.None).ConfigureAwait(false);
@@ -149,6 +179,18 @@ public sealed partial class BatchExecutor
                 && KeyFilePassword.Check(change.Password) != KeyFilePasswordProblem.None => "The typed key-file password is not acceptable.",
             ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest when ca.RequestId is null => "The CA step names no request.",
             ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate when string.IsNullOrEmpty(ca.SerialNumber) => "The CA step names no certificate.",
+            ChangeAction.SubmitCertificateRequest => MissingRequestData(change, ca),
+            _ => null,
+        };
+
+        private static string? MissingRequestData(PlannedChange change, CertificateAuthorityChange ca) => ca.Request switch
+        {
+            null => "The request step has no specification.",
+            { } request when request.Ca != ca.Ca => "The request step names two certification authorities.",
+            { Kind: CertificateRequestKind.FromFile, Pkcs10: null or { Length: 0 } } => "The request step holds no request.",
+            { Kind: CertificateRequestKind.ServerKey } request when string.IsNullOrEmpty(request.PfxPath) => "The request step names no .pfx file.",
+            { Kind: CertificateRequestKind.ServerKey } when change.Password is null
+                || KeyFilePassword.Check(change.Password) != KeyFilePasswordProblem.None => "The typed .pfx password is not acceptable.",
             _ => null,
         };
 
@@ -289,6 +331,148 @@ public sealed partial class BatchExecutor
         }
 
         /// <summary>
+        /// A request from a file (docs/dev/p2b-certificate-issuance.md 6): one submit with <c>CertificateTemplate:&lt;cn&gt;</c>;
+        /// an issued answer without its certificate gets one retrieve. Issued and pending are successes; a submit that got no
+        /// answer says the CA may have issued.
+        /// </summary>
+        private async Task<StepOutcome> SubmitRequestAsync(ICertificateAuthoritySession session, PlannedChange change, CertificateRequestStep request)
+        {
+            CaSubmitResult submit;
+            try
+            {
+                submit = await session.SubmitAsync(
+                    new CaSubmitRequest(request.Pkcs10!, CaRequestFormat.Pkcs10) { Attributes = request.SubmitAttributes },
+                    CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (CertificateAuthorityException ex) when (ex is { Kind: CaErrorKind.Timeout or CaErrorKind.Cancelled, NotSent: false })
+            {
+                return NoAnswer(change, ex.Kind);
+            }
+            catch (OperationCanceledException)
+            {
+                return NoAnswer(change, CaErrorKind.Cancelled);
+            }
+
+            var step = new CaStepOutcome
+            {
+                RequestId = submit.RequestId > 0 ? submit.RequestId : null,
+                Disposition = submit.Disposition,
+                StatusCode = submit.StatusCode != 0 ? submit.StatusCode : null,
+                DispositionMessage = submit.DispositionMessage,
+            };
+            switch (submit.Disposition)
+            {
+                case CaSubmitDisposition.Issued or CaSubmitDisposition.IssuedOutOfBand:
+                    var der = submit.CertificateDer ?? await RetrieveIssuedAsync(session, submit.RequestId).ConfigureAwait(false);
+                    return new StepOutcome(
+                        new ChangeResult(change, true)
+                        {
+                            CertificateAuthority = step with
+                            {
+                                CertificateDer = der,
+                                SerialNumber = der is null ? null : CertificateSummary.Of(der)?.SerialNumber,
+                            },
+                        },
+                        null,
+                        false);
+                case CaSubmitDisposition.UnderSubmission:
+                    return new StepOutcome(new ChangeResult(change, true) { CertificateAuthority = step }, null, false);
+                default:
+                    var kind = CaStatusCodes.ClassifyRefusal(submit.StatusCode, submit.Disposition == CaSubmitDisposition.Denied);
+                    LogFailure(change.Action, kind);
+                    return new StepOutcome(
+                        new ChangeResult(change, false, CaStatusCodes.ToDirectoryErrorKind(kind), CertificateAuthorityException.DefaultMessage(kind))
+                        {
+                            CertificateAuthority = step with { Error = kind },
+                        },
+                        null,
+                        false);
+            }
+        }
+
+        private StepOutcome NoAnswer(PlannedChange change, CaErrorKind kind)
+        {
+            LogFailure(change.Action, kind);
+            return new StepOutcome(
+                new ChangeResult(change, false, CaStatusCodes.ToDirectoryErrorKind(kind), CertificateMayHaveBeenIssuedMessage)
+                {
+                    CertificateAuthority = new CaStepOutcome { Error = kind },
+                },
+                null,
+                kind == CaErrorKind.Cancelled);
+        }
+
+        /// <summary>The certificate of a request the CA reported issued without returning it; null when it still did not come.</summary>
+        private static async Task<byte[]?> RetrieveIssuedAsync(ICertificateAuthoritySession session, int requestId)
+        {
+            if (requestId <= 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                var retrieved = await session.RetrieveAsync(requestId, CancellationToken.None).ConfigureAwait(false);
+                return retrieved.IsIssued ? retrieved.CertificateDer : null;
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or CertificateAuthorityException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>A server certificate: the typed password copied for the call and cleared after it; no token.</summary>
+        private async Task<StepOutcome> IssueServerAsync(ICertificateAuthoritySession session, PlannedChange change, CertificateRequestStep request)
+        {
+            using var password = KeyFilePassword.FromTyped(change.Password!);
+            var outcome = await _owner._serverIssuer!.IssueAsync(session, request, password, CancellationToken.None).ConfigureAwait(false);
+            return FromServerIssuance(change, outcome);
+        }
+
+        /// <summary>Only an issued certificate with its file written is a success (the key of anything else is gone).</summary>
+        private StepOutcome FromServerIssuance(PlannedChange change, ServerCertificateOutcome outcome)
+        {
+            var step = new CaStepOutcome
+            {
+                Error = outcome.Error,
+                StatusCode = outcome.Submit is { StatusCode: not 0 } submit ? submit.StatusCode : null,
+                RequestId = outcome.Submit?.RequestId is > 0 and var id ? id : null,
+                Disposition = outcome.Submit?.Disposition,
+                DispositionMessage = outcome.Submit?.DispositionMessage,
+                SerialNumber = outcome.Certificate?.SerialNumber,
+                CertificateDer = outcome.CertificateDer,
+                ServerCertificate = outcome,
+            };
+            StepOutcome Failed(DirectoryErrorKind kind, string message, bool cancelled = false, CaStepOutcome? with = null) =>
+                new(new ChangeResult(change, false, kind, message) { CertificateAuthority = with ?? step }, null, cancelled);
+
+            switch (outcome.Status)
+            {
+                case ServerCertificateStatus.Issued:
+                    return new StepOutcome(new ChangeResult(change, true) { CertificateAuthority = step }, null, false);
+                case ServerCertificateStatus.Pending:
+                    return Failed(DirectoryErrorKind.UnwillingToPerform, ServerRequestPendingMessage);
+                case ServerCertificateStatus.FileNotWritten:
+                    return Failed(DirectoryErrorKind.Unknown, PfxNotWrittenMessage);
+                case ServerCertificateStatus.Cancelled:
+                    return Failed(
+                        DirectoryErrorKind.Cancelled,
+                        outcome.MayHaveIssued ? CertificateMayHaveBeenIssuedMessage : CertificateAuthorityException.DefaultMessage(CaErrorKind.Cancelled),
+                        cancelled: true,
+                        with: step with { Error = CaErrorKind.Cancelled });
+                case ServerCertificateStatus.Failed when outcome is { Error: null, Failure: { } failure }:
+                    return Failed(DirectoryErrorKind.Unknown, ServerCertificateFailureMessage(failure));
+                default:
+                    var kind = outcome.Error ?? CaErrorKind.CaError;
+                    LogFailure(change.Action, kind);
+                    return Failed(
+                        CaStatusCodes.ToDirectoryErrorKind(kind),
+                        outcome.MayHaveIssued ? CertificateMayHaveBeenIssuedMessage : CertificateAuthorityException.DefaultMessage(kind),
+                        with: step with { Error = kind });
+            }
+        }
+
+        /// <summary>
         /// The five CA actions (3.5): one call each; a resubmission the policy module refuses is a failure. The affected row is
         /// read again by the page, not here.
         /// </summary>
@@ -368,7 +552,7 @@ public sealed partial class BatchExecutor
             string? newValue = null;
             switch (change.Action)
             {
-                case ChangeAction.IssueCertificate:
+                case ChangeAction.IssueCertificate or ChangeAction.SubmitCertificateRequest:
                     newValue = AuditValues(("RequestId", result?.RequestId), ("Disposition", result?.Disposition), ("Serial", result?.SerialNumber));
                     break;
                 case ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest:

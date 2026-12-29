@@ -18,6 +18,7 @@ using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
 using AdMng.Core.Pki.KeyFiles;
 using AdMng.Pki;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Navigation;
@@ -36,8 +37,9 @@ namespace AdMng.App.UiTests.Pki;
 
 /// <summary>
 /// The <i>Certyfikaty</i> window (docs/dev/p-certificate-services.md 3.4) over the key-file sample with the fake CA, key-file store
-/// and agent store and the real issuer: every page renders in both languages without a binding error, the wizard runs to its
-/// results with a masked password and the QR code, the revocation panel of the CA database, the page list and the window's
+/// and agent store and the real issuers: every page renders in both languages without a binding error, the wizard runs to its
+/// results with a masked password and the QR code, <i>Wystaw certyfikat…</i> sends a request file and a new server key through the
+/// preview and shows the result, the revocation panel of the CA database, the page list and the window's
 /// navigation; the main window's entry points (palette, menus, tree), the tree's PKI node with the mouse and the keys, and the
 /// connection window's question before it closes. No test touches a CA, a certificate store or a file of the machine.
 /// </summary>
@@ -48,7 +50,8 @@ public sealed class CertificatesWindowUiTests
     private static readonly PkiPageKind[] Pages =
     [
         PkiPageKind.Start, PkiPageKind.Overview, PkiPageKind.Templates, PkiPageKind.SecurityReview, PkiPageKind.Readiness,
-        PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase, PkiPageKind.Issue, PkiPageKind.Checks,
+        PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase, PkiPageKind.Issue, PkiPageKind.Request,
+        PkiPageKind.Checks,
     ];
 
     [Theory]
@@ -82,6 +85,7 @@ public sealed class CertificatesWindowUiTests
         var start = Assert.Single(UiWait.Descendants<CertificatesStartView>(window));
         Assert.True(start.AuthoritiesList.Items.Count > 0);
         Assert.True(start.AgentsList.Items.Count > 0);
+        Assert.True(start.RequestCertificateButton.IsVisible);
 
         await viewModel.NavigateAsync(new PkiPageRequest(PkiPageKind.InDirectory));
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
@@ -107,6 +111,11 @@ public sealed class CertificatesWindowUiTests
         Assert.NotNull(checks.SeverityBox.SelectedItem);
         Assert.NotNull(directory.StateBox.SelectedItem);
         Assert.NotNull(folder.StateBox.SelectedItem);
+
+        // The request page's choices keep their selection over the switch.
+        var request = Assert.Single(UiWait.Descendants<CertificatesRequestView>(window));
+        Assert.NotNull(request.AuthorityBox.SelectedItem);
+        Assert.NotNull(request.EncryptionBox.SelectedItem);
 
         context.AssertHealthy();
         window.Close();
@@ -153,6 +162,7 @@ public sealed class CertificatesWindowUiTests
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.Same(row, page.SelectedRow);
         Assert.True(view.RevokeButton.IsEnabled);
+        Assert.True(view.SaveCertificateButton.IsEnabled, "an issued certificate can be saved");
         await page.ShowCertificateCommand.ExecuteAsync(null);
         await UiTestSupport.WaitForIdleAsync(rounds: 2);
         Assert.True(view.DetailsPane.IsVisible);
@@ -287,7 +297,10 @@ public sealed class CertificatesWindowUiTests
 
         await window.ViewModel.NavigateAsync(new PkiPageRequest(PkiPageKind.Issue));
         window.MovePage(forward: true);
+        Assert.Equal(PkiPageKind.Request, window.ViewModel.CurrentKind);
+        window.MovePage(forward: true);
         Assert.Equal(PkiPageKind.Checks, window.ViewModel.CurrentKind);
+        window.MovePage(forward: false);
         window.MovePage(forward: false);
         Assert.Equal(PkiPageKind.Issue, window.ViewModel.CurrentKind);
 
@@ -326,6 +339,7 @@ public sealed class CertificatesWindowUiTests
                 (PkiPageIds.InDirectory, PkiPageKind.InDirectory), (PkiPageIds.InFolder, PkiPageKind.InFolder),
                 (PkiPageIds.CaDatabase, PkiPageKind.CaDatabase), (PkiPageIds.Checks, PkiPageKind.Checks),
                 (PkiPageIds.Readiness, PkiPageKind.Readiness), (PkiPageIds.Issue, PkiPageKind.Issue),
+                (PkiPageIds.Request, PkiPageKind.Request),
             ])
         {
             Command(shell, id).Execute(null);
@@ -486,6 +500,121 @@ public sealed class CertificatesWindowUiTests
         return Task.CompletedTask;
     });
 
+    [Fact]
+    public Task TheRequestPage_SendsARequestFile_AndOffersToSaveItsCertificate() => WpfTestHost.RunAsync(async () =>
+    {
+        var fakes = new Fakes();
+        var dialogs = new RunningDialogs();
+        await using var context = await UiTestContext.CreateAsync("pl", services =>
+        {
+            fakes.Register(services);
+            services.Replace(ServiceDescriptor.Scoped<ICertificateDialogs>(_ => dialogs));
+        });
+        var (window, page, view) = await ShowRequestPageAsync(context);
+        var path = Path.Combine(KeyFileSamples.Root, "www.req");
+        fakes.Files.AddFile(path, RequestSamples.Web("www.contoso.test", "intranet.contoso.test"));
+        Assert.True(view.FileSection.IsVisible);
+        Assert.False(view.ServerSection.IsVisible);
+        Assert.False(view.PfxSection.IsVisible);
+        Assert.False(view.ResultPanel.IsVisible);
+        Assert.False(view.PreviewButton.IsEnabled);
+        Assert.NotEmpty(view.PreviewReasonText.Text);
+        Assert.Equal(page.PreviewDisabledReason, view.PreviewButton.ToolTip);
+
+        view.RequestFileBox.Text = path;
+        await page.ReadRequestCommand.ExecuteAsync(null);
+        await LayoutAsync(window);
+        Assert.True(view.RequestList.Items.Count >= 3);
+        Assert.False(view.RefusalNote.IsVisible);
+        Assert.Equal(page.Templates.Count, view.TemplatesList.Items.Count);
+
+        // A template that cannot take the request is listed, disabled, with its reasons.
+        var blocked = page.Templates.First(t => !t.IsSelectable);
+        view.TemplatesList.ScrollIntoView(blocked);
+        await LayoutAsync(window);
+        var item = Assert.IsType<ListBoxItem>(view.TemplatesList.ItemContainerGenerator.ContainerFromItem(blocked));
+        Assert.False(item.IsEnabled);
+        Assert.Contains(UiWait.Descendants<TextBlock>(item), t => t.IsVisible && t.Text == blocked.BlockerText);
+
+        page.SelectedTemplate = page.Templates.Single(t => t.Cn == CertificateRequestTemplates.Server);
+        await LayoutAsync(window);
+        Assert.True(view.RequirementsList.HasItems);
+        Assert.True(view.PreviewButton.IsEnabled);
+        Assert.Equal(Visibility.Collapsed, view.PreviewReasonText.Visibility);
+
+        await page.PreviewCommand.ExecuteAsync(null);
+        await LayoutAsync(window);
+        Assert.False(Assert.Single(dialogs.ExecuteByEnter), "Enter never sends the request");
+        Assert.True(view.ResultPanel.IsVisible);
+        Assert.Equal(page.Result!.StatusText, view.ResultStatusText.Text);
+        Assert.True(view.SaveCertificateButton.IsVisible);
+        Assert.False(view.SavePfxAgainButton.IsVisible);
+        Assert.True(view.OpenInCaButton.IsVisible);
+        Assert.False(view.ShowFolderButton.IsVisible);
+
+        // Another kind, and a new request: the form and the result are empty again.
+        page.NewRequestCommand.Execute(null);
+        await LayoutAsync(window);
+        Assert.False(view.ResultPanel.IsVisible);
+        Assert.Empty(view.RequestFileBox.Text);
+        Assert.Empty(view.RequestList.Items);
+
+        context.AssertHealthy();
+        window.Close();
+        await UiTestSupport.WaitForIdleAsync();
+    });
+
+    [Fact]
+    public Task TheRequestPage_MakesAServerKey_WritesThePfx_AndClearsThePasswordBoxes() => WpfTestHost.RunAsync(async () =>
+    {
+        const string password = "Kontoso!Serwer#2026";
+        var fakes = new Fakes();
+        var dialogs = new RunningDialogs();
+        await using var context = await UiTestContext.CreateAsync("en", services =>
+        {
+            fakes.Register(services);
+            services.Replace(ServiceDescriptor.Scoped<ICertificateDialogs>(_ => dialogs));
+        });
+        var (window, page, view) = await ShowRequestPageAsync(context);
+        fakes.Files.AddFolder(KeyFileSamples.Root);
+
+        view.ServerRadio.IsChecked = true;
+        await LayoutAsync(window);
+        Assert.True(page.IsServerKey);
+        Assert.True(view.ServerSection.IsVisible);
+        Assert.True(view.PfxSection.IsVisible);
+        Assert.False(view.FileSection.IsVisible);
+
+        view.NameInputBox.Text = "www.contoso.test 10.0.0.5 www..contoso";
+        page.AddNameCommand.Execute(null);
+        await LayoutAsync(window);
+        Assert.Equal(3, view.NamesList.Items.Count);
+        Assert.Contains(UiWait.Descendants<TextBlock>(view.NamesList), t => t.IsVisible && t.Text == page.Names[2].ProblemText);
+        page.RemoveNameCommand.Execute(page.Names[2]);
+        view.CountryBox.Text = "PL";
+        view.OrganizationBox.Text = "Contoso";
+        page.SelectedTemplate = page.Templates.Single(t => t.Cn == CertificateRequestTemplates.Server);
+        view.FirstPasswordBox.Password = password;
+        view.RepeatPasswordBox.Password = password;
+        view.PfxPathBox.Text = Path.Combine(KeyFileSamples.Root, "www.pfx");
+        await LayoutAsync(window);
+        Assert.Equal(2, view.NamesList.Items.Count);
+        Assert.True(view.PreviewButton.IsEnabled, page.PreviewDisabledReason);
+
+        await page.PreviewCommand.ExecuteAsync(null);
+        await LayoutAsync(window);
+        Assert.Contains(fakes.Files.Files, f => f.EndsWith("www.pfx", StringComparison.OrdinalIgnoreCase));
+        Assert.True(view.ResultPanel.IsVisible);
+        Assert.True(view.ShowFolderButton.IsVisible);
+        Assert.Empty(view.FirstPasswordBox.Password);
+        Assert.Empty(view.RepeatPasswordBox.Password);
+        Assert.DoesNotContain(UiWait.Descendants<TextBlock>(window), t => t.Text.Contains(password, StringComparison.Ordinal));
+
+        context.AssertHealthy();
+        window.Close();
+        await UiTestSupport.WaitForIdleAsync();
+    });
+
     private static Type ViewTypeOf(PkiPageKind kind) => kind switch
     {
         PkiPageKind.Start => typeof(CertificatesStartView),
@@ -497,6 +626,7 @@ public sealed class CertificatesWindowUiTests
         PkiPageKind.InFolder => typeof(CertificatesFolderView),
         PkiPageKind.CaDatabase => typeof(CertificatesCaDatabaseView),
         PkiPageKind.Issue => typeof(CertificatesIssueView),
+        PkiPageKind.Request => typeof(CertificatesRequestView),
         PkiPageKind.Checks => typeof(CertificatesChecksView),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
@@ -560,6 +690,40 @@ public sealed class CertificatesWindowUiTests
         await UiWait.InitializedAsync(window.Initialization);
         await LayoutAsync(window);
         return window;
+    }
+
+    /// <summary>The window on <i>Wystaw certyfikat…</i> of a connected session with the server templates of the samples.</summary>
+    private static async Task<(CertificatesWindow Window, CertificatesRequestPageViewModel Page, CertificatesRequestView View)> ShowRequestPageAsync(
+        UiTestContext context)
+    {
+        var sample = context.Directory.AddKeyFileSample(context.Company);
+        context.Directory.AddCertificateRequestSample(context.Company, sample.Pki);
+        await context.ConnectAsync();
+        var window = await ShowAsync(context);
+        await window.ViewModel.NavigateAsync(new PkiPageRequest(PkiPageKind.Request));
+        await LayoutAsync(window);
+        var page = Assert.IsType<CertificatesRequestPageViewModel>(window.ViewModel.CurrentPage);
+        return (window, page, Assert.Single(UiWait.Descendants<CertificatesRequestView>(window)));
+    }
+
+    /// <summary>The window's dialogs for a run: a plan preview is executed at once, the pickers are cancelled.</summary>
+    private sealed class RunningDialogs : ICertificateDialogs
+    {
+        /// <summary>Whether Enter would have run each preview shown.</summary>
+        public List<bool> ExecuteByEnter { get; } = [];
+
+        public Task<string?> PickFolderAsync(string title, string? initialFolder) => Task.FromResult<string?>(null);
+
+        public Task<string?> PickPfxAsync(string title, string? initialFolder) => Task.FromResult<string?>(null);
+
+        public bool ShowInFolder(string filePath) => false;
+
+        public async Task<bool> ShowPlanPreviewAsync(ChangePlanPreviewViewModel preview)
+        {
+            ExecuteByEnter.Add(preview.IsExecuteDefault);
+            await preview.ExecuteCommand.ExecuteAsync(null);
+            return preview.ChangedDirectory;
+        }
     }
 
     /// <summary>The fake CA, key-file store and agent store of one test, on a clock at the sample's time that runs on.</summary>

@@ -131,6 +131,15 @@ public static class CaStatusCodes
     /// <summary><c>RPC_S_SERVER_UNAVAILABLE</c> as an HRESULT.</summary>
     public const int RpcServerUnavailable = unchecked((int)0x800706BA);
 
+    /// <summary>The kind of a submit the CA refused (denied or in error) by its status code.</summary>
+    public static CaErrorKind ClassifyRefusal(int statusCode, bool denied) => statusCode switch
+    {
+        RestrictedOfficer => CaErrorKind.RestrictedOfficer,
+        UnsupportedCertificateType or TemplateDenied => CaErrorKind.TemplateNotAvailable,
+        AccessDenied => CaErrorKind.AccessDenied,
+        _ => denied ? CaErrorKind.DeniedByPolicy : CaErrorKind.CaError,
+    };
+
     /// <summary>The <see cref="DirectoryErrorKind"/> a CA error is reported with in a <c>ChangeResult</c> (the CA kind is kept beside it).</summary>
     public static DirectoryErrorKind ToDirectoryErrorKind(CaErrorKind kind) => kind switch
     {

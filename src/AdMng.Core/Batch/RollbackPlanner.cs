@@ -156,7 +156,8 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
                     steps.Add(new PlannedChange { Action = ChangeAction.ModifySecurity, Acl = acl.Inverse(), IsParentEntry = change.IsParentEntry });
                     break;
                 case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
-                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl
+                    or ChangeAction.SubmitCertificateRequest:
                     // What the CA answered (the serial of the issued certificate, the request ID) is on the step's result.
                     InvertCertificateAuthority(change, objectResult.Changes.FirstOrDefault(c => ReferenceEquals(c.Change, change))?.CertificateAuthority, steps, issues);
                     break;

@@ -135,13 +135,7 @@ public sealed partial class CertificatesCaDatabasePageViewModel
 
         try
         {
-            byte[]? der = null;
-            await foreach (var batch in Services.Ca.ReadAsync(row.Ca, new CaViewQuery(null) { RequestId = row.RequestId, IncludeCertificate = true }, Services.Lifetime)
-                .ConfigureAwait(true))
-            {
-                der ??= batch.FirstOrDefault(r => r.RequestId == row.RequestId)?.CertificateDer;
-            }
-
+            var der = await ReadCertificateAsync(row).ConfigureAwait(true);
             if (IsDisposed || !ReferenceEquals(row, SelectedRow))
             {
                 return;
@@ -164,6 +158,59 @@ public sealed partial class CertificatesCaDatabasePageViewModel
         {
             ShowFailure(ex);
         }
+    }
+
+    /// <summary>
+    /// <i>Zapisz certyfikat…</i> (P2b): the selected issued certificate, read again, into a file the operator chooses, with its
+    /// chain from AD. Not a plan action: it writes only that file.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSaveCertificate))]
+    private async Task SaveCertificateAsync()
+    {
+        if (SelectedRow is not { } row)
+        {
+            return;
+        }
+
+        var session = Services.Sessions.Current;
+        try
+        {
+            var der = await ReadCertificateAsync(row).ConfigureAwait(true);
+            if (IsDisposed || !ReferenceEquals(Services.Sessions.Current, session))
+            {
+                // Another session: the chain of this CA would be read from another AD.
+                return;
+            }
+
+            if (der is null)
+            {
+                Status.Show(PageStatus.Attention(Localizer[L.CertificatesCa.PageNoCertificate], new PageStatusLog(L.CertificatesCa.PageNoCertificate)));
+                return;
+            }
+
+            await CertificateFileSaver.SaveAsync(this, Services, der, row.CommonName).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            // The window closes.
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            ShowFailure(ex);
+        }
+    }
+
+    /// <summary>The DER of the certificate of <paramref name="row"/>, read again; null when the CA returns none.</summary>
+    private async Task<byte[]?> ReadCertificateAsync(CaRequestRowViewModel row)
+    {
+        byte[]? der = null;
+        await foreach (var batch in Services.Ca.ReadAsync(row.Ca, new CaViewQuery(null) { RequestId = row.RequestId, IncludeCertificate = true }, Services.Lifetime)
+            .ConfigureAwait(true))
+        {
+            der ??= batch.FirstOrDefault(r => r.RequestId == row.RequestId)?.CertificateDer;
+        }
+
+        return der;
     }
 
     private static bool Applies(ChangeAction action, CaRequestRowViewModel row) => action switch
@@ -236,6 +283,8 @@ public sealed partial class CertificatesCaDatabasePageViewModel
 
     private bool CanShowCertificate() =>
         HasSession && !IsLoading && SelectedRow is { Disposition: CaRowDisposition.Issued or CaRowDisposition.Revoked };
+
+    private bool CanSaveCertificate() => HasSession && !IsLoading && SelectedRow is { Disposition: CaRowDisposition.Issued };
 
     private void OpenRevocation(IReadOnlyList<CaRequestRowViewModel> rows, CaRevocationReason reason)
     {
@@ -479,6 +528,7 @@ public sealed partial class CertificatesCaDatabasePageViewModel
         ShowInTreeCommand.NotifyCanExecuteChanged();
         ShowHistoryCommand.NotifyCanExecuteChanged();
         ShowCertificateCommand.NotifyCanExecuteChanged();
+        SaveCertificateCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ApproveDisabledReason));
         OnPropertyChanged(nameof(DenyDisabledReason));
         OnPropertyChanged(nameof(RevokeDisabledReason));

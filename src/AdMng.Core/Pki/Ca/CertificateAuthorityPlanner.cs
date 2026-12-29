@@ -349,7 +349,7 @@ public static class CertificateAuthorityPlanner
         && value.All(c => char.IsAsciiDigit(c) || c == '.');
 
     /// <summary>The CA's enrollment-service object: the target's DN, the snapshot's, else its place under the configuration NC.</summary>
-    private static string EnrollmentServiceDn(IDirectorySession session, CaTarget ca, PkiSnapshot snapshot)
+    internal static string EnrollmentServiceDn(IDirectorySession session, CaTarget ca, PkiSnapshot snapshot)
     {
         if (!string.IsNullOrEmpty(ca.EnrollmentServiceDn))
         {

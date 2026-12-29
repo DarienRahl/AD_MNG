@@ -116,6 +116,9 @@ public partial class LocalizationTests
         keys.AddRange(Enum.GetValues<Core.Computers.Remote.RemoteErrorKind>()
             .Where(k => k != Core.Computers.Remote.RemoteErrorKind.Cancelled)
             .Select(L.Dhcp.HintKey));
+        // P2b (docs/dev/p2b-certificate-issuance.md): the codes of the certificate request plans and the families of its page.
+        keys.AddRange(Core.Pki.Requests.RequestIssueCodes.All.Select(DisplayNames.IssueKey));
+        keys.AddRange(L.CertificatesRequest.AllKeys());
 
         var en = Neutral;
         var pl = PolishEntries;

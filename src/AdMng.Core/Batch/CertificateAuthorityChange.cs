@@ -1,13 +1,15 @@
 using System.Globalization;
 using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
+using AdMng.Core.Pki.Requests;
 
 namespace AdMng.Core.Batch;
 
 /// <summary>
 /// Data of a CA step (docs/dev/p-certificate-services.md 3.5; the way <see cref="SysvolChange"/> carries SYSVOL steps): the
 /// CA, the request ID or serial, the reason and effective time, the CRLs, the template and requester the preview and the audit
-/// name, and for <see cref="ChangeAction.IssueCertificate"/> the issuance specification. In memory only;
+/// name, for <see cref="ChangeAction.IssueCertificate"/> the issuance specification and for
+/// <see cref="ChangeAction.SubmitCertificateRequest"/> the request (P2b). In memory only;
 /// <see cref="ToString"/> prints kinds and presence only (no CA, template, requester or serial – diagnostic logs are value-free).
 /// </summary>
 public sealed record CertificateAuthorityChange
@@ -45,6 +47,9 @@ public sealed record CertificateAuthorityChange
     /// <summary>The specification of <see cref="ChangeAction.IssueCertificate"/>.</summary>
     public KeyFileIssuance? Issuance { get; init; }
 
+    /// <summary>The request of <see cref="ChangeAction.SubmitCertificateRequest"/> (its <see cref="CertificateRequestStep.Ca"/> is <see cref="Ca"/>).</summary>
+    public CertificateRequestStep? Request { get; init; }
+
     /// <summary>
     /// The revocation of the previous certificate on a re-issue (decision 7; the same CA and serial as the issuance's
     /// <see cref="KeyFileIssuance.Previous"/>): runs only when the object's <see cref="ChangeAction.IssueCertificate"/> step issued
@@ -57,7 +62,7 @@ public sealed record CertificateAuthorityChange
 
     /// <summary>Kinds and presence only.</summary>
     public override string ToString() => string.Create(CultureInfo.InvariantCulture,
-        $"{nameof(CertificateAuthorityChange)}(request {RequestId is not null}, serial {SerialNumber is not null}, reason {Reason?.ToString() ?? "none"}, crl {Crl}, issuance {Issuance is not null}, after issuance {AfterIssuance})");
+        $"{nameof(CertificateAuthorityChange)}(request {RequestId is not null}, serial {SerialNumber is not null}, reason {Reason?.ToString() ?? "none"}, crl {Crl}, issuance {Issuance is not null}, submission {Request?.Kind.ToString() ?? "none"}, after issuance {AfterIssuance})");
 }
 
 /// <summary>
@@ -88,7 +93,19 @@ public sealed record CaStepOutcome
     /// <summary>An <see cref="CertificateAuthorityChange.AfterIssuance"/> step whose issuance pends: nothing was sent.</summary>
     public bool Deferred { get; init; }
 
+    /// <summary>
+    /// The DER of the certificate a <see cref="ChangeAction.SubmitCertificateRequest"/> step was issued – what
+    /// <i>Zapisz certyfikat…</i> saves; null when it pends, failed or did not come back.
+    /// </summary>
+    public byte[]? CertificateDer { get; init; }
+
+    /// <summary>The CA's disposition message of a <see cref="ChangeAction.SubmitCertificateRequest"/> step (may be localized by the CA).</summary>
+    public string? DispositionMessage { get; init; }
+
+    /// <summary>The outcome of a server certificate (<see cref="ChangeAction.SubmitCertificateRequest"/>, server kind).</summary>
+    public ServerCertificateOutcome? ServerCertificate { get; init; }
+
     /// <summary>Kinds only.</summary>
     public override string ToString() =>
-        $"{nameof(CaStepOutcome)}({Disposition?.ToString() ?? "no disposition"}{(Error is { } error ? ", " + error : string.Empty)}{(Deferred ? ", deferred" : string.Empty)}, issuance {Issuance?.Status.ToString() ?? "none"})";
+        $"{nameof(CaStepOutcome)}({Disposition?.ToString() ?? "no disposition"}{(Error is { } error ? ", " + error : string.Empty)}{(Deferred ? ", deferred" : string.Empty)}, issuance {Issuance?.Status.ToString() ?? "none"}, server {ServerCertificate?.Status.ToString() ?? "none"})";
 }

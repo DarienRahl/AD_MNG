@@ -37131,4 +37131,603 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Uwaga</value>
   </data>
   <!-- Roadmap phase 6 – delegation : end -->
+  <!-- Track P – issuance P2b : begin -->
+  <data name="ChangeAction.SubmitCertificateRequest" xml:space="preserve">
+    <value>Wystąp o certyfikat do urzędu</value>
+  </data>
+  <data name="CertWindow.Page.Request" xml:space="preserve">
+    <value>Wystaw certyfikat…</value>
+  </data>
+  <data name="CertWindow.Command.Request" xml:space="preserve">
+    <value>Wystaw certyfikat z żądania lub dla serwera…</value>
+  </data>
+  <data name="CertWindow.Description.Request" xml:space="preserve">
+    <value>Jeden certyfikat z pliku żądania albo z nowym kluczem dla serwera WWW lub komputera.</value>
+  </data>
+  <data name="CertReq.Kind.File" xml:space="preserve">
+    <value>Z pliku żądania</value>
+  </data>
+  <data name="CertReq.Kind.Server" xml:space="preserve">
+    <value>Nowy klucz dla serwera</value>
+  </data>
+  <data name="CertReq.Kind.FileHint" xml:space="preserve">
+    <value>Żądanie PKCS#10 utworzone w dowolnym systemie. Klucz zostaje tam, gdzie powstał.</value>
+  </data>
+  <data name="CertReq.Kind.ServerHint" xml:space="preserve">
+    <value>Klucz powstaje w pamięci; certyfikat z kluczem trafia do wybranego pliku .pfx.</value>
+  </data>
+  <data name="CertReq.NotAvailable" xml:space="preserve">
+    <value>Tutaj nie można obsłużyć kluczy ani plików żądań.</value>
+  </data>
+  <data name="CertReq.RequestFile" xml:space="preserve">
+    <value>Plik żądania</value>
+  </data>
+  <data name="CertReq.OpenTitle" xml:space="preserve">
+    <value>Otwórz plik żądania certyfikatu</value>
+  </data>
+  <data name="CertReq.Filter.Request" xml:space="preserve">
+    <value>Żądania certyfikatu</value>
+  </data>
+  <data name="CertReq.Filter.All" xml:space="preserve">
+    <value>Wszystkie pliki</value>
+  </data>
+  <data name="CertReq.ReadFailed" xml:space="preserve">
+    <value>Nie można odczytać pliku: {0}.</value>
+  </data>
+  <data name="CertReq.Command.Read" xml:space="preserve">
+    <value>Odczytaj</value>
+  </data>
+  <data name="CertReq.Label.Subject" xml:space="preserve">
+    <value>Podmiot</value>
+  </data>
+  <data name="CertReq.Label.Names" xml:space="preserve">
+    <value>Alternatywne nazwy</value>
+  </data>
+  <data name="CertReq.Label.Key" xml:space="preserve">
+    <value>Klucz</value>
+  </data>
+  <data name="CertReq.Label.Signature" xml:space="preserve">
+    <value>Podpis żądania</value>
+  </data>
+  <data name="CertReq.Label.NamedTemplate" xml:space="preserve">
+    <value>Szablon wskazany w żądaniu</value>
+  </data>
+  <data name="CertReq.Label.Purposes" xml:space="preserve">
+    <value>Przeznaczenie, o które prosi żądanie</value>
+  </data>
+  <data name="CertReq.Label.Extensions" xml:space="preserve">
+    <value>Inne rozszerzenia</value>
+  </data>
+  <data name="CertReq.Label.Challenge" xml:space="preserve">
+    <value>Hasło żądania (challengePassword)</value>
+  </data>
+  <data name="CertReq.Request.KeyUnsupported" xml:space="preserve">
+    <value>ani RSA, ani ECDSA</value>
+  </data>
+  <data name="CertReq.Request.SignatureValid" xml:space="preserve">
+    <value>poprawny</value>
+  </data>
+  <data name="CertReq.Request.SignatureInvalid" xml:space="preserve">
+    <value>niepoprawny</value>
+  </data>
+  <data name="CertReq.Request.ChallengePresent" xml:space="preserve">
+    <value>jest w żądaniu (nie jest odczytywane ani pokazywane)</value>
+  </data>
+  <data name="CertReq.Request.None" xml:space="preserve">
+    <value>brak</value>
+  </data>
+  <data name="CertReq.Label.Authority" xml:space="preserve">
+    <value>Urząd certyfikacji</value>
+  </data>
+  <data name="CertReq.Label.Template" xml:space="preserve">
+    <value>Szablon certyfikatu</value>
+  </data>
+  <data name="CertReq.Template.OpenRequestFirst" xml:space="preserve">
+    <value>Otwórz plik żądania, żeby zobaczyć, które szablony go przyjmą.</value>
+  </data>
+  <data name="CertReq.Template.NonePublished" xml:space="preserve">
+    <value>Ten urząd nie publikuje żadnego szablonu.</value>
+  </data>
+  <data name="CertReq.Template.NoneFits" xml:space="preserve">
+    <value>Żaden szablon tego urzędu go nie przyjmie; przy każdym podano powody.</value>
+  </data>
+  <data name="CertReq.Template.RequestRefused" xml:space="preserve">
+    <value>Żądanie jest odrzucane, więc nie przyjmie go żaden szablon (zobacz powody).</value>
+  </data>
+  <data name="CertReq.Template.Blocked" xml:space="preserve">
+    <value>Nie można użyć: {0}</value>
+  </data>
+  <data name="CertReq.Template.Details" xml:space="preserve">
+    <value>Ważność: {0}; klucz: {1}</value>
+  </data>
+  <data name="CertReq.Template.KeyAtLeast" xml:space="preserve">
+    <value>{0}, co najmniej {1} bitów</value>
+  </data>
+  <data name="CertReq.Template.Summary" xml:space="preserve">
+    <value>Szablony, które przyjmą żądanie: {0} z {1}</value>
+  </data>
+  <data name="CertReq.Requirement.NamesFromRequest" xml:space="preserve">
+    <value>Nazwy certyfikatu pochodzą z żądania.</value>
+  </data>
+  <data name="CertReq.Requirement.NamesFromDirectory" xml:space="preserve">
+    <value>Urząd sam buduje nazwy z Active Directory.</value>
+  </data>
+  <data name="CertReq.Requirement.CaSets" xml:space="preserve">
+    <value>Przeznaczenie, użycie klucza i okres ważności ustala urząd według szablonu.</value>
+  </data>
+  <data name="CertReq.Requirement.Purposes" xml:space="preserve">
+    <value>Przeznaczenie: {0}.</value>
+  </data>
+  <data name="CertReq.Requirement.Key" xml:space="preserve">
+    <value>Klucz: {0}, co najmniej {1} bitów.</value>
+  </data>
+  <data name="CertReq.Requirement.ExportAllowed" xml:space="preserve">
+    <value>Szablon pozwala eksportować klucz.</value>
+  </data>
+  <data name="CertReq.Requirement.ExportForbidden" xml:space="preserve">
+    <value>Szablon nie pozwala eksportować klucza.</value>
+  </data>
+  <data name="CertReq.Requirement.Approval" xml:space="preserve">
+    <value>Żądanie musi zatwierdzić menedżer certyfikatów.</value>
+  </data>
+  <data name="CertReq.Requirement.NoApproval" xml:space="preserve">
+    <value>Zatwierdzenie nie jest potrzebne.</value>
+  </data>
+  <data name="CertReq.Requirement.Signatures" xml:space="preserve">
+    <value>Wymagane podpisy autoryzujące: {0}.</value>
+  </data>
+  <data name="CertReq.Requirement.Validity" xml:space="preserve">
+    <value>Okres ważności: {0}.</value>
+  </data>
+  <data name="CertReq.Server.Names" xml:space="preserve">
+    <value>Nazwy DNS i adresy IP</value>
+  </data>
+  <data name="CertReq.Server.NameInputHint" xml:space="preserve">
+    <value>Wpisz lub wklej jedną lub więcej nazw albo adresów</value>
+  </data>
+  <data name="CertReq.Server.SentAs" xml:space="preserve">
+    <value>Wysyłana jako: {0}</value>
+  </data>
+  <data name="CertReq.Server.CommonNameDefault" xml:space="preserve">
+    <value>Domyślnie: {0}</value>
+  </data>
+  <data name="CertReq.Server.PfxFile" xml:space="preserve">
+    <value>Plik .pfx</value>
+  </data>
+  <data name="CertReq.Server.PfxTitle" xml:space="preserve">
+    <value>Zapisz klucz i certyfikat</value>
+  </data>
+  <data name="CertReq.Server.PfxFilter" xml:space="preserve">
+    <value>Pliki PKCS #12</value>
+  </data>
+  <data name="CertReq.Command.Preview" xml:space="preserve">
+    <value>Podgląd i wysłanie…</value>
+  </data>
+  <data name="CertReq.PlanTitle.File" xml:space="preserve">
+    <value>Wystąp o certyfikat z pliku żądania</value>
+  </data>
+  <data name="CertReq.PlanTitle.Server" xml:space="preserve">
+    <value>Wystaw certyfikat dla serwera</value>
+  </data>
+  <data name="CertReq.Planning" xml:space="preserve">
+    <value>Przygotowywanie podglądu</value>
+  </data>
+  <data name="CertReq.ConfirmWildcard" xml:space="preserve">
+    <value>W domenie {1} zostanie wysłane żądanie certyfikatu z nazwą {0}. Aby je wysłać, przepisz tę nazwę.</value>
+  </data>
+  <data name="CertReq.Disabled.Template" xml:space="preserve">
+    <value>Wybierz urząd i szablon, który przyjmie żądanie.</value>
+  </data>
+  <data name="CertReq.Disabled.Request" xml:space="preserve">
+    <value>Najpierw otwórz plik żądania.</value>
+  </data>
+  <data name="CertReq.Disabled.Refused" xml:space="preserve">
+    <value>Żądanie jest odrzucane (zobacz powody).</value>
+  </data>
+  <data name="CertReq.Disabled.Names" xml:space="preserve">
+    <value>Dodaj co najmniej jedną nazwę DNS lub adres IP i popraw odrzucone.</value>
+  </data>
+  <data name="CertReq.Disabled.Subject" xml:space="preserve">
+    <value>Popraw pola podmiotu.</value>
+  </data>
+  <data name="CertReq.Disabled.Pfx" xml:space="preserve">
+    <value>Wskaż plik .pfx.</value>
+  </data>
+  <data name="CertReq.Disabled.Unwritten" xml:space="preserve">
+    <value>Najpierw zapisz plik .pfx poprzedniego certyfikatu.</value>
+  </data>
+  <data name="CertReq.Preview.NewKey" xml:space="preserve">
+    <value>nowy klucz RSA {0} bitów, utworzony w pamięci</value>
+  </data>
+  <data name="CertReq.Preview.KeyFromRequest" xml:space="preserve">
+    <value>klucz z żądania: {0}</value>
+  </data>
+  <data name="CertReq.Preview.Pfx" xml:space="preserve">
+    <value>plik {0}</value>
+  </data>
+  <data name="CertReq.Preview.Password" xml:space="preserve">
+    <value>hasło wpisane ręcznie</value>
+  </data>
+  <data name="CertReq.Preview.NewCertificate" xml:space="preserve">
+    <value>nowy certyfikat</value>
+  </data>
+  <data name="CertReq.Status.Issued" xml:space="preserve">
+    <value>Wystawiono certyfikat</value>
+  </data>
+  <data name="CertReq.Status.IssuedPfx" xml:space="preserve">
+    <value>Wystawiono certyfikat i zapisano go z kluczem</value>
+  </data>
+  <data name="CertReq.Status.NotReturned" xml:space="preserve">
+    <value>Certyfikat wystawiony, ale urząd go nie odesłał</value>
+  </data>
+  <data name="CertReq.Status.Pending" xml:space="preserve">
+    <value>Żądanie czeka na zatwierdzenie</value>
+  </data>
+  <data name="CertReq.Status.PfxNotWritten" xml:space="preserve">
+    <value>Certyfikat wystawiony, ale nie zapisano pliku .pfx</value>
+  </data>
+  <data name="CertReq.Status.IssuedNoPfx" xml:space="preserve">
+    <value>Certyfikat wystawiony, ale plik .pfx nie powstał: odwołaj certyfikat</value>
+  </data>
+  <data name="CertReq.Status.Denied" xml:space="preserve">
+    <value>Urząd odrzucił żądanie</value>
+  </data>
+  <data name="CertReq.Status.Failed" xml:space="preserve">
+    <value>Nie wystawiono certyfikatu</value>
+  </data>
+  <data name="CertReq.Status.MayHaveIssued" xml:space="preserve">
+    <value>Urząd mógł wystawić certyfikat</value>
+  </data>
+  <data name="CertReq.Status.Revoked" xml:space="preserve">
+    <value>Certyfikat odwołano</value>
+  </data>
+  <data name="CertReq.Status.RequestDenied" xml:space="preserve">
+    <value>Żądanie odrzucono</value>
+  </data>
+  <data name="CertReq.Hint.Pending" xml:space="preserve">
+    <value>Po zatwierdzeniu zapisz certyfikat na stronie „W bazie urzędu” (Zapisz certyfikat…).</value>
+  </data>
+  <data name="CertReq.Hint.NotReturned" xml:space="preserve">
+    <value>Pobierz go na stronie „W bazie urzędu”.</value>
+  </data>
+  <data name="CertReq.Result.RequestId" xml:space="preserve">
+    <value>Identyfikator żądania: {0}</value>
+  </data>
+  <data name="CertReq.Result.Serial" xml:space="preserve">
+    <value>Numer seryjny: {0}</value>
+  </data>
+  <data name="CertReq.Result.File" xml:space="preserve">
+    <value>Plik: {0}</value>
+  </data>
+  <data name="CertReq.Result.FileRenamed" xml:space="preserve">
+    <value>Plik: {0}; wcześniejsze pliki przemianowane na .bak: {1}</value>
+  </data>
+  <data name="CertReq.Result.CaAnswer" xml:space="preserve">
+    <value>Odpowiedź urzędu: {0}</value>
+  </data>
+  <data name="CertReq.Command.SaveCertificate" xml:space="preserve">
+    <value>Zapisz certyfikat…</value>
+  </data>
+  <data name="CertReq.Command.SavePfxAgain" xml:space="preserve">
+    <value>Zapisz plik .pfx ponownie…</value>
+  </data>
+  <data name="CertReq.Command.OpenInCa" xml:space="preserve">
+    <value>Otwórz w bazie urzędu</value>
+  </data>
+  <data name="CertReq.Command.ShowFolder" xml:space="preserve">
+    <value>Otwórz folder</value>
+  </data>
+  <data name="CertReq.Command.New" xml:space="preserve">
+    <value>Nowe żądanie</value>
+  </data>
+  <data name="CertReq.Discard.Title" xml:space="preserve">
+    <value>Porzucić niezapisany plik .pfx?</value>
+  </data>
+  <data name="CertReq.Discard.Message" xml:space="preserve">
+    <value>Pliku .pfx nie zapisano. Bez niego klucz wystawionego certyfikatu przepada: certyfikat trzeba będzie odwołać i wystawić ponownie.</value>
+  </data>
+  <data name="CertReq.Writing" xml:space="preserve">
+    <value>Zapisywanie pliku .pfx</value>
+  </data>
+  <data name="CertReq.Rewritten" xml:space="preserve">
+    <value>Zapisano plik .pfx.</value>
+  </data>
+  <data name="CertReq.UnwrittenLasting" xml:space="preserve">
+    <value>Pliku .pfx nie zapisano. Zapisz go ponownie: przepadnie po zamknięciu tego okna.</value>
+  </data>
+  <data name="CertReq.Save.Title" xml:space="preserve">
+    <value>Zapisz certyfikat</value>
+  </data>
+  <data name="CertReq.Save.PemFilter" xml:space="preserve">
+    <value>PEM: certyfikat i łańcuch</value>
+  </data>
+  <data name="CertReq.Save.P7bFilter" xml:space="preserve">
+    <value>PKCS #7: certyfikat i łańcuch</value>
+  </data>
+  <data name="CertReq.Save.CerFilter" xml:space="preserve">
+    <value>DER: tylko certyfikat</value>
+  </data>
+  <data name="CertReq.Save.Done" xml:space="preserve">
+    <value>Zapisano certyfikat w pliku {0}.</value>
+  </data>
+  <data name="CertReq.Save.DoneChainIncomplete" xml:space="preserve">
+    <value>Zapisano certyfikat w pliku {0}. Active Directory nie ma pełnego łańcucha urzędu: brakujące certyfikaty urzędu trzeba dołączyć osobno.</value>
+  </data>
+  <data name="CertReq.Failure.ServerPending" xml:space="preserve">
+    <value>Urząd zatrzymał żądanie do zatwierdzenia, więc klucz odrzucono. Odrzuć to żądanie w bazie urzędu.</value>
+  </data>
+  <data name="CertReq.Failure.PfxNotWritten" xml:space="preserve">
+    <value>Certyfikat wystawiony, ale nie zapisano pliku .pfx.</value>
+  </data>
+  <data name="CertReq.Failure.PfxNotWrittenBecause" xml:space="preserve">
+    <value>Certyfikat wystawiony, ale nie zapisano pliku .pfx: {0}.</value>
+  </data>
+  <data name="CertReq.Failure.FileNotWritable" xml:space="preserve">
+    <value>Nic nie wysłano: nie można zapisać wskazanego pliku.</value>
+  </data>
+  <data name="CertReq.Failure.FileNotWritableBecause" xml:space="preserve">
+    <value>Nic nie wysłano, bo nie można zapisać wskazanego pliku: {0}.</value>
+  </data>
+  <data name="CertReq.Failure.RequestNotBuilt" xml:space="preserve">
+    <value>Nic nie wysłano: nie można utworzyć klucza ani żądania.</value>
+  </data>
+  <data name="CertReq.Failure.CertificateNotRetrieved" xml:space="preserve">
+    <value>Urząd wystawił certyfikat, ale go nie odesłał. Klucz przepadł: odwołaj certyfikat w bazie urzędu.</value>
+  </data>
+  <data name="CertReq.Failure.CertificateUnusable" xml:space="preserve">
+    <value>Urząd odesłał certyfikat, który nie pasuje do nowego klucza. Nie zapisano pliku: odwołaj certyfikat.</value>
+  </data>
+  <data name="CertReq.Blocker.NamesFromDirectory" xml:space="preserve">
+    <value>nazwy buduje urząd z Active Directory</value>
+  </data>
+  <data name="CertReq.Blocker.AllowsSignIn" xml:space="preserve">
+    <value>pozwala się logować (albo nie ogranicza przeznaczenia)</value>
+  </data>
+  <data name="CertReq.Blocker.CertificationAuthority" xml:space="preserve">
+    <value>to szablon urzędu certyfikacji</value>
+  </data>
+  <data name="CertReq.Blocker.AuthorizedSignatures" xml:space="preserve">
+    <value>wymaga podpisów autoryzujących</value>
+  </data>
+  <data name="CertReq.Blocker.KeyAlgorithm" xml:space="preserve">
+    <value>inny algorytm klucza</value>
+  </data>
+  <data name="CertReq.Blocker.KeyTooSmall" xml:space="preserve">
+    <value>klucz krótszy niż wymagany</value>
+  </data>
+  <data name="CertReq.Blocker.OtherTemplateNamed" xml:space="preserve">
+    <value>żądanie wskazuje inny szablon</value>
+  </data>
+  <data name="CertReq.Blocker.ApplicationPoliciesOnVersion1" xml:space="preserve">
+    <value>szablon w wersji 1, a żądanie ma zasady aplikacji</value>
+  </data>
+  <data name="CertReq.Blocker.NotServerTemplate" xml:space="preserve">
+    <value>nie służy do uwierzytelniania serwera</value>
+  </data>
+  <data name="CertReq.Blocker.ManagerApproval" xml:space="preserve">
+    <value>wymaga zatwierdzenia przez menedżera certyfikatów</value>
+  </data>
+  <data name="CertReq.Blocker.KeyNotExportable" xml:space="preserve">
+    <value>nie pozwala eksportować klucza</value>
+  </data>
+  <data name="CertReq.Warning.ManagerApproval" xml:space="preserve">
+    <value>Żądanie będzie czekać na menedżera certyfikatów.</value>
+  </data>
+  <data name="CertReq.Warning.Wildcard" xml:space="preserve">
+    <value>Nazwa z gwiazdką pasuje do wielu serwerów; przed wysłaniem trzeba ją przepisać.</value>
+  </data>
+  <data name="CertReq.Warning.NoAlternativeName" xml:space="preserve">
+    <value>Żądanie nie ma alternatywnej nazwy: obecne programy pomijają nazwę pospolitą.</value>
+  </data>
+  <data name="CertReq.Warning.EmailOrUriNames" xml:space="preserve">
+    <value>Żądanie ma adresy e-mail lub URI.</value>
+  </data>
+  <data name="CertReq.Warning.EscFindings" xml:space="preserve">
+    <value>Szablon ma uwagi dotyczące bezpieczeństwa: {0}.</value>
+  </data>
+  <data name="CertReq.NameKind.Dns" xml:space="preserve">
+    <value>DNS: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.IpAddress" xml:space="preserve">
+    <value>Adres IP: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.Email" xml:space="preserve">
+    <value>E-mail: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.Uri" xml:space="preserve">
+    <value>URI: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.Upn" xml:space="preserve">
+    <value>Nazwa UPN: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.SidUrl" xml:space="preserve">
+    <value>Identyfikator SID konta: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.OtherName" xml:space="preserve">
+    <value>Inna nazwa (OID {0})</value>
+  </data>
+  <data name="CertReq.NameKind.Other" xml:space="preserve">
+    <value>Inna postać: {0}</value>
+  </data>
+  <data name="CertReq.ServerName.Dns" xml:space="preserve">
+    <value>Nazwa DNS</value>
+  </data>
+  <data name="CertReq.ServerName.IpAddress" xml:space="preserve">
+    <value>Adres IP</value>
+  </data>
+  <data name="CertReq.NameProblem.Empty" xml:space="preserve">
+    <value>Wpisz nazwę.</value>
+  </data>
+  <data name="CertReq.NameProblem.TooLong" xml:space="preserve">
+    <value>Ma więcej niż 253 znaki.</value>
+  </data>
+  <data name="CertReq.NameProblem.BadLabel" xml:space="preserve">
+    <value>Etykieta jest pusta, ma ponad 63 znaki albo zaczyna się lub kończy łącznikiem.</value>
+  </data>
+  <data name="CertReq.NameProblem.BadCharacters" xml:space="preserve">
+    <value>Tylko litery, cyfry, łączniki i kropki.</value>
+  </data>
+  <data name="CertReq.NameProblem.Wildcard" xml:space="preserve">
+    <value>Gwiazdka tylko jako cała pierwsza etykieta, przed co najmniej dwiema kolejnymi.</value>
+  </data>
+  <data name="CertReq.NameProblem.IsAddress" xml:space="preserve">
+    <value>To adres IP: dodaj go jako adres.</value>
+  </data>
+  <data name="CertReq.NameProblem.NotAnAddress" xml:space="preserve">
+    <value>To nie jest adres IP zapisany w całości.</value>
+  </data>
+  <data name="CertReq.NameProblem.ReservedAddress" xml:space="preserve">
+    <value>Nie można użyć adresu nieokreślonego, rozgłoszeniowego ani grupowego.</value>
+  </data>
+  <data name="CertReq.NameProblem.Duplicate" xml:space="preserve">
+    <value>Ta nazwa jest już na liście.</value>
+  </data>
+  <data name="CertReq.NameProblem.TooMany" xml:space="preserve">
+    <value>Najwyżej 100 nazw.</value>
+  </data>
+  <data name="CertReq.NameProblem.NoName" xml:space="preserve">
+    <value>Dodaj co najmniej jedną nazwę DNS lub adres IP.</value>
+  </data>
+  <data name="CertReq.Field.CommonName" xml:space="preserve">
+    <value>Nazwa pospolita (CN)</value>
+  </data>
+  <data name="CertReq.Field.Organization" xml:space="preserve">
+    <value>Organizacja (O)</value>
+  </data>
+  <data name="CertReq.Field.OrganizationalUnit" xml:space="preserve">
+    <value>Jednostka organizacyjna (OU)</value>
+  </data>
+  <data name="CertReq.Field.Locality" xml:space="preserve">
+    <value>Miejscowość (L)</value>
+  </data>
+  <data name="CertReq.Field.State" xml:space="preserve">
+    <value>Województwo (S)</value>
+  </data>
+  <data name="CertReq.Field.Country" xml:space="preserve">
+    <value>Kraj (C)</value>
+  </data>
+  <data name="CertReq.SubjectProblem.TooLong" xml:space="preserve">
+    <value>{0}: za długa wartość.</value>
+  </data>
+  <data name="CertReq.SubjectProblem.ControlCharacters" xml:space="preserve">
+    <value>{0}: niedozwolony znak.</value>
+  </data>
+  <data name="CertReq.SubjectProblem.CountryNotTwoLetters" xml:space="preserve">
+    <value>{0}: dwie litery, na przykład PL.</value>
+  </data>
+  <data name="Issue.RequestTooLarge" xml:space="preserve">
+    <value>Plik jest większy niż 64 KiB: to nie jest żądanie certyfikatu.</value>
+  </data>
+  <data name="Issue.RequestUnreadable" xml:space="preserve">
+    <value>Plik nie jest w formacie PEM, base64 ani DER, więc nie można go odczytać jako żądania certyfikatu.</value>
+  </data>
+  <data name="Issue.RequestNotPkcs10" xml:space="preserve">
+    <value>Plik nie jest żądaniem PKCS#10 (zawiera na przykład certyfikat, klucz, PKCS#7 albo CMC).</value>
+  </data>
+  <data name="Issue.RequestBadSignature" xml:space="preserve">
+    <value>Podpis żądania jest niepoprawny.</value>
+  </data>
+  <data name="Issue.RequestUnsupportedKey" xml:space="preserve">
+    <value>Klucz żądania nie jest kluczem RSA ani ECDSA.</value>
+  </data>
+  <data name="Issue.RequestKeyTooSmall" xml:space="preserve">
+    <value>Klucz RSA żądania ma mniej niż 2048 bitów.</value>
+  </data>
+  <data name="Issue.RequestClaimsUserIdentity" xml:space="preserve">
+    <value>Żądanie przypisuje sobie tożsamość użytkownika (UPN lub inną nazwę specjalną albo identyfikator SID konta): certyfikatem można by się zalogować jako to konto.</value>
+  </data>
+  <data name="Issue.RequestValuesInAttributes" xml:space="preserve">
+    <value>Żądanie ma w atrybutach nazwy lub przeznaczenia, które urząd mógłby zastosować, choć ich nie widać.</value>
+  </data>
+  <data name="Issue.RequestCertificationAuthority" xml:space="preserve">
+    <value>Żądanie prosi o certyfikat urzędu certyfikacji.</value>
+  </data>
+  <data name="Issue.RequestNoName" xml:space="preserve">
+    <value>Żądanie nie ma ani nazwy pospolitej, ani alternatywnej.</value>
+  </data>
+  <data name="Issue.RequestDomainName" xml:space="preserve">
+    <value>Jedna z nazw należy do kontrolera domeny lub domeny: tutaj nie wystawia się certyfikatów kontrolerów domeny.</value>
+  </data>
+  <data name="Issue.RequestTemplateNamesFromDirectory" xml:space="preserve">
+    <value>Ten szablon bierze nazwy z Active Directory: certyfikat wskazywałby Twoje konto.</value>
+  </data>
+  <data name="Issue.RequestTemplateAllowsSignIn" xml:space="preserve">
+    <value>Ten szablon pozwala się logować (albo nie ogranicza przeznaczenia): z wpisanymi nazwami można by się nim zalogować.</value>
+  </data>
+  <data name="Issue.RequestTemplateCertificationAuthority" xml:space="preserve">
+    <value>To szablon urzędu certyfikacji.</value>
+  </data>
+  <data name="Issue.RequestTemplateAuthorizedSignatures" xml:space="preserve">
+    <value>Ten szablon wymaga podpisów autoryzujących, których ta strona nie dodaje.</value>
+  </data>
+  <data name="Issue.RequestTemplateKeyAlgorithm" xml:space="preserve">
+    <value>Szablon wymaga innego algorytmu klucza.</value>
+  </data>
+  <data name="Issue.RequestTemplateKeyTooSmall" xml:space="preserve">
+    <value>Klucz jest za krótki: szablon wymaga co najmniej {0} bitów.</value>
+  </data>
+  <data name="Issue.RequestTemplateOtherTemplate" xml:space="preserve">
+    <value>Żądanie wskazuje w środku inny szablon.</value>
+  </data>
+  <data name="Issue.RequestTemplateApplicationPoliciesVersion1" xml:space="preserve">
+    <value>Żądanie ma zasady aplikacji, a szablon jest w wersji 1: urząd mógłby przejąć przeznaczenie z żądania.</value>
+  </data>
+  <data name="Issue.RequestTemplateNotServer" xml:space="preserve">
+    <value>Ten szablon nie służy do uwierzytelniania serwera.</value>
+  </data>
+  <data name="Issue.RequestTemplateManagerApproval" xml:space="preserve">
+    <value>Ten szablon wymaga zatwierdzenia przez menedżera certyfikatów: nowy klucz serwera nie może na to czekać.</value>
+  </data>
+  <data name="Issue.RequestTemplateKeyNotExportable" xml:space="preserve">
+    <value>Ten szablon nie pozwala eksportować klucza, więc nie da się z niego zrobić pliku .pfx.</value>
+  </data>
+  <data name="Issue.RequestTemplateNotPublished" xml:space="preserve">
+    <value>Wybrany urząd nie publikuje tego szablonu.</value>
+  </data>
+  <data name="Issue.RequestNamesInvalid" xml:space="preserve">
+    <value>Odrzucone nazwy: {0}. Popraw je przed wysłaniem.</value>
+  </data>
+  <data name="Issue.RequestNoServerName" xml:space="preserve">
+    <value>Dodaj co najmniej jedną nazwę DNS lub adres IP.</value>
+  </data>
+  <data name="Issue.RequestSubjectInvalid" xml:space="preserve">
+    <value>Pole podmiotu {0} ma niedozwoloną wartość.</value>
+  </data>
+  <data name="Issue.RequestNoPfxFile" xml:space="preserve">
+    <value>Wskaż plik .pfx.</value>
+  </data>
+  <data name="Issue.RequestPfxPathInvalid" xml:space="preserve">
+    <value>Nie można użyć nazwy pliku .pfx: {0}.</value>
+  </data>
+  <data name="Issue.RequestPfxPathNotFull" xml:space="preserve">
+    <value>Wpisz pełną ścieżkę pliku .pfx (folder i nazwę pliku) albo użyj przycisku Przeglądaj.</value>
+  </data>
+  <data name="Issue.RequestPfxFolderNotWritable" xml:space="preserve">
+    <value>Do folderu pliku .pfx nie można zapisać: {0}.</value>
+  </data>
+  <data name="Issue.RequestPfxRenamed" xml:space="preserve">
+    <value>Istniejący plik zostanie przed zapisem przemianowany na .bak.</value>
+  </data>
+  <data name="Issue.RequestWillWaitForApproval" xml:space="preserve">
+    <value>Żądanie będzie czekać na menedżera certyfikatów.</value>
+  </data>
+  <data name="Issue.RequestWildcardName" xml:space="preserve">
+    <value>Nazwa ma gwiazdkę: certyfikat pasuje do wielu serwerów.</value>
+  </data>
+  <data name="Issue.RequestWildcardCoversDomainController" xml:space="preserve">
+    <value>Nazwa z gwiazdką pasuje też do nazwy kontrolera domeny: kto ma ten klucz, może się podszyć pod ten kontroler.</value>
+  </data>
+  <data name="Issue.RequestNoAlternativeName" xml:space="preserve">
+    <value>Żądanie nie ma alternatywnej nazwy: obecne programy pomijają nazwę pospolitą.</value>
+  </data>
+  <data name="Issue.RequestEmailOrUriNames" xml:space="preserve">
+    <value>Żądanie ma adresy e-mail lub URI.</value>
+  </data>
+  <data name="Issue.RequestTemplateFinding" xml:space="preserve">
+    <value>Szablon ma uwagi dotyczące bezpieczeństwa (zobacz przegląd bezpieczeństwa AD CS).</value>
+  </data>
+  <data name="Issue.RequestChainIncomplete" xml:space="preserve">
+    <value>W Active Directory nie ma całego łańcucha urzędu: zapisany plik może być niepełny.</value>
+  </data>
+  <!-- Track P – issuance P2b : end -->
 </root>

@@ -37131,4 +37131,603 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Note</value>
   </data>
   <!-- Roadmap phase 6 – delegation : end -->
+  <!-- Track P – issuance P2b : begin -->
+  <data name="ChangeAction.SubmitCertificateRequest" xml:space="preserve">
+    <value>Request a certificate from the CA</value>
+  </data>
+  <data name="CertWindow.Page.Request" xml:space="preserve">
+    <value>Issue a certificate…</value>
+  </data>
+  <data name="CertWindow.Command.Request" xml:space="preserve">
+    <value>Issue a certificate from a request or for a server…</value>
+  </data>
+  <data name="CertWindow.Description.Request" xml:space="preserve">
+    <value>One certificate from a request file, or with a new key for a web server or a computer.</value>
+  </data>
+  <data name="CertReq.Kind.File" xml:space="preserve">
+    <value>From a request file</value>
+  </data>
+  <data name="CertReq.Kind.Server" xml:space="preserve">
+    <value>New key for a server</value>
+  </data>
+  <data name="CertReq.Kind.FileHint" xml:space="preserve">
+    <value>A PKCS#10 request made on any system. The key stays where it was made.</value>
+  </data>
+  <data name="CertReq.Kind.ServerHint" xml:space="preserve">
+    <value>The key is made in memory; the certificate and its key are written to the .pfx file you choose.</value>
+  </data>
+  <data name="CertReq.NotAvailable" xml:space="preserve">
+    <value>Keys and request files cannot be handled here.</value>
+  </data>
+  <data name="CertReq.RequestFile" xml:space="preserve">
+    <value>Request file</value>
+  </data>
+  <data name="CertReq.OpenTitle" xml:space="preserve">
+    <value>Open a certificate request file</value>
+  </data>
+  <data name="CertReq.Filter.Request" xml:space="preserve">
+    <value>Certificate requests</value>
+  </data>
+  <data name="CertReq.Filter.All" xml:space="preserve">
+    <value>All files</value>
+  </data>
+  <data name="CertReq.ReadFailed" xml:space="preserve">
+    <value>The file could not be read: {0}.</value>
+  </data>
+  <data name="CertReq.Command.Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="CertReq.Label.Subject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="CertReq.Label.Names" xml:space="preserve">
+    <value>Alternative names</value>
+  </data>
+  <data name="CertReq.Label.Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="CertReq.Label.Signature" xml:space="preserve">
+    <value>Request signature</value>
+  </data>
+  <data name="CertReq.Label.NamedTemplate" xml:space="preserve">
+    <value>Template named in the request</value>
+  </data>
+  <data name="CertReq.Label.Purposes" xml:space="preserve">
+    <value>Purposes the request asks for</value>
+  </data>
+  <data name="CertReq.Label.Extensions" xml:space="preserve">
+    <value>Other extensions</value>
+  </data>
+  <data name="CertReq.Label.Challenge" xml:space="preserve">
+    <value>Challenge password</value>
+  </data>
+  <data name="CertReq.Request.KeyUnsupported" xml:space="preserve">
+    <value>not RSA or ECDSA</value>
+  </data>
+  <data name="CertReq.Request.SignatureValid" xml:space="preserve">
+    <value>verifies</value>
+  </data>
+  <data name="CertReq.Request.SignatureInvalid" xml:space="preserve">
+    <value>does not verify</value>
+  </data>
+  <data name="CertReq.Request.ChallengePresent" xml:space="preserve">
+    <value>present (never read or shown)</value>
+  </data>
+  <data name="CertReq.Request.None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="CertReq.Label.Authority" xml:space="preserve">
+    <value>Certification authority</value>
+  </data>
+  <data name="CertReq.Label.Template" xml:space="preserve">
+    <value>Certificate template</value>
+  </data>
+  <data name="CertReq.Template.OpenRequestFirst" xml:space="preserve">
+    <value>Open a request file to see which templates take it.</value>
+  </data>
+  <data name="CertReq.Template.NonePublished" xml:space="preserve">
+    <value>This certification authority publishes no template.</value>
+  </data>
+  <data name="CertReq.Template.NoneFits" xml:space="preserve">
+    <value>No template of this certification authority takes it; each template says why.</value>
+  </data>
+  <data name="CertReq.Template.RequestRefused" xml:space="preserve">
+    <value>The request is refused, so no template takes it (see the reasons).</value>
+  </data>
+  <data name="CertReq.Template.Blocked" xml:space="preserve">
+    <value>Cannot be used: {0}</value>
+  </data>
+  <data name="CertReq.Template.Details" xml:space="preserve">
+    <value>Validity: {0}; key: {1}</value>
+  </data>
+  <data name="CertReq.Template.KeyAtLeast" xml:space="preserve">
+    <value>{0}, at least {1} bits</value>
+  </data>
+  <data name="CertReq.Template.Summary" xml:space="preserve">
+    <value>Templates that take the request: {0} of {1}</value>
+  </data>
+  <data name="CertReq.Requirement.NamesFromRequest" xml:space="preserve">
+    <value>The names of the certificate come from the request.</value>
+  </data>
+  <data name="CertReq.Requirement.NamesFromDirectory" xml:space="preserve">
+    <value>The certification authority builds the names from Active Directory.</value>
+  </data>
+  <data name="CertReq.Requirement.CaSets" xml:space="preserve">
+    <value>The certification authority sets the purposes, key usage and validity from the template.</value>
+  </data>
+  <data name="CertReq.Requirement.Purposes" xml:space="preserve">
+    <value>Purposes: {0}.</value>
+  </data>
+  <data name="CertReq.Requirement.Key" xml:space="preserve">
+    <value>Key: {0}, at least {1} bits.</value>
+  </data>
+  <data name="CertReq.Requirement.ExportAllowed" xml:space="preserve">
+    <value>The template allows the key to be exported.</value>
+  </data>
+  <data name="CertReq.Requirement.ExportForbidden" xml:space="preserve">
+    <value>The template does not allow the key to be exported.</value>
+  </data>
+  <data name="CertReq.Requirement.Approval" xml:space="preserve">
+    <value>A certificate manager has to approve the request.</value>
+  </data>
+  <data name="CertReq.Requirement.NoApproval" xml:space="preserve">
+    <value>No approval is needed.</value>
+  </data>
+  <data name="CertReq.Requirement.Signatures" xml:space="preserve">
+    <value>Authorized signatures required: {0}.</value>
+  </data>
+  <data name="CertReq.Requirement.Validity" xml:space="preserve">
+    <value>Validity: {0}.</value>
+  </data>
+  <data name="CertReq.Server.Names" xml:space="preserve">
+    <value>DNS names and IP addresses</value>
+  </data>
+  <data name="CertReq.Server.NameInputHint" xml:space="preserve">
+    <value>Type or paste one or more names or addresses</value>
+  </data>
+  <data name="CertReq.Server.SentAs" xml:space="preserve">
+    <value>Sent as: {0}</value>
+  </data>
+  <data name="CertReq.Server.CommonNameDefault" xml:space="preserve">
+    <value>Default: {0}</value>
+  </data>
+  <data name="CertReq.Server.PfxFile" xml:space="preserve">
+    <value>.pfx file</value>
+  </data>
+  <data name="CertReq.Server.PfxTitle" xml:space="preserve">
+    <value>Save the key and certificate</value>
+  </data>
+  <data name="CertReq.Server.PfxFilter" xml:space="preserve">
+    <value>PKCS #12 files</value>
+  </data>
+  <data name="CertReq.Command.Preview" xml:space="preserve">
+    <value>Preview and send…</value>
+  </data>
+  <data name="CertReq.PlanTitle.File" xml:space="preserve">
+    <value>Request a certificate from a request file</value>
+  </data>
+  <data name="CertReq.PlanTitle.Server" xml:space="preserve">
+    <value>Issue a certificate for a server</value>
+  </data>
+  <data name="CertReq.Planning" xml:space="preserve">
+    <value>Preparing the preview</value>
+  </data>
+  <data name="CertReq.ConfirmWildcard" xml:space="preserve">
+    <value>A certificate with the name {0} will be requested in {1}. Type the name to send it.</value>
+  </data>
+  <data name="CertReq.Disabled.Template" xml:space="preserve">
+    <value>Choose a certification authority and a template that takes the request.</value>
+  </data>
+  <data name="CertReq.Disabled.Request" xml:space="preserve">
+    <value>Open a request file first.</value>
+  </data>
+  <data name="CertReq.Disabled.Refused" xml:space="preserve">
+    <value>The request is refused (see the reasons).</value>
+  </data>
+  <data name="CertReq.Disabled.Names" xml:space="preserve">
+    <value>Add at least one DNS name or IP address and correct the refused ones.</value>
+  </data>
+  <data name="CertReq.Disabled.Subject" xml:space="preserve">
+    <value>Correct the subject fields.</value>
+  </data>
+  <data name="CertReq.Disabled.Pfx" xml:space="preserve">
+    <value>Choose the .pfx file.</value>
+  </data>
+  <data name="CertReq.Disabled.Unwritten" xml:space="preserve">
+    <value>Save the .pfx file of the last certificate first.</value>
+  </data>
+  <data name="CertReq.Preview.NewKey" xml:space="preserve">
+    <value>new RSA key of {0} bits, made in memory</value>
+  </data>
+  <data name="CertReq.Preview.KeyFromRequest" xml:space="preserve">
+    <value>key of the request: {0}</value>
+  </data>
+  <data name="CertReq.Preview.Pfx" xml:space="preserve">
+    <value>file {0}</value>
+  </data>
+  <data name="CertReq.Preview.Password" xml:space="preserve">
+    <value>typed password</value>
+  </data>
+  <data name="CertReq.Preview.NewCertificate" xml:space="preserve">
+    <value>new certificate</value>
+  </data>
+  <data name="CertReq.Status.Issued" xml:space="preserve">
+    <value>The certificate was issued</value>
+  </data>
+  <data name="CertReq.Status.IssuedPfx" xml:space="preserve">
+    <value>The certificate was issued and saved with its key</value>
+  </data>
+  <data name="CertReq.Status.NotReturned" xml:space="preserve">
+    <value>Issued, but the certification authority did not return the certificate</value>
+  </data>
+  <data name="CertReq.Status.Pending" xml:space="preserve">
+    <value>The request waits for approval</value>
+  </data>
+  <data name="CertReq.Status.PfxNotWritten" xml:space="preserve">
+    <value>The certificate was issued, but the .pfx file was not written</value>
+  </data>
+  <data name="CertReq.Status.IssuedNoPfx" xml:space="preserve">
+    <value>The certificate was issued, but no .pfx file was made: revoke it</value>
+  </data>
+  <data name="CertReq.Status.Denied" xml:space="preserve">
+    <value>The certification authority denied the request</value>
+  </data>
+  <data name="CertReq.Status.Failed" xml:space="preserve">
+    <value>No certificate was issued</value>
+  </data>
+  <data name="CertReq.Status.MayHaveIssued" xml:space="preserve">
+    <value>The certification authority may have issued the certificate</value>
+  </data>
+  <data name="CertReq.Status.Revoked" xml:space="preserve">
+    <value>The certificate was revoked</value>
+  </data>
+  <data name="CertReq.Status.RequestDenied" xml:space="preserve">
+    <value>The request was denied</value>
+  </data>
+  <data name="CertReq.Hint.Pending" xml:space="preserve">
+    <value>After approval, save the certificate on the page “In the CA database” (Save certificate…).</value>
+  </data>
+  <data name="CertReq.Hint.NotReturned" xml:space="preserve">
+    <value>Get it on the page “In the CA database”.</value>
+  </data>
+  <data name="CertReq.Result.RequestId" xml:space="preserve">
+    <value>Request ID: {0}</value>
+  </data>
+  <data name="CertReq.Result.Serial" xml:space="preserve">
+    <value>Serial number: {0}</value>
+  </data>
+  <data name="CertReq.Result.File" xml:space="preserve">
+    <value>File: {0}</value>
+  </data>
+  <data name="CertReq.Result.FileRenamed" xml:space="preserve">
+    <value>File: {0}; earlier files renamed to .bak: {1}</value>
+  </data>
+  <data name="CertReq.Result.CaAnswer" xml:space="preserve">
+    <value>Answer of the certification authority: {0}</value>
+  </data>
+  <data name="CertReq.Command.SaveCertificate" xml:space="preserve">
+    <value>Save certificate…</value>
+  </data>
+  <data name="CertReq.Command.SavePfxAgain" xml:space="preserve">
+    <value>Save .pfx again…</value>
+  </data>
+  <data name="CertReq.Command.OpenInCa" xml:space="preserve">
+    <value>Open in the CA database</value>
+  </data>
+  <data name="CertReq.Command.ShowFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="CertReq.Command.New" xml:space="preserve">
+    <value>New request</value>
+  </data>
+  <data name="CertReq.Discard.Title" xml:space="preserve">
+    <value>Give up the unsaved .pfx file?</value>
+  </data>
+  <data name="CertReq.Discard.Message" xml:space="preserve">
+    <value>The .pfx file was not written. Without it the key of the issued certificate is lost: the certificate will have to be revoked and issued again.</value>
+  </data>
+  <data name="CertReq.Writing" xml:space="preserve">
+    <value>Saving the .pfx file</value>
+  </data>
+  <data name="CertReq.Rewritten" xml:space="preserve">
+    <value>The .pfx file was written.</value>
+  </data>
+  <data name="CertReq.UnwrittenLasting" xml:space="preserve">
+    <value>The .pfx file was not written. Save it again: it is lost when this window closes.</value>
+  </data>
+  <data name="CertReq.Save.Title" xml:space="preserve">
+    <value>Save certificate</value>
+  </data>
+  <data name="CertReq.Save.PemFilter" xml:space="preserve">
+    <value>PEM: certificate and chain</value>
+  </data>
+  <data name="CertReq.Save.P7bFilter" xml:space="preserve">
+    <value>PKCS #7: certificate and chain</value>
+  </data>
+  <data name="CertReq.Save.CerFilter" xml:space="preserve">
+    <value>DER: certificate only</value>
+  </data>
+  <data name="CertReq.Save.Done" xml:space="preserve">
+    <value>The certificate was saved to {0}.</value>
+  </data>
+  <data name="CertReq.Save.DoneChainIncomplete" xml:space="preserve">
+    <value>The certificate was saved to {0}. Active Directory does not hold the whole chain of the certification authority: add the missing certificates separately.</value>
+  </data>
+  <data name="CertReq.Failure.ServerPending" xml:space="preserve">
+    <value>The certification authority holds the request for approval, so its key was dropped. Deny the request in the CA database.</value>
+  </data>
+  <data name="CertReq.Failure.PfxNotWritten" xml:space="preserve">
+    <value>The certificate was issued, but the .pfx file was not written.</value>
+  </data>
+  <data name="CertReq.Failure.PfxNotWrittenBecause" xml:space="preserve">
+    <value>The certificate was issued, but the .pfx file was not written: {0}.</value>
+  </data>
+  <data name="CertReq.Failure.FileNotWritable" xml:space="preserve">
+    <value>Nothing was sent: the chosen file cannot be written.</value>
+  </data>
+  <data name="CertReq.Failure.FileNotWritableBecause" xml:space="preserve">
+    <value>Nothing was sent, because the chosen file cannot be written: {0}.</value>
+  </data>
+  <data name="CertReq.Failure.RequestNotBuilt" xml:space="preserve">
+    <value>Nothing was sent: the key or the request could not be built.</value>
+  </data>
+  <data name="CertReq.Failure.CertificateNotRetrieved" xml:space="preserve">
+    <value>The certification authority issued the certificate but did not return it. Its key is gone: revoke the certificate in the CA database.</value>
+  </data>
+  <data name="CertReq.Failure.CertificateUnusable" xml:space="preserve">
+    <value>The certification authority returned a certificate that does not belong to the new key. No file was written: revoke the certificate.</value>
+  </data>
+  <data name="CertReq.Blocker.NamesFromDirectory" xml:space="preserve">
+    <value>the names come from Active Directory</value>
+  </data>
+  <data name="CertReq.Blocker.AllowsSignIn" xml:space="preserve">
+    <value>it allows signing in (or has no purpose limit)</value>
+  </data>
+  <data name="CertReq.Blocker.CertificationAuthority" xml:space="preserve">
+    <value>it is a certification authority template</value>
+  </data>
+  <data name="CertReq.Blocker.AuthorizedSignatures" xml:space="preserve">
+    <value>it needs authorized signatures</value>
+  </data>
+  <data name="CertReq.Blocker.KeyAlgorithm" xml:space="preserve">
+    <value>another key algorithm</value>
+  </data>
+  <data name="CertReq.Blocker.KeyTooSmall" xml:space="preserve">
+    <value>the key is shorter than it requires</value>
+  </data>
+  <data name="CertReq.Blocker.OtherTemplateNamed" xml:space="preserve">
+    <value>the request names another template</value>
+  </data>
+  <data name="CertReq.Blocker.ApplicationPoliciesOnVersion1" xml:space="preserve">
+    <value>version 1 template and a request with application policies</value>
+  </data>
+  <data name="CertReq.Blocker.NotServerTemplate" xml:space="preserve">
+    <value>no server authentication</value>
+  </data>
+  <data name="CertReq.Blocker.ManagerApproval" xml:space="preserve">
+    <value>it needs a certificate manager's approval</value>
+  </data>
+  <data name="CertReq.Blocker.KeyNotExportable" xml:space="preserve">
+    <value>the key cannot be exported</value>
+  </data>
+  <data name="CertReq.Warning.ManagerApproval" xml:space="preserve">
+    <value>The request will wait for a certificate manager.</value>
+  </data>
+  <data name="CertReq.Warning.Wildcard" xml:space="preserve">
+    <value>A name with an asterisk fits many servers; you type it again before sending.</value>
+  </data>
+  <data name="CertReq.Warning.NoAlternativeName" xml:space="preserve">
+    <value>The request has no alternative name: current software ignores the common name.</value>
+  </data>
+  <data name="CertReq.Warning.EmailOrUriNames" xml:space="preserve">
+    <value>The request has e-mail or URI names.</value>
+  </data>
+  <data name="CertReq.Warning.EscFindings" xml:space="preserve">
+    <value>The template has security findings: {0}.</value>
+  </data>
+  <data name="CertReq.NameKind.Dns" xml:space="preserve">
+    <value>DNS: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.IpAddress" xml:space="preserve">
+    <value>IP address: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.Email" xml:space="preserve">
+    <value>E-mail: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.Uri" xml:space="preserve">
+    <value>URI: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.Upn" xml:space="preserve">
+    <value>User principal name (UPN): {0}</value>
+  </data>
+  <data name="CertReq.NameKind.SidUrl" xml:space="preserve">
+    <value>Account SID: {0}</value>
+  </data>
+  <data name="CertReq.NameKind.OtherName" xml:space="preserve">
+    <value>Other name (OID {0})</value>
+  </data>
+  <data name="CertReq.NameKind.Other" xml:space="preserve">
+    <value>Other form: {0}</value>
+  </data>
+  <data name="CertReq.ServerName.Dns" xml:space="preserve">
+    <value>DNS name</value>
+  </data>
+  <data name="CertReq.ServerName.IpAddress" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="CertReq.NameProblem.Empty" xml:space="preserve">
+    <value>Type a name.</value>
+  </data>
+  <data name="CertReq.NameProblem.TooLong" xml:space="preserve">
+    <value>Longer than 253 characters.</value>
+  </data>
+  <data name="CertReq.NameProblem.BadLabel" xml:space="preserve">
+    <value>A label is empty, over 63 characters or begins or ends with a hyphen.</value>
+  </data>
+  <data name="CertReq.NameProblem.BadCharacters" xml:space="preserve">
+    <value>Only letters, digits, hyphens and dots.</value>
+  </data>
+  <data name="CertReq.NameProblem.Wildcard" xml:space="preserve">
+    <value>An asterisk only as the whole first label, before two more labels.</value>
+  </data>
+  <data name="CertReq.NameProblem.IsAddress" xml:space="preserve">
+    <value>This is an IP address: add it as an address.</value>
+  </data>
+  <data name="CertReq.NameProblem.NotAnAddress" xml:space="preserve">
+    <value>Not an IP address written in full.</value>
+  </data>
+  <data name="CertReq.NameProblem.ReservedAddress" xml:space="preserve">
+    <value>Unspecified, broadcast and multicast addresses cannot be used.</value>
+  </data>
+  <data name="CertReq.NameProblem.Duplicate" xml:space="preserve">
+    <value>The same name twice.</value>
+  </data>
+  <data name="CertReq.NameProblem.TooMany" xml:space="preserve">
+    <value>At most 100 names.</value>
+  </data>
+  <data name="CertReq.NameProblem.NoName" xml:space="preserve">
+    <value>Add at least one DNS name or IP address.</value>
+  </data>
+  <data name="CertReq.Field.CommonName" xml:space="preserve">
+    <value>Common name (CN)</value>
+  </data>
+  <data name="CertReq.Field.Organization" xml:space="preserve">
+    <value>Organization (O)</value>
+  </data>
+  <data name="CertReq.Field.OrganizationalUnit" xml:space="preserve">
+    <value>Organizational unit (OU)</value>
+  </data>
+  <data name="CertReq.Field.Locality" xml:space="preserve">
+    <value>Locality (L)</value>
+  </data>
+  <data name="CertReq.Field.State" xml:space="preserve">
+    <value>State or province (S)</value>
+  </data>
+  <data name="CertReq.Field.Country" xml:space="preserve">
+    <value>Country (C)</value>
+  </data>
+  <data name="CertReq.SubjectProblem.TooLong" xml:space="preserve">
+    <value>{0}: too long.</value>
+  </data>
+  <data name="CertReq.SubjectProblem.ControlCharacters" xml:space="preserve">
+    <value>{0}: a character that is not allowed.</value>
+  </data>
+  <data name="CertReq.SubjectProblem.CountryNotTwoLetters" xml:space="preserve">
+    <value>{0}: two letters, for example PL.</value>
+  </data>
+  <data name="Issue.RequestTooLarge" xml:space="preserve">
+    <value>The file is larger than 64 KiB: it is not a certificate request.</value>
+  </data>
+  <data name="Issue.RequestUnreadable" xml:space="preserve">
+    <value>The file is not PEM, base64 or DER, so it cannot be read as a certificate request.</value>
+  </data>
+  <data name="Issue.RequestNotPkcs10" xml:space="preserve">
+    <value>The file is not a PKCS#10 certificate request (for example it holds a certificate, a key, PKCS#7 or CMC).</value>
+  </data>
+  <data name="Issue.RequestBadSignature" xml:space="preserve">
+    <value>The signature of the request does not verify.</value>
+  </data>
+  <data name="Issue.RequestUnsupportedKey" xml:space="preserve">
+    <value>The key of the request is neither RSA nor ECDSA.</value>
+  </data>
+  <data name="Issue.RequestKeyTooSmall" xml:space="preserve">
+    <value>The RSA key of the request is shorter than 2048 bits.</value>
+  </data>
+  <data name="Issue.RequestClaimsUserIdentity" xml:space="preserve">
+    <value>The request claims a user identity (a UPN or another special name, or an account SID): the certificate could sign in as that account.</value>
+  </data>
+  <data name="Issue.RequestValuesInAttributes" xml:space="preserve">
+    <value>The request carries names or purposes in its attributes, which the certification authority could apply without showing them.</value>
+  </data>
+  <data name="Issue.RequestCertificationAuthority" xml:space="preserve">
+    <value>The request asks for a certification authority certificate.</value>
+  </data>
+  <data name="Issue.RequestNoName" xml:space="preserve">
+    <value>The request has neither a common name nor an alternative name.</value>
+  </data>
+  <data name="Issue.RequestDomainName" xml:space="preserve">
+    <value>A name is a domain controller's or the domain's: certificates of domain controllers are not issued here.</value>
+  </data>
+  <data name="Issue.RequestTemplateNamesFromDirectory" xml:space="preserve">
+    <value>This template takes the names from Active Directory: the certificate would name your own account.</value>
+  </data>
+  <data name="Issue.RequestTemplateAllowsSignIn" xml:space="preserve">
+    <value>This template allows signing in (or has no purpose limit): with typed names it could be used to sign in.</value>
+  </data>
+  <data name="Issue.RequestTemplateCertificationAuthority" xml:space="preserve">
+    <value>This is a certification authority template.</value>
+  </data>
+  <data name="Issue.RequestTemplateAuthorizedSignatures" xml:space="preserve">
+    <value>This template needs authorized signatures, which this page does not add.</value>
+  </data>
+  <data name="Issue.RequestTemplateKeyAlgorithm" xml:space="preserve">
+    <value>The template requires another key algorithm.</value>
+  </data>
+  <data name="Issue.RequestTemplateKeyTooSmall" xml:space="preserve">
+    <value>The key is too small: the template requires at least {0} bits.</value>
+  </data>
+  <data name="Issue.RequestTemplateOtherTemplate" xml:space="preserve">
+    <value>The request names another template inside.</value>
+  </data>
+  <data name="Issue.RequestTemplateApplicationPoliciesVersion1" xml:space="preserve">
+    <value>The request carries application policies and the template is version 1: the certification authority could take purposes from the request.</value>
+  </data>
+  <data name="Issue.RequestTemplateNotServer" xml:space="preserve">
+    <value>This template does not serve server authentication.</value>
+  </data>
+  <data name="Issue.RequestTemplateManagerApproval" xml:space="preserve">
+    <value>This template needs a certificate manager's approval: a new server key cannot wait for it.</value>
+  </data>
+  <data name="Issue.RequestTemplateKeyNotExportable" xml:space="preserve">
+    <value>This template does not allow the key to be exported, so no .pfx can be made from it.</value>
+  </data>
+  <data name="Issue.RequestTemplateNotPublished" xml:space="preserve">
+    <value>The chosen certification authority does not publish this template.</value>
+  </data>
+  <data name="Issue.RequestNamesInvalid" xml:space="preserve">
+    <value>Names refused: {0}. Correct them before sending.</value>
+  </data>
+  <data name="Issue.RequestNoServerName" xml:space="preserve">
+    <value>Add at least one DNS name or IP address.</value>
+  </data>
+  <data name="Issue.RequestSubjectInvalid" xml:space="preserve">
+    <value>The subject field {0} is not acceptable.</value>
+  </data>
+  <data name="Issue.RequestNoPfxFile" xml:space="preserve">
+    <value>Choose the .pfx file.</value>
+  </data>
+  <data name="Issue.RequestPfxPathInvalid" xml:space="preserve">
+    <value>The .pfx file name cannot be used: {0}.</value>
+  </data>
+  <data name="Issue.RequestPfxPathNotFull" xml:space="preserve">
+    <value>Type the full path of the .pfx file (folder and file name), or use Browse.</value>
+  </data>
+  <data name="Issue.RequestPfxFolderNotWritable" xml:space="preserve">
+    <value>The folder of the .pfx does not take a file: {0}.</value>
+  </data>
+  <data name="Issue.RequestPfxRenamed" xml:space="preserve">
+    <value>The existing file is renamed to .bak before the new one is written.</value>
+  </data>
+  <data name="Issue.RequestWillWaitForApproval" xml:space="preserve">
+    <value>The request will wait for a certificate manager.</value>
+  </data>
+  <data name="Issue.RequestWildcardName" xml:space="preserve">
+    <value>A name has an asterisk: the certificate fits many servers.</value>
+  </data>
+  <data name="Issue.RequestWildcardCoversDomainController" xml:space="preserve">
+    <value>The asterisk name also stands for a domain controller's name: whoever holds this key could pose as that domain controller.</value>
+  </data>
+  <data name="Issue.RequestNoAlternativeName" xml:space="preserve">
+    <value>The request has no alternative name: current software ignores the common name.</value>
+  </data>
+  <data name="Issue.RequestEmailOrUriNames" xml:space="preserve">
+    <value>The request has e-mail or URI names.</value>
+  </data>
+  <data name="Issue.RequestTemplateFinding" xml:space="preserve">
+    <value>The template has security findings (see the AD CS security review).</value>
+  </data>
+  <data name="Issue.RequestChainIncomplete" xml:space="preserve">
+    <value>Active Directory does not hold the whole chain of the certification authority: a saved file may not be complete.</value>
+  </data>
+  <!-- Track P – issuance P2b : end -->
 </root>

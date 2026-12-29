@@ -88,14 +88,16 @@ public sealed class CertificatesShellTests
         Assert.True(shell.CanOpenCertificatesWindow);
         Assert.Same(h.Session, shell.Issuance);
         Assert.Equal(
-            ["pki.overview", "pki.templates", "pki.security", "pki.readiness", "pki.window", "pki.directory", "pki.folder", "pki.caDatabase", "pki.issue", "pki.sigFromPfx", "pki.checks"],
+            ["pki.overview", "pki.templates", "pki.security", "pki.readiness", "pki.window", "pki.directory", "pki.folder", "pki.caDatabase", "pki.issue", "pki.request",
+                "pki.sigFromPfx", "pki.checks"],
             shell.CommandDescriptors.Where(d => d.Id.StartsWith("pki.", StringComparison.Ordinal)).Select(d => d.Id));
         Assert.Equal("Certyfikaty…", h.B2.Localizer[shell.CommandDescriptors.Single(d => d.Id == "pki.window").TitleKey]);
+        Assert.Equal("Wystaw certyfikat z żądania lub dla serwera…", h.B2.Localizer[shell.CommandDescriptors.Single(d => d.Id == "pki.request").TitleKey]);
 
         // The tree node and the P1 commands open the window on their page – no tab.
         shell.Tree.PkiNode!.IsSelected = true;
         shell.OpenPkiTemplatesCommand.Execute(null);
-        foreach (var id in (string[])["pki.window", "pki.directory", "pki.folder", "pki.caDatabase", "pki.issue", "pki.sigFromPfx", "pki.checks"])
+        foreach (var id in (string[])["pki.window", "pki.directory", "pki.folder", "pki.caDatabase", "pki.issue", "pki.request", "pki.sigFromPfx", "pki.checks"])
         {
             var command = shell.CommandDescriptors.Single(d => d.Id == id).Command;
             Assert.True(command.CanExecute(null), id);
@@ -104,7 +106,7 @@ public sealed class CertificatesShellTests
 
         Assert.Equal(
             [PkiPageKind.Overview, PkiPageKind.Templates, PkiPageKind.Start, PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase, PkiPageKind.Issue,
-                PkiPageKind.SigFromPfx, PkiPageKind.Checks],
+                PkiPageKind.Request, PkiPageKind.SigFromPfx, PkiPageKind.Checks],
             navigator.Requests.Select(r => r.Kind));
         Assert.Empty(shell.Documents.OfType<PkiDocumentBase>());
 

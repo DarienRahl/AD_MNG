@@ -48,7 +48,7 @@ public static class CaPermissions
     /// <summary>The role a CA plan action needs; <see cref="CaRoles.None"/> for an action that is no CA action.</summary>
     public static CaRoles Required(ChangeAction action) => action switch
     {
-        ChangeAction.IssueCertificate => CaRoles.Enroll,
+        ChangeAction.IssueCertificate or ChangeAction.SubmitCertificateRequest => CaRoles.Enroll,
         ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
             or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate => CaRoles.Officer,
         ChangeAction.PublishCrl => CaRoles.Administrator,

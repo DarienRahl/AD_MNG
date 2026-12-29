@@ -116,11 +116,14 @@ public sealed class CertificateContractTests
     }
 
     [Fact]
-    public void TheSixCaActions_AreChangeActions_AndTheirStepsPrintNoValue()
+    public void TheCaActions_AreChangeActions_AndTheirStepsPrintNoValue()
     {
+        // In one block: the P2a + P4a actions, then P2b's request (appended).
+        var names = Enum.GetNames<ChangeAction>();
         Assert.Equal(
-            ["IssueCertificate", "ApproveCertificateRequest", "DenyCertificateRequest", "RevokeCertificate", "UnrevokeCertificate", "PublishCrl"],
-            Enum.GetNames<ChangeAction>()[^6..]);
+            ["IssueCertificate", "ApproveCertificateRequest", "DenyCertificateRequest", "RevokeCertificate", "UnrevokeCertificate", "PublishCrl",
+                "SubmitCertificateRequest"],
+            names.Skip(Array.IndexOf(names, "IssueCertificate")).Take(7));
         var step = new PlannedChange
         {
             Action = ChangeAction.RevokeCertificate,
@@ -146,7 +149,7 @@ public sealed class CertificateContractTests
     [Fact]
     public void TheIssueCodeLists_HoldEveryConstantOnce()
     {
-        foreach (var type in new[] { typeof(KeyFileIssueCodes), typeof(CaIssueCodes) })
+        foreach (var type in new[] { typeof(KeyFileIssueCodes), typeof(CaIssueCodes), typeof(AdMng.Core.Pki.Requests.RequestIssueCodes) })
         {
             var constants = type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).ToList();
             var all = (IReadOnlyList<string>)type.GetProperty("All")!.GetValue(null)!;

@@ -37,7 +37,9 @@ internal sealed class CertificatesHarness : IDisposable
         Files = new FakeKeyFileStore(B2.Time);
         Writer = new KeyFileWriter(Files);
         Issuer = new CertificateIssuer(Agents, Writer, B2.Time);
-        Executor = new BatchExecutor(B2.AuditLog, B2.Time, caClient: Ca, issuer: withIssuer ? Issuer : null);
+        ServerIssuer = new ServerCertificateIssuer(Files, B2.Time);
+        Executor = new BatchExecutor(
+            B2.AuditLog, B2.Time, caClient: Ca, issuer: withIssuer ? Issuer : null, serverIssuer: withFiles && withIssuer ? ServerIssuer : null);
         Coordinator = new ChangeCoordinator(
             B2.Sessions, B2.Planner, Executor, B2.Dialogs, B2.Notifications, B2.Settings, B2.Activities, B2.Changes, B2.Errors, B2.Localizer, B2.Dispatcher, B2.PowerShell);
         Services = new DialogServices(
@@ -46,13 +48,18 @@ internal sealed class CertificatesHarness : IDisposable
         Snapshot = new PkiSnapshotService(Services, null, null);
         CaSessions = new CaSessionCache(Ca);
         Lookups = new CertificateLookups(Services, Snapshot, B2.Connector);
-        CaDatabase = new CaDatabaseService(Services, Snapshot, CaSessions);
+        CaDatabase = new CaDatabaseService(Services, Snapshot, CaSessions, withFiles ? Files : null);
+        _withFiles = withFiles;
+        _withServerIssuer = withFiles && withIssuer;
         Session = new IssuanceSession(Services, CaDatabase);
         Inventory = new CertificateInventoryService(Services, Snapshot, CaDatabase, Lookups, withFiles ? Files : null, withAgents ? Agents : null, Features);
         Issuance = new IssuanceService(
             Services, Snapshot, Session, CaDatabase, Inventory, Lookups, withIssuer ? Issuer : null, withAgents ? Agents : null, withFiles ? Files : null,
             withFiles ? Writer : null, Features);
     }
+
+    private readonly bool _withFiles;
+    private readonly bool _withServerIssuer;
 
     public PkiHarness Pki { get; }
 
@@ -74,6 +81,8 @@ internal sealed class CertificatesHarness : IDisposable
     public KeyFileWriter Writer { get; }
 
     public CertificateIssuer Issuer { get; }
+
+    public ServerCertificateIssuer ServerIssuer { get; }
 
     public BatchExecutor Executor { get; }
 
@@ -105,9 +114,9 @@ internal sealed class CertificatesHarness : IDisposable
     public ObjectLocator Locator { get; } = new();
 
     /// <summary>The services of a <i>Certyfikaty</i> window of this connection, as <c>AddAdMngPki</c> puts them together.</summary>
-    public CertificatesServices WindowServices() => new(
+    public CertificatesServices WindowServices(IKeyFileStore? files = null) => new(
         Services, new PkiServices(Services, new CsvCodec(), Snapshot), Issuance, Session, CaDatabase, Inventory, CertificateDialogs, Navigator, Lookups,
-        B2.Engines, Locator, Features);
+        B2.Engines, Locator, Features, files ?? (_withFiles ? Files : null), _withServerIssuer ? ServerIssuer : null);
 
     /// <summary>
     /// A <c>.sig</c> (with a <c>.pfx</c> of the same name) of <paramref name="certificateOf"/>'s signing certificate in the folder

@@ -2,8 +2,8 @@
 
 # Usługi certyfikatów (AD CS) i okno Certyfikaty w programie Sternik AD
 
-Ten dokument opisuje etapy P1 i P2a + P4a ścieżki P oraz pierwszą część etapu P3 – naprawy uwag o szablonach
-certyfikatów (rozdział 5.6). Etap **P1** to **przegląd infrastruktury kluczy publicznych lasu tylko do
+Ten dokument opisuje etapy P1 i P2a + P4a ścieżki P, pierwszą część etapu P2b – jeden certyfikat z pliku żądania albo
+dla serwera (rozdział 25) – oraz pierwszą część etapu P3 – naprawy uwag o szablonach certyfikatów (rozdział 5.6). Etap **P1** to **przegląd infrastruktury kluczy publicznych lasu tylko do
 odczytu**, czytany na żywo z partycji konfiguracji przez LDAP. Sternik AD pokazuje urzędy certyfikacji przedsiębiorstwa,
 zaufane urzędy główne i pośrednie, magazyn NTAuth, listy CRL, agentów odzyskiwania kluczy, identyfikatory OID i szablony
 certyfikatów – z odczytanymi flagami i z tym, **kto naprawdę może się na nie zarejestrować**. Ocenia zdrowie w stylu
@@ -22,13 +22,16 @@ odwołuje certyfikaty, cofa wstrzymanie i publikuje listy CRL. Plan całej ście
 > **Stan:** etap P1 jest zaimplementowany i czeka na pilotaż na Windows Server AD z AD CS. Etap P2a + P4a sprawdzają
 > testy na fałszywym katalogu i fałszywym urzędzie, testy zgodności plików `.pfx` z OpenSSL na Linuksie, testy
 > klienta urzędu na samodzielnym urzędzie zainstalowanym w CI na Windows i testy interfejsu na Windows. W domenie z
-> urzędem przedsiębiorstwa nie był jeszcze uruchamiany: co potwierdzi dopiero laboratorium, mówi rozdział 24. Naprawy
+> urzędem przedsiębiorstwa nie był jeszcze uruchamiany: co potwierdzi dopiero laboratorium, mówi rozdział 24. Pierwszą
+> część P2b sprawdzają testy na fałszywym katalogu i urzędzie, a w CI na Windows – testy na samodzielnym urzędzie i testy
+> interfejsu; w domenie z urzędem przedsiębiorstwa strona nie była uruchamiana (rozdział 25.8). Naprawy
 > z etapu P3 sprawdzają testy na fałszywym katalogu i testy interfejsu na Windows – w prawdziwej domenie też jeszcze
 > nie.
 
 Zasady, które obowiązują wszędzie:
 
-- **Zmiany tylko przez plan zmian.** Dokumenty P1 same niczego nie zmieniają w AD. Wystawienie certyfikatu i każda
+- **Zmiany tylko przez plan zmian.** Dokumenty P1 same niczego nie zmieniają w AD. Wystawienie certyfikatu (także ze
+  strony *Wystaw certyfikat…*) i każda
   akcja na urzędzie (zatwierdzenie, odrzucenie, odwołanie, cofnięcie wstrzymania, publikacja listy CRL) to akcje planu
   zmian: podgląd, sprawdzenie przed pierwszym wywołaniem urzędu, dziennik sesji i – tam, gdzie się da – plan cofnięcia.
   Wystawienia nie da się cofnąć: wystawiony certyfikat można tylko odwołać. Cofnąć da się tylko wstrzymanie. *Napraw…*
@@ -40,13 +43,14 @@ Zasady, które obowiązują wszędzie:
   zasad rejestracji CertEnroll ani ze strony rejestracji `/certsrv` i niczego nie pobiera z adresów AIA, CDP ani OCSP.
   Poza tym, jak w P1: uzgadnianie TLS z portami LDAPS kontrolerów domeny i – tylko na przycisk – sprawdzenie adresów
   HTTP z certyfikatów (rozdział 10).
-- **Nic z katalogu na dysku poza plikami kluczy.** Odczytane obiekty PKI, wiersze bazy urzędu, wyniki skanu folderu i
-  wyniki wystawiania istnieją tylko w pamięci okna połączenia. Pliki `.pfx` (i ich kopie `.bak_<czas>`) w folderze,
-  który operator wybrał, są jego eksportem. Program nie zapisuje znacznika właściciela folderu, dziennika
+- **Nic z katalogu na dysku poza plikami, o które poprosi operator.** Odczytane obiekty PKI, wiersze bazy urzędu, wyniki
+  skanu folderu i wyniki wystawiania istnieją tylko w pamięci okna połączenia. Pliki `.pfx` (i ich kopie
+  `.bak_<czas>`) w folderze, który operator wybrał, plik `.pfx` serwera i plik zapisany przez *Zapisz certyfikat…* są
+  jego eksportem. Program nie zapisuje znacznika właściciela folderu, dziennika
   wystawień ani spisu certyfikatów: historię czyta na żywo z bazy urzędu, a folder skanuje za każdym razem od nowa. Inny
   plik powstaje tylko wtedy, gdy operator wybierze eksport albo *Zapisz raport…* i wskaże plik.
-- **Klucze i hasła tylko w pamięci.** Klucz prywatny osoby program tworzy w pamięci, zapisuje go tylko zaszyfrowany w
-  jej plikach i czyści bufory; klucz nigdy nie trafia do magazynu certyfikatów Windows. Hasło do plików widać tylko na
+- **Klucze i hasła tylko w pamięci.** Klucz prywatny osoby (i serwera) program tworzy w pamięci, zapisuje go tylko
+  zaszyfrowany w pliku i czyści bufory; klucz nigdy nie trafia do magazynu certyfikatów Windows. Hasło do plików widać tylko na
   ekranie (zakryte, *Pokaż*, *Kopiuj*, kod QR) – nigdy w pliku, e-mailu, raporcie ani dzienniku. Materiał klucza z
   katalogu (`userPKCS12`, poświadczenia mobilne i inne klucze) nadal nie jest pokazywany, kopiowany ani eksportowany –
   także w Edytorze atrybutów i w kolumnach list (rozdział 8).
@@ -55,7 +59,7 @@ Przykłady pochodzą z domeny testowej `contoso.test` (nazwa NetBIOS `CONTOSO`) 
 (urząd główny) i „Kontoso Wystawiający CA” (urząd wystawiający) oraz osobami Łucja Żółć-Nowak (`lucja.zolc`), Jan de la
 Cruz (`jan.delacruz`) i Grzegorz Brzęczyszczykiewicz (konto wyłączone).
 
-## 1. Co obejmują etapy P1 i P2a + P4a
+## 1. Co obejmują etapy P1, P2a + P4a i P2b
 
 | Strona albo karta | Co pokazuje | Zamiast |
 |---|---|---|
@@ -71,6 +75,7 @@ Cruz (`jan.delacruz`) i Grzegorz Brzęczyszczykiewicz (konto wyłączone).
 | *W bazie urzędu* (P2a + P4a) | wystawione, oczekujące, nieudane i odwołane certyfikaty z filtrami po stronie urzędu; zatwierdzanie, odrzucanie, odwołanie, cofnięcie wstrzymania, publikacja listy CRL | `certsrv.msc`, `certutil -view`, `-resubmit`, `-deny`, `-revoke`, `-crl` |
 | *Wystaw dla wielu osób…* (P2a + P4a) | kreator: osoby, urząd i szablon, agent, pliki i hasła, podgląd planu, wyniki z hasłami i kodem QR | skrypty zespołu IT (`certreq`, CertEnroll; budowanie plików `.sig` – jeszcze nie, rozdział 21) |
 | *Kontrole* (P2a + P4a) | wygasające certyfikaty, ważne certyfikaty wyłączonych kont, kilka ważnych certyfikatów jednej osoby, foldery innych osób, kopie `.bak`, ryzykowne szablony | – |
+| *Wystaw certyfikat…* (P2b, pierwsza część) | jeden certyfikat: z pliku żądania PKCS#10 z dowolnego systemu albo z nowym kluczem dla serwera WWW lub komputera w pliku `.pfx`; *Zapisz certyfikat…* z łańcuchem | `certreq`, *Prześlij nowe żądanie* w `certsrv.msc` |
 
 Przy okazji P1 rozszerza zakładkę *Uprawnienia* w oknie *Przegląd kont* (U4b): delegowania czytane są teraz także z
 kontenerów PKI w partycji konfiguracji (lokacje nadal nie), z dwoma nowymi prawami – *Zapis właściwości szablonu
@@ -78,8 +83,9 @@ certyfikatu istotnej dla bezpieczeństwa* i *Zapis altSecurityIdentities (jawne 
 uprawnienia PKI Windows (administratorzy domeny głównej lasu, *Wydawcy certyfikatów*, komputer urzędu na własnych
 obiektach) nie są zgłaszane.
 
-**Nie w tych etapach:** wystawianie dla siebie i dla komputera, z wniosku PKCS#10 z dowolnego systemu, odnowienie,
-certyfikaty podpisywania kodu, serwerów WWW i kontrolerów domeny, certyfikaty z podpisem własnym i CEP/CES (P2b);
+**Nie w tych etapach:** klucz w magazynie Windows (wystawianie dla siebie i dla tego komputera), odnowienie,
+certyfikaty kontrolerów domeny i szablony pozwalające się logować, certyfikaty z podpisem własnym i CEP/CES (dalsze
+części P2b);
 naprawy obiektów PKI, NTAuth, mapowań i kont oraz edycja szablonów, uprawnień, NTAuth, mapowań i kluczy (dalsze części
 P3); odczyt konfiguracji samego urzędu – a z nim ESC6, ESC7, ESC8, ESC10, ESC11 i ESC16 – i widok anomalii (P4b);
 analiza zdarzeń KDC, reguły Watchdoga i historia kluczy z Watchdoga (P5). ESC12 jest poza zakresem programu. Sternik AD **nie podpisuje dokumentów i nie sprawdza podpisów** –
@@ -104,6 +110,7 @@ wybrana strona: nagłówek, wiersz stanu, pasek narzędzi i treść.
 | *W folderze* | pliki kluczy w folderze głównym | 14 |
 | *W bazie urzędu* | baza urzędu i akcje na urzędzie | 15, 16 |
 | *Wystaw dla wielu osób…* | kreator wystawiania | 17–20 |
+| *Wystaw certyfikat…* | jeden certyfikat z pliku żądania albo dla serwera | 25 |
 | *Kontrole* | problemy ze wszystkich źródeł | 22 |
 
 **Jak otworzyć okno:**
@@ -133,6 +140,7 @@ wybrana strona: nagłówek, wiersz stanu, pasek narzędzi i treść.
 | *W folderze* | `pki.folder` | *Narzędzia* |
 | *W bazie urzędu* | `pki.caDatabase` | *Narzędzia* |
 | *Wystaw dla wielu osób…* | `pki.issue` | *Narzędzia* |
+| *Wystaw certyfikat…* | `pki.request` | *Narzędzia* |
 | *Kontrole* | `pki.checks` | *Narzędzia* |
 | *Usługi kluczy publicznych w drzewie* | `view.pkiNodes` | *Widok* |
 
@@ -169,6 +177,8 @@ których pliki się nie zapisały, należą do okna połączenia, nie do okna *C
   kontynuuj w tle*), też niczego nie gubi: jego wyniki trafiają do pamięci okna połączenia.
 - Gdy okno samo coś właśnie wykonuje (np. przebieg wystawiania), pyta przy zamykaniu tylko o to, co z tym zrobić, bez
   tego przypomnienia – *Zatrzymaj i zamknij* zatrzymuje od razu.
+- Niezapisany plik `.pfx` serwera (rozdział 25.5) jest inny: należy do okna *Certyfikaty*, które pyta przed jego
+  porzuceniem, także gdy coś właśnie wykonuje.
 - Zamykane okno połączenia i **Rozłącz** pytają tak samo i proponują *Odrzuć te żądania* (rozdział 20.2); po odpowiedzi
   hasła i klucze są usuwane z pamięci.
 - Gdy okno połączy się innym kontem albo zostanie rozłączone, hasła i klucze też są usuwane; zmiana kontrolera domeny
@@ -757,7 +767,9 @@ ze strony `/certsrv` i nie czyta konfiguracji ani rejestru urzędu (P4b).
   - eksporty do wskazanego pliku: CSV i HTML szablonów oraz przeglądu bezpieczeństwa, CSV raportu gotowości, `.cer` z
     karty *Opublikowane certyfikaty*, raport przebiegu wystawiania (*Zapisz raport…*: osoba, numer żądania, numer
     seryjny, ważność, nazwy plików, wynik – **nigdy hasło**), CSV dziennika sesji. Raporty HTML mają stopkę o danych z
-    katalogu.
+    katalogu;
+  - z jednego certyfikatu (rozdział 25): plik `.pfx` serwera (i starszy plik przemianowany na `*.bak_<czas>.*`) oraz
+    plik z certyfikatem z *Zapisz certyfikat…*.
 - Program **nie zapisuje** znacznika właściciela folderu (stary `_owner.txt` tylko czyta), dziennika wystawień, spisu
   certyfikatów, kodu QR, haseł ani pliku z wynikami. Historię wystawień czyta na żywo z bazy urzędu.
 - **Dziennik sesji** (audyt) ma jeden wpis na krok: urząd (ciąg konfiguracji `<host>\<nazwa>`), DN osoby, akcję, szablon
@@ -855,7 +867,7 @@ Pierwsza strona okna zbiera to, co wymaga uwagi:
 - **Żądania oczekujące** na zatwierdzenie – liczba i najstarsze.
 - **Certyfikaty, które wygasają w progu** (rozdział 9) – na kontach w AD, w folderze głównym i w bazie urzędu.
 - **Podsumowanie kontroli** (rozdział 22) i **ważność Twojego certyfikatu agenta rejestracji** (rozdział 17.3).
-- Przycisk **Wystaw dla wielu osób…**.
+- Przyciski **Wystaw certyfikaty dla wielu osób…** i **Wystaw certyfikat z żądania lub dla serwera…** (rozdział 25).
 
 ## 13. W katalogu
 
@@ -918,7 +930,7 @@ jest skanowany **na żywo, w tle i strumieniowo, za każdym razem od nowa** – 
 
 ## 15. Połączenie z urzędem certyfikacji
 
-Strony *Start* i *W bazie urzędu*, kreator wystawiania i *Odbierz* łączą się z urzędem przedsiębiorstwa, który
+Strony *Start*, *W bazie urzędu* i *Wystaw certyfikat…*, kreator wystawiania i *Odbierz* łączą się z urzędem przedsiębiorstwa, który
 wybierzesz z odczytu PKI (`<dNSHostName>\<nazwa urzędu>`). Połączenie to DCOM/RPC – port 135 i dynamiczne porty RPC
 serwera urzędu – z szyfrowaniem pakietów, więc powinien je przyjąć także urząd, który wymaga szyfrowanych żądań
 (poprawka ESC11; potwierdzi to laboratorium, rozdział 24, punkt 1). Okno ma jedną sesję na urząd; zamyka się ona razem
@@ -1014,6 +1026,9 @@ wiersze i Twoje role, a po akcji czyta ponownie zmieniony wiersz. **Odwołanie z
 | *Odwołaj certyfikat* – z powodem | urzędnik | tylko *wstrzymanie* | `certutil -config … -revoke <numer> <powód>` |
 | *Cofnij odwołanie certyfikatu* – zdejmuje wstrzymanie | urzędnik | tak (ponowne wstrzymanie) | `certutil -config … -revoke <numer> unrevoke` |
 | *Opublikuj listę CRL* – podstawową albo różnicową | administrator urzędu | nie | `certutil -config … -crl` |
+
+**Zapisz certyfikat…** (przy wystawionym certyfikacie) czyta go z bazy i zapisuje, z łańcuchem z AD, do pliku, który
+wskażesz (rozdział 25.6). To eksport, a nie akcja na urzędzie.
 
 - **Powody odwołania:** *nieokreślony* (0), *naruszenie klucza* (1), *zmiana przynależności* (3), *zastąpiony* (4),
   *zaprzestanie działalności* (5) i *wstrzymanie* (6) – od teraz albo od wybranej chwili. Certyfikat wstrzymany można
@@ -1432,7 +1447,8 @@ szablonów); bez nich są pomijane.
   magazynach kluczy i certyfikatów profilu;
 - na Windows z samodzielnym urzędem zainstalowanym na maszynie CI (zadanie `ca-lab`): połączenie i role, zatwierdzenie i
   odrzucenie, odbiór, wstrzymanie i jego cofnięcie, odwołanie od wybranej chwili (daty w UTC), publikacja list CRL,
-  widoki i filtr wnioskującego, ograniczenia jako wynik. Szablonów i wystawiania w imieniu na urzędzie samodzielnym się
+  widoki i filtr wnioskującego, ograniczenia jako wynik, a dla rozdziału 25 – żądanie PKCS#10 wysłane do urzędu,
+  zatwierdzone i odebrane, i plik `.pfx` z jego kluczem. Szablonów i wystawiania w imieniu na urzędzie samodzielnym się
   nie sprawdzi.
 
 **Co potwierdzi dopiero laboratorium:**
@@ -1461,3 +1477,144 @@ szablonów); bez nich są pomijane.
     tak, jak mówią ostrzeżenia, a Certipy i Locksmith nie zgłaszają już uwagi.
 
 Scenariusze pilotażu: [PILOTAZ.md, rozdział 3.5](PILOTAZ.md#35-usługi-certyfikatów-p1-p2a--p4a).
+
+## 25. Jeden certyfikat: z pliku żądania albo dla serwera
+
+Pierwsza część etapu **P2b** (projekt: [docs/dev/p2b-certificate-issuance.md](dev/p2b-certificate-issuance.md)): strona
+**Wystaw certyfikat…** okna *Certyfikaty*. Zastępuje `certreq -submit` i *Prześlij nowe żądanie* w `certsrv.msc` oraz –
+dla serwerów – pliki INF i wyjmowanie klucza z magazynu Windows.
+
+### 25.1 Dwa rodzaje
+
+| Rodzaj | Co robisz | Gdzie jest klucz |
+|---|---|---|
+| *Z pliku żądania* | otwierasz żądanie PKCS#10 utworzone w dowolnym systemie (IIS, `certreq`, OpenSSL, urządzenie sieciowe) | zostaje tam, gdzie powstał; program go nie widzi |
+| *Nowy klucz dla serwera* (serwer WWW albo komputer) | wpisujesz nazwy i podmiot | powstaje w pamięci, trafia tylko do pliku `.pfx`, który wskażesz, i jest czyszczony |
+
+Stronę otwierają: lista stron okna, paleta poleceń (`pki.request`, *Wystaw certyfikat z żądania lub dla serwera…*) i
+przycisk o tej samej nazwie na stronie *Start*. Nowej pozycji w drzewie ani w menu nie ma. Wysłanie żądania jest krokiem
+planu zmian: podgląd, sprawdzenie przed pierwszym wywołaniem urzędu, dziennik sesji i cofnięcie (odwołanie albo
+odrzucenie). Potrzebne jest połączenie oknem z kontem Windows (rozdział 15) i rola *Żądanie certyfikatów* na urzędzie.
+
+### 25.2 Plik żądania
+
+Ścieżkę wpisujesz albo wybierasz przyciskiem *Przeglądaj…*; *Odczytaj* (albo Enter) czyta plik. Program przyjmuje PEM
+(`CERTIFICATE REQUEST` i `NEW CERTIFICATE REQUEST`), sam base64 i DER, ze znacznikiem BOM albo bez, do 64 KiB. Pokazuje
+podmiot, alternatywne nazwy, klucz, to, czy podpis żądania się zgadza, szablon wskazany w żądaniu, przeznaczenie, o
+które żądanie prosi, i identyfikatory innych rozszerzeń. Hasło żądania (`challengePassword`) program zgłasza tylko jako
+obecne – nie czyta go ani nie pokazuje; wartości innych atrybutów też nie pokazuje. Do urzędu trafia to samo żądanie,
+bez zmian.
+
+Żaden szablon nie przyjmie żądania, które (powody są pod plikiem):
+
+- nie jest czytelnym PKCS#10 albo jest większe niż 64 KiB;
+- ma niepoprawny podpis, klucz inny niż RSA i ECDSA albo RSA krótszy niż 2048 bitów;
+- podaje się za użytkownika: nazwa UPN albo inna *inna nazwa* (`otherName`), adres URL z SID konta albo rozszerzenie
+  z SID (`1.3.6.1.4.1.311.25.2`) – taki certyfikat mógłby zalogować się jako ktoś inny;
+- ma w atrybutach pary `SAN` albo `CertificateUsage`, które urząd mógłby zastosować bez rozszerzeń i których strona
+  nie pokazałaby;
+- prosi o certyfikat urzędu certyfikacji;
+- nie ma żadnej nazwy (ani CN, ani alternatywnej);
+- ma nazwę kontrolera domeny albo samej domeny (certyfikaty kontrolerów domeny – późniejszy etap).
+
+### 25.3 Urząd i szablon
+
+Lista urzędów to urzędy przedsiębiorstwa lasu. Po wybraniu urzędu strona pokazuje **wszystkie jego szablony**: te,
+które przyjmą żądanie, na górze, a pozostałe – nieaktywne, z każdym powodem:
+
+| Powód | Dlaczego |
+|---|---|
+| nazwy buduje urząd z Active Directory | urząd nazwałby Twoje konto, a klucz do takiego certyfikatu byłby tam, gdzie powstało żądanie |
+| pozwala się logować (albo nie ogranicza przeznaczenia) | *Uwierzytelnianie klienta*, logowanie kartą, KDC, *Agent żądania certyfikatu*, dowolne przeznaczenie albo żadne: wpisana albo cudza nazwa mogłaby się zalogować |
+| to szablon urzędu certyfikacji | |
+| wymaga podpisów autoryzujących | ten etap niczego nie podpisuje |
+| inny algorytm klucza albo klucz krótszy niż wymagany | klucz z żądania (albo RSA programu) nie pasuje do szablonu |
+| żądanie wskazuje inny szablon | urząd mógłby iść za żądaniem, a nie za wyborem |
+| szablon w wersji 1, a żądanie ma zasady aplikacji | ESC15 |
+| dla serwera: nie służy do uwierzytelniania serwera, wymaga zatwierdzenia menedżera certyfikatów albo nie pozwala eksportować klucza | klucz trafiłby do pliku albo musiałby czekać na menedżera |
+
+Pod listą strona mówi zdaniami, czego żąda wybrany szablon (skąd są nazwy, przeznaczenie, klucz, eksport, zatwierdzanie,
+podpisy, ważność), i ostrzega: żądanie będzie czekać na menedżera certyfikatów (z pliku), nazwa z gwiazdką, brak
+alternatywnej nazwy, adresy e-mail lub URI, uwagi bezpieczeństwa szablonu (rozdział 5). Czy masz prawo *Rejestruj* na
+szablonie, sprawdza urząd przy wysłaniu – strona tego nie zakłada ani nie ukrywa szablonów.
+
+### 25.4 Nowy klucz dla serwera
+
+- **Nazwy DNS i adresy IP** – co najmniej jedna, najwyżej 100. Możesz wkleić kilka naraz (rozdzielone spacją,
+  przecinkiem, średnikiem albo nową linią). Nazwa DNS ma w etykietach litery, cyfry i łączniki (nie na brzegach, do 63
+  znaków, razem do 253); gwiazdka tylko jako cała pierwsza etykieta, przed co najmniej dwiema kolejnymi. Nazwa z innymi
+  literami (np. polskimi) jest wysyłana w zapisie punycode – strona pokazuje, jak. Adres IP trzeba wpisać w całości;
+  nie przyjmuje się adresu nieokreślonego, grupowego ani rozgłoszeniowego.
+- **Podmiot:** CN (domyślnie pierwsza nazwa DNS, a bez niej pierwszy adres; gdy jest dłuższy niż 64 znaki, trzeba wpisać
+  krótszy), O, OU, L, S i C (dwie litery). Nazwa kontrolera domeny (pełna, krótka i nazwa obiektu) albo domeny jest
+  odrzucana.
+- **Klucz** RSA o rozmiarze z szablonu (co najmniej 2048 bitów) powstaje dopiero przy wykonaniu planu.
+- **Hasło** wpisujesz dwa razy (co najmniej 12 drukowalnych znaków ASCII bez spacji, jak w rozdziale 19). Program nigdy go nie
+  pokazuje, nie zapisuje i nie dołącza do podglądu, skryptu ani dziennika.
+- **Plik `.pfx`** wskazujesz sam. Zawiera klucz, certyfikat i łańcuch urzędu z AD; przyjazna nazwa to CN; szyfrowanie
+  AES-256, a 3DES tylko dla starych programów (z ostrzeżeniem). Istniejący plik o tej nazwie dostaje dopisek
+  `.bak_<czas>` (rozdział 18.3). Zanim cokolwiek trafi do urzędu, program sprawdza ścieżkę i to, czy w folderze da się
+  zapisać plik.
+
+### 25.5 Podgląd, wysłanie i wyniki
+
+*Podgląd i wysłanie…* pokazuje urząd, szablon, nazwy, klucz i plik; *Wykonaj* nie jest przyciskiem domyślnym, więc
+Enter nie wysyła, a nazwę z gwiazdką trzeba przepisać. Przed pierwszym wywołaniem urzędu program sprawdza, czy urząd
+jest osiągalny, rolę *Żądanie certyfikatów*, żądanie albo nazwy, dopasowanie szablonu, hasło i ścieżkę. Odpowiednik
+PowerShell to `certreq -submit -config … -attrib "CertificateTemplate:<nazwa>"` (dla serwera także plik INF dla
+`certreq -new`; `certreq` zostawia klucz w magazynie Windows i nie tworzy `.pfx`).
+
+| Odpowiedź urzędu | Z pliku żądania | Dla serwera |
+|---|---|---|
+| certyfikat wystawiony | sukces; *Zapisz certyfikat…* (gdy odpowiedź nie ma certyfikatu, program pobiera go raz po identyfikatorze) | certyfikat musi pasować do nowego klucza; zapisany `.pfx`; klucz wyczyszczony. Gdy certyfikat nie wraca albo nie pasuje, pliku nie ma: odwołaj certyfikat |
+| żądanie czeka na zatwierdzenie | sukces; *Otwórz w bazie urzędu* | niepowodzenie: klucz przepada; odrzuć żądanie w bazie urzędu (szablony z zatwierdzaniem są odmawiane, więc to tylko zasada urzędu) |
+| odmowa albo błąd | komunikat urzędu | jak obok; klucz wyczyszczony |
+| brak odpowiedzi | urząd mógł wystawić certyfikat – sprawdź w bazie urzędu | jak obok; jeśli wystawił, odwołaj certyfikat |
+| plik niezapisany | – | zaszyfrowane bajty pliku zostają w pamięci: *Zapisz plik .pfx ponownie…* |
+
+Wynik stoi nad formularzem, z przyciskami *Zapisz certyfikat…*, *Zapisz plik .pfx ponownie…*, *Otwórz w bazie urzędu*,
+*Otwórz folder* i *Nowe żądanie*.
+
+**Niezapisany `.pfx`** jest jedyną kopią klucza. Okno *Certyfikaty* pyta przed zamknięciem, czy go porzucić; rozłączenie,
+zmiana kontrolera domeny i ponowne połączenie go nie usuwają, dopóki okno jest otwarte. **Zamknięcie okna połączenia nie
+pyta** – bajty przepadają, a certyfikat trzeba odwołać i wystawić od nowa.
+
+**Dziennik sesji** ma urząd, obiekt usługi rejestracji, akcję, szablon, identyfikator żądania, stan i numer seryjny –
+bez nazw z żądania i bez ścieżek. **Cofnięcie:** certyfikat wystawiony → odwołanie (*nieokreślony*), żądanie oczekujące →
+odrzucenie.
+
+### 25.6 Zapisz certyfikat
+
+*Zapisz certyfikat…* jest w wyniku strony i na stronie *W bazie urzędu* przy wystawionym certyfikacie. Zapisuje do
+pliku, który wskażesz: `.pem` (certyfikat i łańcuch), `.p7b` (certyfikat i łańcuch) albo `.cer` (sam certyfikat).
+Łańcuch pochodzi z certyfikatów urzędów w AD – niczego nie pobiera się z sieci; gdy AD nie ma całego łańcucha, strona to
+mówi. To Twój eksport, a nie akcja planu zmian: zapisuje tylko wskazany plik i nigdy klucza.
+
+### 25.7 Przygotowanie szablonów
+
+Dla zespołu, który administruje AD CS (program niczego w szablonach nie zmienia):
+
+- szablon z nazwą podmiotu *Dostarcz w żądaniu* i tylko z przeznaczeniem, które nie loguje – dla serwera
+  *Uwierzytelnianie serwera*; bez *Uwierzytelniania klienta*, bez podpisów autoryzujących;
+- dla rodzaju serwera: *Zezwalaj na eksportowanie klucza prywatnego* (wbudowany *Serwer sieci Web* tego nie ma – zrób
+  jego kopię) i bez zatwierdzania przez menedżera certyfikatów; żądania z pliku mogą czekać na zatwierdzenie;
+- prawo *Rejestruj* na szablonie dla osób, które wystawiają, i rola *Żądanie certyfikatów* na urzędzie (rozdział 23,
+  punkt 5);
+- szablon wystawiany przez urząd (*Szablon certyfikatu do wystawienia*).
+
+### 25.8 Czego tu nie ma i co potwierdzi domena Windows
+
+Późniejsze części P2b: klucz w magazynie Windows (dla siebie albo dla tego komputera), odnowienie, certyfikaty z
+podpisem własnym, certyfikaty kontrolerów domeny (LDAPS, KDC) i szablony, które pozwalają się logować, rejestracja w
+imieniu na karty inteligentne, pliki żądań PKCS#7 i CMC, CEP/CES, przekazanie certyfikatu HTTPS usłudze Sternik
+Watchdog, wejście z węzła urzędu, szablonu i konta, klucze ECDSA tworzone przez program, generowane hasło `.pfx`
+i oczekujące żądania dla serwera.
+
+Do potwierdzenia w domenie z urzędem przedsiębiorstwa (rozdział 24):
+
+- urząd bierze podmiot i alternatywne nazwy z PKCS#10 wysłanego z `CertificateTemplate` (szablony w wersji 1 i nowszych);
+- co robi z przeznaczeniem i innymi rozszerzeniami z żądania oraz jakie kody zwraca przy odmowie;
+- zatwierdzenie czekającego żądania i *Zapisz certyfikat…*;
+- pliki żądań z IIS, `certreq`, OpenSSL i urządzeń sieciowych;
+- `.pfx` zaimportowany do IIS, a `.pem` i `.p7b` na serwerach, które ich używają;
+- że łańcuch z AD jest kompletny i że DCOM działa z kontem Windows.

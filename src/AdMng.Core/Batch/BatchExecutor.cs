@@ -77,6 +77,7 @@ public sealed partial class BatchExecutor : IBatchExecutor
     private readonly ISysvolFileWriter? _sysvolWriter;
     private readonly Pki.Ca.ICertificateAuthorityClient? _caClient;
     private readonly Pki.Issuance.ICertificateIssuer? _issuer;
+    private readonly Pki.Requests.IServerCertificateIssuer? _serverIssuer;
 
     /// <param name="auditLog">Audit log of the connection window.</param>
     /// <param name="timeProvider">Clock.</param>
@@ -86,13 +87,16 @@ public sealed partial class BatchExecutor : IBatchExecutor
     /// <param name="caClient">The CA client of the CA steps (docs/dev/p-certificate-services.md 3.5); without it CA steps fail
     /// with <see cref="Pki.Ca.CaErrorKind.NotSupported"/>.</param>
     /// <param name="issuer">The issuer of <see cref="ChangeAction.IssueCertificate"/> (3.3); without it issuance steps fail.</param>
+    /// <param name="serverIssuer">The issuer of the server certificates of <see cref="ChangeAction.SubmitCertificateRequest"/>
+    /// (docs/dev/p2b-certificate-issuance.md 6); without it those steps fail.</param>
     public BatchExecutor(
         IAuditLog auditLog,
         TimeProvider timeProvider,
         ILogger<BatchExecutor>? logger = null,
         ISysvolFileWriter? sysvolWriter = null,
         Pki.Ca.ICertificateAuthorityClient? caClient = null,
-        Pki.Issuance.ICertificateIssuer? issuer = null)
+        Pki.Issuance.ICertificateIssuer? issuer = null,
+        Pki.Requests.IServerCertificateIssuer? serverIssuer = null)
     {
         ArgumentNullException.ThrowIfNull(auditLog);
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -102,6 +106,7 @@ public sealed partial class BatchExecutor : IBatchExecutor
         _sysvolWriter = sysvolWriter;
         _caClient = caClient;
         _issuer = issuer;
+        _serverIssuer = serverIssuer;
     }
 
     /// <inheritdoc />
@@ -555,7 +560,8 @@ public sealed partial class BatchExecutor : IBatchExecutor
                     or ChangeAction.WritePolicyDefinitionsFile or ChangeAction.DeletePolicyDefinitionsFile:
                     return await SysvolStepAsync(objectPlan, change, dn, stopToken).ConfigureAwait(false);
                 case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
-                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl
+                    or ChangeAction.SubmitCertificateRequest:
                     return await CertificateAuthorityStepAsync(objectPlan, change).ConfigureAwait(false);
                 case ChangeAction.Modify:
                     return await ModifyAsync(change, dn).ConfigureAwait(false);
@@ -1051,7 +1057,8 @@ public sealed partial class BatchExecutor : IBatchExecutor
 
                     break;
                 case ChangeAction.IssueCertificate or ChangeAction.ApproveCertificateRequest or ChangeAction.DenyCertificateRequest
-                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl:
+                    or ChangeAction.RevokeCertificate or ChangeAction.UnrevokeCertificate or ChangeAction.PublishCrl
+                    or ChangeAction.SubmitCertificateRequest:
                     AuditCertificateAuthority(change, dn, outcome);
                     break;
                 case ChangeAction.WriteDnsRecords:

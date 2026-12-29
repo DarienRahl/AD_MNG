@@ -13,7 +13,7 @@ namespace AdMng.Presentation.Shell;
 /// <c>pki.overview</c>, <c>pki.templates</c>, <c>pki.security</c>, <c>pki.readiness</c> and <c>view.pkiNodes</c> (<i>Widok → Usługi
 /// kluczy publicznych w drzewie</i>), and the connection's <c>DocumentRequested</c> (<i>Otwórz szablon/urząd</i>). The four P1
 /// documents and the window's own pages (<c>pki.window</c>, <c>pki.directory</c>, <c>pki.folder</c>, <c>pki.caDatabase</c>,
-/// <c>pki.issue</c>, <c>pki.sigFromPfx</c> only while <see cref="CertificateFeatures.SigFiles"/> is on, <c>pki.checks</c>) are
+/// <c>pki.issue</c>, <c>pki.request</c> (palette only), <c>pki.sigFromPfx</c> only while <see cref="CertificateFeatures.SigFiles"/> is on, <c>pki.checks</c>) are
 /// pages of the connection's <i>Certyfikaty</i> window, which <see cref="IPkiNavigator"/> opens; <i>Wystaw certyfikaty…</i>
 /// (<c>object.issueCertificates</c>) of users, groups, OUs and a multi-selection opens the wizard with them. In a host that
 /// cannot show the window (<see cref="IPkiNavigator.CanOpen"/> false) these commands are disabled and the window's own pages
@@ -41,7 +41,7 @@ public sealed partial class ShellViewModel
     [
         OpenPkiOverviewCommand, OpenPkiTemplatesCommand, OpenPkiSecurityReviewCommand, OpenPkiReadinessCommand, TogglePkiNodesCommand,
         OpenCertificatesWindowCommand, OpenCertificatesInDirectoryCommand, OpenCertificatesInFolderCommand, OpenCertificatesCaDatabaseCommand,
-        OpenCertificatesIssueCommand, OpenCertificatesSigFromPfxCommand, OpenCertificatesChecksCommand, IssueCertificatesCommand,
+        OpenCertificatesIssueCommand, OpenCertificatesRequestCommand, OpenCertificatesSigFromPfxCommand, OpenCertificatesChecksCommand, IssueCertificatesCommand,
     ];
 
     /// <summary>
@@ -79,6 +79,7 @@ public sealed partial class ShellViewModel
                 new(PkiPageIds.InFolder, L.CertificatesWindow.CommandKey(PkiPageKind.InFolder), tools, string.Empty, OpenCertificatesInFolderCommand),
                 new(PkiPageIds.CaDatabase, L.CertificatesWindow.CommandKey(PkiPageKind.CaDatabase), tools, string.Empty, OpenCertificatesCaDatabaseCommand),
                 new(PkiPageIds.Issue, L.CertificatesWindow.CommandKey(PkiPageKind.Issue), tools, string.Empty, OpenCertificatesIssueCommand),
+                new(PkiPageIds.Request, L.CertificatesWindow.CommandKey(PkiPageKind.Request), tools, string.Empty, OpenCertificatesRequestCommand),
                 new(PkiPageIds.Checks, L.CertificatesWindow.CommandKey(PkiPageKind.Checks), tools, string.Empty, OpenCertificatesChecksCommand),
             ]);
             if (_certificateFeatures.SigFiles)
@@ -191,6 +192,10 @@ public sealed partial class ShellViewModel
     /// <summary><c>pki.issue</c>: <i>Wystaw dla wielu osób…</i> without people.</summary>
     [RelayCommand(CanExecute = nameof(CanUseCertificatesWindow))]
     private void OpenCertificatesIssue() => OpenCertificatesPage(new PkiPageRequest(PkiPageKind.Issue));
+
+    /// <summary><c>pki.request</c>: <i>Wystaw certyfikat…</i>.</summary>
+    [RelayCommand(CanExecute = nameof(CanUseCertificatesWindow))]
+    private void OpenCertificatesRequest() => OpenCertificatesPage(new PkiPageRequest(PkiPageKind.Request));
 
     /// <summary><c>pki.sigFromPfx</c>: <i>Utwórz .sig z pliku .pfx…</i>.</summary>
     [RelayCommand(CanExecute = nameof(CanOpenSigFromPfx))]

@@ -119,6 +119,14 @@ public enum ChangeAction
 
     /// <summary>CA (P4a): publish the base and/or delta CRL (<c>PublishCRLs</c>, <i>Administrator</i>; not reversible).</summary>
     PublishCrl,
+
+    /// <summary>
+    /// CA (P2b, docs/dev/p2b-certificate-issuance.md): submit a certificate request to the CA for a chosen template –
+    /// <see cref="PlannedChange.CertificateAuthority"/> with <see cref="CertificateAuthorityChange.Request"/> (a PKCS#10 of a
+    /// file, or a server certificate whose key the program makes); a server certificate's typed <c>.pfx</c> password is in
+    /// <see cref="PlannedChange.Password"/>. Not reversible (the undo is a revocation, or a denial of a pending request).
+    /// </summary>
+    SubmitCertificateRequest,
 }
 
 /// <summary>How <see cref="AttributeChange.NewValues"/> relate to the current values.</summary>
@@ -531,8 +539,9 @@ public sealed record PlannedChange
 
     /// <summary>
     /// New password for <see cref="ChangeAction.ResetPassword"/>, or the typed key-file password of a
-    /// <see cref="ChangeAction.IssueCertificate"/> (docs/dev/p-certificate-services.md 3.3 – never exported, never in a script,
-    /// never shown back). Sensitive: never log, never persist.
+    /// <see cref="ChangeAction.IssueCertificate"/> (docs/dev/p-certificate-services.md 3.3) or of the <c>.pfx</c> of a
+    /// <see cref="ChangeAction.SubmitCertificateRequest"/> server certificate (both never exported, never in a script, never
+    /// shown back). Sensitive: never log, never persist.
     /// </summary>
     public string? Password { get; init; }
 
@@ -561,7 +570,7 @@ public sealed record PlannedChange
     /// </summary>
     public bool IsParentEntry { get; init; }
 
-    /// <summary>CA step data (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>).</summary>
+    /// <summary>CA step data (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>, <see cref="ChangeAction.SubmitCertificateRequest"/>).</summary>
     public CertificateAuthorityChange? CertificateAuthority { get; init; }
 
     /// <summary>The record values of <see cref="ChangeAction.WriteDnsRecords"/>.</summary>
@@ -730,9 +739,10 @@ public sealed record ChangePlan
 
     /// <summary>
     /// True when the plan contains a password that an export could include or a script must prompt for (results export must warn /
-    /// mask). The typed key-file password of a <see cref="ChangeAction.IssueCertificate"/> does not count: no report, export or
-    /// script ever writes it or asks for it (<c>certreq</c> needs none), so it must not raise the export's question or the
-    /// script's prompt line.
+    /// mask). The typed key-file password of a <see cref="ChangeAction.IssueCertificate"/> and the typed <c>.pfx</c> password of
+    /// a <see cref="ChangeAction.SubmitCertificateRequest"/> do not count: no report, export or script ever writes them or asks
+    /// for them (<c>certreq</c> needs none), so they must not raise the export's question or the script's prompt line.
     /// </summary>
-    public bool ContainsPasswords => Objects.Any(o => o.Changes.Any(c => c.Password is not null && c.Action != ChangeAction.IssueCertificate));
+    public bool ContainsPasswords => Objects.Any(o => o.Changes.Any(c => c.Password is not null
+        && c.Action is not (ChangeAction.IssueCertificate or ChangeAction.SubmitCertificateRequest)));
 }

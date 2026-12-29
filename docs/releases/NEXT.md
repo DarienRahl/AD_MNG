@@ -118,6 +118,19 @@ kontrolę…* i *Przegląd delegacji…*).
   porównano ich z prawdziwym ADUC. Sprawdzone na katalogu testowym i w laboratorium Samba, nie w domenie Windows Server,
   a okien nikt jeszcze nie oglądał na ekranie.
 
+## Nowe: certyfikat z pliku żądania albo dla serwera
+
+- W oknie *Certyfikaty* jest strona **Wystaw certyfikat…** (także w palecie poleceń i przycisk na stronie *Start*).
+  **Z pliku żądania:** otwierasz żądanie PKCS#10 utworzone w dowolnym systemie (IIS, `certreq`, OpenSSL, urządzenie),
+  program pokazuje, co w nim jest, i które szablony wybranego urzędu je przyjmą – a przy pozostałych dlaczego nie.
+  **Nowy klucz dla serwera WWW albo komputera:** wpisujesz nazwy DNS i adresy IP oraz podmiot, a do wskazanego pliku
+  trafia tylko `.pfx` chroniony hasłem. Wysłanie przechodzi przez podgląd planu zmian i dziennik sesji, a wystawiony
+  certyfikat zapiszesz z łańcuchem z AD jako `.pem`, `.p7b` albo `.cer` (**Zapisz certyfikat…**, także na stronie
+  *W bazie urzędu*).
+- Szablony, które pozwalają się logować albo nie biorą nazw z żądania, żądania z nazwą UPN albo SID oraz nazwy
+  kontrolerów domeny i domeny są odrzucane. Klucz serwera i hasło nie trafiają do dziennika, ustawień ani magazynu
+  Windows.
+
 ## Inne zmiany
 
 - **Usuwanie bez Kosza usługi Active Directory.** Gdy Kosz nie jest włączony (albo nie udało się odczytać jego stanu),
@@ -189,3 +202,9 @@ common tasks to users, groups and computers with the exact entries shown first, 
 defaults, with filters and CSV export, removing chosen ones; both write only through a change plan with preview, conflict
 check and undo, and ask for the domain's name for Tier 0 containers and principals (also tried against the Samba lab, not
 yet against a Windows domain; [DELEGATION.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DELEGATION.md)).
+
+**One certificate from a request file or for a server.** The *Certificates* window has a new page, *Issue a
+certificate…*: open a PKCS#10 request made on any system and see which templates of the CA take it, or make a new key for
+a web server or computer and get only a password-protected `.pfx`. Sending goes through the change-plan preview and the
+session log; the issued certificate can be saved with its chain. Templates that could sign in, user identities in a
+request and names of domain controllers are refused.

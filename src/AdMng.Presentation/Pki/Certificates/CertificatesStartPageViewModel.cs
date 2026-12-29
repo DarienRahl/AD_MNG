@@ -88,6 +88,10 @@ public sealed partial class CertificatesStartPageViewModel : CertificatesPageBas
     [RelayCommand]
     private void Issue() => NavigateTo(new PkiPageRequest(PkiPageKind.Issue));
 
+    /// <summary><i>Wystaw certyfikat…</i> (from a request file or for a server).</summary>
+    [RelayCommand]
+    private void RequestCertificate() => NavigateTo(new PkiPageRequest(PkiPageKind.Request));
+
     /// <summary>
     /// The page offers <i>Utwórz .sig z pliku .pfx…</i> (<see cref="CertificateFeatures.SigFiles"/>); the view shows nothing of
     /// it otherwise.

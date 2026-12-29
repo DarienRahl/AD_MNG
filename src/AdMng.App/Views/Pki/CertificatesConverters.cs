@@ -80,6 +80,7 @@ public sealed class CertificatePageIconConverter : IValueConverter
         PkiPageKind.InFolder => (AppIcons.Folder, Glyphs.Folder),
         PkiPageKind.CaDatabase => (AppIcons.CertificateAuthority, Glyphs.List),
         PkiPageKind.Issue => (AppIcons.Certificate, Glyphs.Certificate),
+        PkiPageKind.Request => (AppIcons.Server, Glyphs.Add),
         PkiPageKind.Checks => (AppIcons.AccountReview, Glyphs.Accept),
         _ => (AppIcons.Certificate, Glyphs.Certificate),
     };

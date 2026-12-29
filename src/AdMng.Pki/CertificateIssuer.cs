@@ -122,9 +122,9 @@ public sealed class CertificateIssuer(IEnrollmentAgentStore agents, IKeyFileWrit
             case CaSubmitDisposition.UnderSubmission:
                 return secrets.HandOver(basis with { Status = IssuanceStatus.Pending });
             case CaSubmitDisposition.Denied:
-                return basis with { Status = IssuanceStatus.Denied, Error = Classify(submit.StatusCode, denied: true) };
+                return basis with { Status = IssuanceStatus.Denied, Error = CaStatusCodes.ClassifyRefusal(submit.StatusCode, denied: true) };
             default:
-                return basis with { Error = Classify(submit.StatusCode, denied: false) };
+                return basis with { Error = CaStatusCodes.ClassifyRefusal(submit.StatusCode, denied: false) };
         }
     }
 
@@ -175,9 +175,9 @@ public sealed class CertificateIssuer(IEnrollmentAgentStore agents, IKeyFileWrit
             case CaSubmitDisposition.Issued or CaSubmitDisposition.IssuedOutOfBand or CaSubmitDisposition.UnderSubmission:
                 return basis;
             case CaSubmitDisposition.Denied:
-                return basis with { Status = IssuanceStatus.Denied, Error = Classify(result.StatusCode, denied: true) };
+                return basis with { Status = IssuanceStatus.Denied, Error = CaStatusCodes.ClassifyRefusal(result.StatusCode, denied: true) };
             default:
-                return basis with { Status = IssuanceStatus.Failed, Error = Classify(result.StatusCode, denied: false) };
+                return basis with { Status = IssuanceStatus.Failed, Error = CaStatusCodes.ClassifyRefusal(result.StatusCode, denied: false) };
         }
     }
 
@@ -387,15 +387,6 @@ public sealed class CertificateIssuer(IEnrollmentAgentStore agents, IKeyFileWrit
         rsa.ImportPkcs8PrivateKey(key.Pkcs8, out _);
         return rsa.ExportRSAPublicKey();
     }
-
-    /// <summary>The kind of a refused request by the CA's status code (3.3: <c>0x80094009</c> is the agent restrictions).</summary>
-    private static CaErrorKind Classify(int statusCode, bool denied) => statusCode switch
-    {
-        CaStatusCodes.RestrictedOfficer => CaErrorKind.RestrictedOfficer,
-        CaStatusCodes.UnsupportedCertificateType or CaStatusCodes.TemplateDenied => CaErrorKind.TemplateNotAvailable,
-        CaStatusCodes.AccessDenied => CaErrorKind.AccessDenied,
-        _ => denied ? CaErrorKind.DeniedByPolicy : CaErrorKind.CaError,
-    };
 
     private static string TrimSeparators(string path) => path.Trim().TrimEnd('\\', '/');
 

@@ -228,6 +228,10 @@
                 Command="{Binding ShowCertificateCommand}"
                 Content="{l:Tr CertCa.Command.ShowCertificate}"
                 Style="{StaticResource ToolbarButton}" />
+        <Button x:Name="SaveCertificateButton"
+                Command="{Binding SaveCertificateCommand}"
+                Content="{l:Tr CertReq.Command.SaveCertificate}"
+                Style="{StaticResource ToolbarButton}" />
       </WrapPanel>
 
       <WrapPanel>

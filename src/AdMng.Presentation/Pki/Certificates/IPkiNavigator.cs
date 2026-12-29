@@ -32,6 +32,9 @@ public enum PkiPageKind
     /// <summary><i>Wystaw dla wielu osób…</i>: the wizard.</summary>
     Issue,
 
+    /// <summary><i>Wystaw certyfikat…</i>: from a request file or with a new key for a server (P2b).</summary>
+    Request,
+
     /// <summary>
     /// <i>Utwórz .sig z pliku .pfx…</i>; the window has the page only while <see cref="CertificateFeatures.SigFiles"/>, and a
     /// request for it otherwise opens <i>Start</i>.
@@ -148,6 +151,7 @@ public static class PkiPageIds
     public const string InFolder = "pki.folder";
     public const string CaDatabase = "pki.caDatabase";
     public const string Issue = "pki.issue";
+    public const string Request = "pki.request";
     public const string SigFromPfx = "pki.sigFromPfx";
     public const string Checks = "pki.checks";
 
@@ -166,6 +170,7 @@ public static class PkiPageIds
         PkiPageKind.InFolder => InFolder,
         PkiPageKind.CaDatabase => CaDatabase,
         PkiPageKind.Issue => Issue,
+        PkiPageKind.Request => Request,
         PkiPageKind.SigFromPfx => SigFromPfx,
         PkiPageKind.Checks => Checks,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),

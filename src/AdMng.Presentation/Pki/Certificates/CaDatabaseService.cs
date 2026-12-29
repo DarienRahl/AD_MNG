@@ -1,7 +1,10 @@
 using System.Runtime.CompilerServices;
 using AdMng.Core.Batch;
 using AdMng.Core.Directory;
+using AdMng.Core.Pki;
 using AdMng.Core.Pki.Ca;
+using AdMng.Core.Pki.KeyFiles;
+using AdMng.Core.Pki.Requests;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Session;
 
@@ -18,6 +21,7 @@ public sealed class CaDatabaseService : ICaDatabaseService, IDisposable
     private readonly DialogServices _ui;
     private readonly IPkiSnapshotService _snapshot;
     private readonly CaSessionCache _sessions;
+    private readonly IKeyFileStore? _files;
     private readonly Lock _gate = new();
     private readonly Dictionary<CaTarget, CaRoles> _roles = [];
     private IDirectorySession? _rolesOf;
@@ -25,11 +29,13 @@ public sealed class CaDatabaseService : ICaDatabaseService, IDisposable
     /// <param name="ui">The window's services (the session, the clock).</param>
     /// <param name="snapshot">The window's PKI snapshot (the enterprise CAs, the templates of the planner).</param>
     /// <param name="sessions">The window's CA sessions (its client is the App's, null in hosts without one).</param>
-    public CaDatabaseService(DialogServices ui, IPkiSnapshotService snapshot, CaSessionCache sessions)
+    /// <param name="files">The file system of the <c>.pfx</c> of a server certificate (P2b); null: such a plan cannot be made.</param>
+    public CaDatabaseService(DialogServices ui, IPkiSnapshotService snapshot, CaSessionCache sessions, IKeyFileStore? files = null)
     {
         _ui = ui ?? throw new ArgumentNullException(nameof(ui));
         _snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
+        _files = files;
         _ui.Sessions.SessionChanged += OnSessionChanged;
     }
 
@@ -189,6 +195,26 @@ public sealed class CaDatabaseService : ICaDatabaseService, IDisposable
         var context = new CaPlanContext(roles, snapshot, _ui.Time.GetUtcNow()) { Availability = availability };
         var planned = request with { Rows = rows };
         return await Task.Run(() => CertificateAuthorityPlanner.PlanAsync(session, planned, context, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<CertificateRequestPlan> PlanRequestAsync(
+        CertificateRequestPlanRequest request, PkiEscResult? findings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var session = RequireSession();
+        var availability = Availability;
+        var roles = availability.State == CaClientState.Available
+            ? await GetRolesAsync(request.Ca, refresh: true, cancellationToken).ConfigureAwait(false)
+            : CaRoles.None;
+        var snapshot = await _snapshot.GetAsync(false, null, cancellationToken).ConfigureAwait(false);
+        var controllers = await _snapshot.GetDomainControllersAsync(false, cancellationToken).ConfigureAwait(false);
+        var context = new CertificateRequestPlanContext(roles, snapshot, ProtectedNames.Of(session.Info, controllers), _ui.Time.GetLocalNow())
+        {
+            Availability = availability,
+            Findings = findings,
+        };
+        return await Task.Run(() => CertificateRequestPlanner.PlanAsync(session, request, context, _files, cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public void Invalidate()

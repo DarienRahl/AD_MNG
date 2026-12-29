@@ -11,8 +11,9 @@ namespace AdMng.Core.Batch;
 /// answer pends (a request the CA issued whose certificate did not come back, <see cref="IssuanceOutcome.IssuedNotRetrieved"/>,
 /// cannot be denied: <see cref="IssueCodes.NotReversible"/>); a revocation with <i>certificateHold</i> →
 /// <see cref="ChangeAction.UnrevokeCertificate"/>, unless the certificate was on hold before the step; an unrevocation →
-/// <see cref="ChangeAction.RevokeCertificate"/> with <i>certificateHold</i>; approve, deny, other revocations and CRL
-/// publication → <see cref="IssueCodes.NotReversible"/> only; a deferred step → nothing. Like a forward CA plan, the rollback
+/// <see cref="ChangeAction.RevokeCertificate"/> with <i>certificateHold</i>; a submitted request
+/// (<see cref="ChangeAction.SubmitCertificateRequest"/>) → revocation (<i>nieokreślony</i>) of the issued certificate or denial
+/// of the pending request; approve, deny, other revocations and CRL publication → <see cref="IssueCodes.NotReversible"/> only; a deferred step → nothing. Like a forward CA plan, the rollback
 /// object carries the <c>certutil</c> equivalent of its steps in <see cref="ObjectPlan.PowerShell"/>.
 /// </summary>
 public sealed partial class RollbackPlanner
@@ -30,6 +31,9 @@ public sealed partial class RollbackPlanner
         {
             case ChangeAction.IssueCertificate:
                 InvertIssuance(ca, outcome, steps, issues);
+                break;
+            case ChangeAction.SubmitCertificateRequest:
+                InvertSubmission(ca, outcome, steps, issues);
                 break;
             case ChangeAction.RevokeCertificate when ca.Reason == CaRevocationReason.CertificateHold && ca.PlannedDisposition == CaRowDisposition.Revoked:
                 // The certificate was on hold before the step (the CA planner refuses such a step): an unrevocation would not restore
@@ -122,6 +126,45 @@ public sealed partial class RollbackPlanner
             PlannedDisposition = CaRowDisposition.Issued,
         }));
         issues.Add(NotReversible("An issuance is undone by revoking the new certificate; its key files stay and the earlier files keep their .bak names."));
+    }
+
+    /// <summary>
+    /// The undo of a submitted request (docs/dev/p2b-certificate-issuance.md 6): a pending one is denied, an issued certificate
+    /// revoked (<i>nieokreślony</i>); without the request ID or the serial nothing can be planned.
+    /// </summary>
+    private static void InvertSubmission(CertificateAuthorityChange ca, CaStepOutcome? outcome, List<PlannedChange> steps, List<ValidationIssue> issues)
+    {
+        var undo = new CertificateAuthorityChange
+        {
+            Ca = ca.Ca,
+            RequestId = outcome?.RequestId is > 0 ? outcome.RequestId : null,
+            TemplateCn = ca.TemplateCn ?? ca.Request?.TemplateCn,
+        };
+        if (outcome?.Disposition == CaSubmitDisposition.UnderSubmission)
+        {
+            if (undo.RequestId is null)
+            {
+                issues.Add(NotReversible("The pending request has no request ID; deny it on the certification authority."));
+                return;
+            }
+
+            steps.Add(Step(ChangeAction.DenyCertificateRequest, undo with { PlannedDisposition = CaRowDisposition.Pending }));
+            return;
+        }
+
+        if (string.IsNullOrEmpty(outcome?.SerialNumber))
+        {
+            issues.Add(NotReversible("The issued certificate is not known; revoke it on the certification authority."));
+            return;
+        }
+
+        steps.Add(Step(ChangeAction.RevokeCertificate, undo with
+        {
+            SerialNumber = outcome.SerialNumber,
+            Reason = CaRevocationReason.Unspecified,
+            PlannedDisposition = CaRowDisposition.Issued,
+        }));
+        issues.Add(NotReversible("A requested certificate is undone by revoking it; the files saved from it stay."));
     }
 
     /// <summary>

@@ -176,6 +176,7 @@ public sealed class CertificatesStartPageTests
         var authority = page.Authorities.First(a => a.HasPending);
 
         page.IssueCommand.Execute(null);
+        page.RequestCertificateCommand.Execute(null);
         page.SigFromPfxCommand.Execute(null);
         page.OpenChecksCommand.Execute(null);
         page.OpenDirectoryCommand.Execute(null);
@@ -188,14 +189,14 @@ public sealed class CertificatesStartPageTests
 
         Assert.Equal(
             [
-                PkiPageKind.Issue, PkiPageKind.SigFromPfx, PkiPageKind.Checks, PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase,
+                PkiPageKind.Issue, PkiPageKind.Request, PkiPageKind.SigFromPfx, PkiPageKind.Checks, PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase,
                 PkiPageKind.Overview, PkiPageKind.CaDatabase,
             ],
             navigated.Select(r => r.Kind));
-        Assert.Equal(CaView.Issued, navigated[5].View);
-        Assert.Equal(authority.CaDn, navigated[6].CaDn);
+        Assert.Equal(CaView.Issued, navigated[6].View);
         Assert.Equal(authority.CaDn, navigated[7].CaDn);
-        Assert.Equal(CaView.Pending, navigated[7].View);
+        Assert.Equal(authority.CaDn, navigated[8].CaDn);
+        Assert.Equal(CaView.Pending, navigated[8].View);
     }
 
     [Fact]

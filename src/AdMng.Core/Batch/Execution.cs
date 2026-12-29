@@ -134,9 +134,11 @@ public sealed record ChangeResult(
     public Security.AclChange? AppliedAcl { get; init; }
 
     /// <summary>
-    /// A CA step (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>): what the CA answered –
-    /// the request ID, the disposition, the serial, the CA error kind and, for an issuance, the <see cref="CaStepOutcome.Issuance"/>
-    /// with the generated password and a held key (the caller owns them). Null for other steps.
+    /// A CA step (<see cref="ChangeAction.IssueCertificate"/> … <see cref="ChangeAction.PublishCrl"/>, and
+    /// <see cref="ChangeAction.SubmitCertificateRequest"/>): what the CA answered – the request ID, the disposition, the serial,
+    /// the CA error kind and, for an issuance, the <see cref="CaStepOutcome.Issuance"/> with the generated password and a held
+    /// key (the caller owns them); for a submitted request its certificate or <see cref="CaStepOutcome.ServerCertificate"/>.
+    /// Null for other steps.
     /// </summary>
     public CaStepOutcome? CertificateAuthority { get; init; }
 }

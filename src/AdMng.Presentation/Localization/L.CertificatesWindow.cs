@@ -109,7 +109,7 @@ public static partial class L
         public static IReadOnlyList<PkiPageKind> NewPages { get; } =
         [
             PkiPageKind.Start, PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase, PkiPageKind.Issue,
-            PkiPageKind.SigFromPfx, PkiPageKind.Checks,
+            PkiPageKind.SigFromPfx, PkiPageKind.Checks, PkiPageKind.Request,
         ];
 
         /// <summary><c>CertWindow.Page.&lt;PkiPageKind&gt;</c>: the name of a page in the window's page list.</summary>

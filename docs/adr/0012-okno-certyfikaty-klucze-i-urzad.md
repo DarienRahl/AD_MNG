@@ -99,6 +99,9 @@ z urzędem już w pierwszej wersji (etap P4 przyspieszony jako P4a). To nie mie�
   wybiera operator.
 - Dziennik diagnostyczny nadal nie zawiera wartości: liczby i czasy, nigdy nazwa osoby, numer seryjny, odcisk palca,
   ścieżka, szablon, hasło ani klucz.
+- Etap P2b (pierwsza część, [`p2b-certificate-issuance.md`](../dev/p2b-certificate-issuance.md)) stosuje te same zasady
+  do certyfikatów serwerów z *Wystaw certyfikat…*: klucz powstaje w pamięci, wpisane hasło nigdzie nie jest zapisywane,
+  a plik `.pfx` (z kopią `.bak`) we wskazanym przez operatora miejscu jest jego eksportem.
 
 ## Rozważone alternatywy
 

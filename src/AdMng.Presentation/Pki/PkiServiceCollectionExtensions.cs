@@ -3,6 +3,7 @@ using AdMng.Core.Directory;
 using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
 using AdMng.Core.Pki.KeyFiles;
+using AdMng.Core.Pki.Requests;
 using AdMng.Core.Pki.Tls;
 using AdMng.Presentation.BatchEditing;
 using AdMng.Presentation.Dialogs;
@@ -26,7 +27,8 @@ public static class PkiServiceCollectionExtensions
     /// <para>P2a + P4a (docs/dev/p-certificate-services.md 3.4, 3.12): the services of the <i>Certyfikaty</i> window, scoped like the
     /// window – the issuance state, the CA sessions, the per-session lookups, the CA work, the inventory and the issuance – over the
     /// App's CA client, issuer, key-file store and writer and agent store (singletons of <c>AddAdMngPkiApp()</c>, consumed through
-    /// <c>GetService</c>: without them the services say what is not available); the fallbacks <see cref="UnavailablePkiNavigator"/>
+    /// <c>GetService</c>: without them the services say what is not available; P2b: the issuer of server certificates of
+    /// <i>Wystaw certyfikat…</i> too); the fallbacks <see cref="UnavailablePkiNavigator"/>
     /// and <see cref="UnavailableCertificateDialogs"/>, which the App replaces (item E); and <see cref="CertificatesServices"/>, the window's
     /// services and the factory of its <see cref="CertificatesViewModel"/>.</para>
     /// </summary>
@@ -59,7 +61,8 @@ public static class PkiServiceCollectionExtensions
         services.TryAddScoped(sp => new CaDatabaseService(
             sp.GetRequiredService<DialogServices>(),
             sp.GetRequiredService<IPkiSnapshotService>(),
-            sp.GetRequiredService<CaSessionCache>()));
+            sp.GetRequiredService<CaSessionCache>(),
+            sp.GetService<IKeyFileStore>()));
         services.TryAddScoped<ICaDatabaseService>(sp => sp.GetRequiredService<CaDatabaseService>());
         services.TryAddScoped(sp => new IssuanceSession(sp.GetRequiredService<DialogServices>(), sp.GetRequiredService<ICaDatabaseService>()));
         services.TryAddScoped<IIssuanceSession>(sp => sp.GetRequiredService<IssuanceSession>());
@@ -97,7 +100,9 @@ public static class PkiServiceCollectionExtensions
             sp.GetRequiredService<CertificateLookups>(),
             sp.GetRequiredService<BatchEngines>(),
             sp.GetService<IObjectLocator>(),
-            sp.GetRequiredService<CertificateFeatures>()));
+            sp.GetRequiredService<CertificateFeatures>(),
+            sp.GetService<IKeyFileStore>(),
+            sp.GetService<IServerCertificateIssuer>()));
         return services;
     }
 }

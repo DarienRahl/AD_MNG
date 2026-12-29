@@ -16,7 +16,7 @@ public sealed class CertificatesViewModelTests
     private static readonly string[] PageIds =
     [
         "pki.window", "pki.overview", "pki.templates", "pki.security", "pki.readiness", "pki.directory", "pki.folder", "pki.caDatabase",
-        "pki.issue", "pki.sigFromPfx", "pki.checks",
+        "pki.issue", "pki.request", "pki.sigFromPfx", "pki.checks",
     ];
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -31,7 +31,7 @@ public sealed class CertificatesViewModelTests
         Assert.Equal(
             [
                 "Start", "Usługi kluczy publicznych", "Szablony certyfikatów", "Przegląd bezpieczeństwa AD CS", "Gotowość na silne mapowanie i NTAuth",
-                "W katalogu", "W folderze", "W bazie urzędu", "Wystaw dla wielu osób…", "Utwórz .sig z pliku .pfx…", "Kontrole",
+                "W katalogu", "W folderze", "W bazie urzędu", "Wystaw dla wielu osób…", "Wystaw certyfikat…", "Utwórz .sig z pliku .pfx…", "Kontrole",
             ],
             window.Pages.Select(p => p.Title));
         Assert.All(window.Pages, p => Assert.False(string.IsNullOrWhiteSpace(p.Description) || p.Description.StartsWith('[')));
@@ -52,6 +52,7 @@ public sealed class CertificatesViewModelTests
     [InlineData(PkiPageKind.InFolder, typeof(CertificatesFolderPageViewModel))]
     [InlineData(PkiPageKind.CaDatabase, typeof(CertificatesCaDatabasePageViewModel))]
     [InlineData(PkiPageKind.Issue, typeof(CertificatesIssuePageViewModel))]
+    [InlineData(PkiPageKind.Request, typeof(CertificatesRequestPageViewModel))]
     [InlineData(PkiPageKind.SigFromPfx, typeof(CertificatesSigFromPfxPageViewModel))]
     [InlineData(PkiPageKind.Checks, typeof(CertificatesChecksPageViewModel))]
     public async Task ARequest_ShowsItsPage_AndReadsItOnce(PkiPageKind kind, Type pageType)

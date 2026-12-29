@@ -12,14 +12,14 @@ internal static partial class SmokeTest
 {
     /// <summary>
     /// The window's own pages of a disconnected connection - <i>Start</i>, <i>W katalogu</i>, <i>W folderze</i>, <i>W bazie urzędu</i>,
-    /// the wizard and <i>Kontrole</i> (the P1 pages: <c>RenderPkiAsync</c>, <c>RenderPkiSecurityAsync</c>) - in the window the App's
+    /// the wizard, <i>Wystaw certyfikat…</i> and <i>Kontrole</i> (the P1 pages: <c>RenderPkiAsync</c>, <c>RenderPkiSecurityAsync</c>) - in the window the App's
     /// navigator opened: each waits for a connection and reads nothing (no directory, CA, certificate store or key file). The pages
     /// over the fake directory are covered by the UI tests.
     /// </summary>
     private static async Task RenderCertificatesAsync(IServiceProvider services)
     {
         var window = await OpenCertificatesAsync(services, PkiPageKind.Start).ConfigureAwait(true);
-        foreach (var kind in (PkiPageKind[])[PkiPageKind.Start, PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase, PkiPageKind.Issue, PkiPageKind.Checks])
+        foreach (var kind in (PkiPageKind[])[PkiPageKind.Start, PkiPageKind.InDirectory, PkiPageKind.InFolder, PkiPageKind.CaDatabase, PkiPageKind.Issue, PkiPageKind.Request, PkiPageKind.Checks])
         {
             await window.ViewModel.NavigateAsync(new PkiPageRequest(kind)).ConfigureAwait(true);
             window.UpdateLayout();

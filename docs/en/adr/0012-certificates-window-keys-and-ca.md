@@ -98,6 +98,9 @@ the rules so far:
   that the operator chooses.
 - The diagnostic log still holds no values: counts and durations, never a person's name, serial number, thumbprint,
   path, template, password or key.
+- Stage P2b (first part, [`p2b-certificate-issuance.md`](../../dev/p2b-certificate-issuance.md)) applies the same rules
+  to the server certificates of *Issue a certificate…*: the key is made in memory, the typed password is never stored,
+  and the `.pfx` (with its `.bak` copy) in the file the operator chose is the operator's export.
 
 ## Alternatives considered
 

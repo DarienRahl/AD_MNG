@@ -361,6 +361,12 @@ public sealed class FakeCaState
     /// <summary>The validity of an issued certificate (capped at the issuer's <c>NotAfter</c>).</summary>
     public TimeSpan Validity { get; set; } = TimeSpan.FromDays(365);
 
+    /// <summary>
+    /// What an issued request is answered with (submit and retrieve) in place of its certificate: another certificate, or –
+    /// empty – none at all. The database keeps the issued one.
+    /// </summary>
+    public byte[]? AnswerCertificate { get; set; }
+
     /// <summary>The next call (any operation) fails with this kind.</summary>
     public CaErrorKind? FailNext { get; set; }
 
@@ -509,7 +515,7 @@ public sealed class FakeCaState
             var disposition = templateCn is not null && TemplateDispositions.TryGetValue(templateCn, out var byTemplate) ? byTemplate : DefaultDisposition;
             return disposition switch
             {
-                CaSubmitDisposition.Issued or CaSubmitDisposition.IssuedOutOfBand => IssueLocked(record),
+                CaSubmitDisposition.Issued or CaSubmitDisposition.IssuedOutOfBand => Answer(IssueLocked(record)),
                 CaSubmitDisposition.UnderSubmission => new CaSubmitResult(CaSubmitDisposition.UnderSubmission, record.RequestId) { DispositionMessage = "Taken Under Submission" },
                 CaSubmitDisposition.Denied => Resolve(record, CaRowDisposition.Denied, unchecked((int)0x80094014), "Denied by Policy Module"),
                 _ => Resolve(record, CaRowDisposition.Error, unchecked((int)0x80094800), "Error"),
@@ -522,7 +528,7 @@ public sealed class FakeCaState
         lock (_gate)
         {
             var record = Find(requestId);
-            return Result(record);
+            return Answer(Result(record));
         }
     }
 
@@ -615,6 +621,10 @@ public sealed class FakeCaState
                 .Where(r => query.NotAfterTo is null || r.NotAfter < query.NotAfterTo)];
         }
     }
+
+    private CaSubmitResult Answer(CaSubmitResult result) => AnswerCertificate is { } other && result.IsIssued
+        ? result with { CertificateDer = other.Length == 0 ? null : other }
+        : result;
 
     private FakeCaRecord Find(int requestId) =>
         _records.FirstOrDefault(r => r.RequestId == requestId) ?? throw new CertificateAuthorityException(CaErrorKind.NotFound);

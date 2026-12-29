@@ -2,7 +2,7 @@
   "Start" (CertificatesStartPageViewModel, docs/dev/p-certificate-services.md 3.4): the enterprise CAs with the health of their
   certificate and CRLs, the operator's roles and the pending requests; the certificates that expire within the threshold in
   the directory, the folder and the CA database; the checks' summary; the operator's enrollment-agent certificates; and the
-  button "Wystaw dla wielu osób…".
+  buttons "Wystaw dla wielu osób…" and "Wystaw certyfikat…".
 -->
 <UserControl x:Class="AdMng.App.Views.Pki.CertificatesStartView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -45,6 +45,10 @@
       <Button x:Name="IssueButton"
               Command="{Binding IssueCommand}"
               Content="{l:Tr CertWindow.Command.Issue}"
+              Style="{StaticResource ToolbarButton}" />
+      <Button x:Name="RequestCertificateButton"
+              Command="{Binding RequestCertificateCommand}"
+              Content="{l:Tr CertWindow.Command.Request}"
               Style="{StaticResource ToolbarButton}" />
       <c:ActionButton x:Name="RefreshButton"
                       CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"

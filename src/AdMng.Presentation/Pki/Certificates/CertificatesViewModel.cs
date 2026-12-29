@@ -164,15 +164,25 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
     }
 
     /// <summary>
-    /// The window's question before it closes (3.4): a reminder while generated passwords were neither shown nor copied or keys are
-    /// held – closing keeps everything in the connection, the window opened again shows it; nothing is cleared.
-    /// <para>Not asked while the window writes: <see cref="Feedback.RunningWork"/> then asks this before it stops anything, so the
-    /// reminder would keep <i>Stop and close</i> from stopping – the run would go on with the next person until it is answered,
-    /// and a No would leave it running. The reminder clears nothing, so nothing is lost without it.</para>
+    /// The window's questions before it closes (3.4). While <i>Wystaw certyfikat…</i> holds a <c>.pfx</c> it could not write (P2b:
+    /// it lives in this window and is lost with it), first the question to give it up – also while something else writes. Then a
+    /// reminder while generated passwords were neither shown nor copied or keys are held – closing keeps everything in the
+    /// connection, the window opened again shows it; nothing is cleared.
+    /// <para>The reminder is not asked while the window writes: <see cref="Feedback.RunningWork"/> then asks this before it stops
+    /// anything, so the reminder would keep <i>Stop and close</i> from stopping – the run would go on with the next person until
+    /// it is answered, and a No would leave it running. The reminder clears nothing, so nothing is lost without it.</para>
     /// </summary>
-    protected override Task<bool> CanCloseCoreAsync() => Feedback.RunningWork.HasRunningWrites(this)
-        ? Task.FromResult(true)
-        : Certificates.IssuanceSession.ConfirmCloseAsync(IssuanceCloseReason.CloseCertificatesWindow);
+    protected override async Task<bool> CanCloseCoreAsync()
+    {
+        if (PageOf(PkiPageKind.Request) is CertificatesRequestPageViewModel { HasUnwrittenPfx: true } request
+            && !await request.ConfirmDiscardAsync().ConfigureAwait(true))
+        {
+            return false;
+        }
+
+        return Feedback.RunningWork.HasRunningWrites(this)
+            || await Certificates.IssuanceSession.ConfirmCloseAsync(IssuanceCloseReason.CloseCertificatesWindow).ConfigureAwait(true);
+    }
 
     protected override void OnCultureChanged()
     {

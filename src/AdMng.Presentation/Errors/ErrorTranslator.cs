@@ -5,6 +5,7 @@ using AdMng.Core.Pki;
 using AdMng.Core.Pki.Ca;
 using AdMng.Core.Pki.Issuance;
 using AdMng.Core.Pki.KeyFiles;
+using AdMng.Core.Pki.Requests;
 using AdMng.Core.Schema;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Pki.Certificates;
@@ -217,13 +218,35 @@ public sealed class ErrorTranslator(ILocalizer localizer)
             return localizer[L.CertificatesIssue.NotAfterIssuance];
         }
 
+        if (string.Equals(result.ErrorMessage, BatchExecutor.ServerRequestPendingMessage, StringComparison.Ordinal))
+        {
+            return localizer[L.CertificatesRequest.FailureServerPending];
+        }
+
+        if (string.Equals(result.ErrorMessage, BatchExecutor.PfxNotWrittenMessage, StringComparison.Ordinal))
+        {
+            return TranslatePfxNotWritten(outcome?.ServerCertificate?.File);
+        }
+
         if (outcome?.Issuance is { Error: null, Failure: { } failure })
         {
             return TranslateIssuanceFailure(failure);
         }
 
+        if (outcome?.ServerCertificate is { Error: null, Failure: { } serverFailure } server)
+        {
+            return serverFailure == ServerCertificateFailure.FileNotWritable && server.File?.Error is { } why
+                ? localizer.Format(L.CertificatesRequest.FailureFileNotWritableBecause, TranslateKeyFile(why))
+                : localizer[L.CertificatesRequest.FailureKey(serverFailure)];
+        }
+
         return outcome?.Error is { } error ? TranslateCa(error, outcome.StatusCode) : TranslateFailure(result.ErrorKind, result.ErrorMessage);
     }
+
+    /// <summary>A server certificate issued whose <c>.pfx</c> was not written (P2b), with why when the write said it.</summary>
+    public string TranslatePfxNotWritten(KeyFileWriteOutcome? file) => file?.Error is { } error
+        ? localizer.Format(L.CertificatesRequest.FailurePfxNotWrittenBecause, TranslateKeyFile(error))
+        : localizer[L.CertificatesRequest.FailurePfxNotWritten];
 
     /// <summary>The text of a fixed message of a CA step (<c>BatchExecutor</c> and the CA exception), null for any other message.</summary>
     private string? TranslateCaStepMessage(string message)
@@ -233,6 +256,8 @@ public sealed class ErrorTranslator(ILocalizer localizer)
             BatchExecutor.KeyFilesNotWrittenMessage => L.CertificatesIssue.KeyFilesNotWritten,
             BatchExecutor.CertificateMayHaveBeenIssuedMessage => L.CertificatesIssue.MayHaveIssued,
             BatchExecutor.NotAfterIssuanceMessage => L.CertificatesIssue.NotAfterIssuance,
+            BatchExecutor.ServerRequestPendingMessage => L.CertificatesRequest.FailureServerPending,
+            BatchExecutor.PfxNotWrittenMessage => L.CertificatesRequest.FailurePfxNotWritten,
             _ => null,
         };
         if (key is not null)
@@ -245,6 +270,14 @@ public sealed class ErrorTranslator(ILocalizer localizer)
             if (string.Equals(message, BatchExecutor.IssuanceFailureMessage(failure), StringComparison.Ordinal))
             {
                 return TranslateIssuanceFailure(failure);
+            }
+        }
+
+        foreach (var failure in Enum.GetValues<ServerCertificateFailure>())
+        {
+            if (string.Equals(message, BatchExecutor.ServerCertificateFailureMessage(failure), StringComparison.Ordinal))
+            {
+                return localizer[L.CertificatesRequest.FailureKey(failure)];
             }
         }
 
@@ -269,6 +302,8 @@ public sealed class ErrorTranslator(ILocalizer localizer)
         KeyFileIssueCodes.InvalidName when Enum.TryParse<KeyFilePathProblem>(argument, out var problem) => L.CertificatesIssue.PathProblemKey(problem),
         KeyFileIssueCodes.AgentNotUsable => L.CertificatesIssue.AgentProblemKey(argument),
         KeyFileIssueCodes.TypedPasswordRefused => L.CertificatesIssue.PasswordProblemKey(argument),
+        RequestIssueCodes.PfxPathInvalid when Enum.TryParse<KeyFilePathProblem>(argument, out var path) => L.CertificatesIssue.PathProblemKey(path),
+        RequestIssueCodes.PfxFolderNotWritable when Enum.TryParse<KeyFileErrorKind>(argument, out var write) => L.CertificatesIssue.KeyFileErrorKey(write),
         KeyFileIssueCodes.FolderUnreadable when Enum.TryParse<KeyFileErrorKind>(argument, out var kind) => L.CertificatesIssue.KeyFileErrorKey(kind),
         CaIssueCodes.RoleMissing when Enum.TryParse<CaRoles>(argument, out var role) => L.CertificatesCa.RoleKey(role),
         CaIssueCodes.Unavailable when Enum.TryParse<CaClientState>(argument, out var state) => L.CertificatesCa.ClientStateKey(state),

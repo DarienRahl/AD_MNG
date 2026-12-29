@@ -32,7 +32,7 @@ public sealed class CertificatesPageItem : ObservableObject
 
     /// <summary>
     /// The page opens a group of the list (a separator above it): the P1 documents, the inventory (<i>W katalogu</i>, <i>W folderze</i>,
-    /// <i>W bazie urzędu</i>), the key files (<i>Wystaw dla wielu osób…</i>, <i>Utwórz .sig z pliku .pfx…</i>) and <i>Kontrole</i>.
+    /// <i>W bazie urzędu</i>), issuing (<i>Wystaw dla wielu osób…</i>, <i>Wystaw certyfikat…</i>, <i>Utwórz .sig z pliku .pfx…</i>) and <i>Kontrole</i>.
     /// </summary>
     public bool StartsGroup => Kind is PkiPageKind.Overview or PkiPageKind.InDirectory or PkiPageKind.Issue or PkiPageKind.Checks;
 
