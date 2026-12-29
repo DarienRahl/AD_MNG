@@ -56,4 +56,12 @@ public partial class ChangePlanPreviewWindow : Window, IDialogResultWindow
     internal TextBox PowerShellBox => Body.PowerShellBox;
 
     internal ListView ResultsList => Body.ResultsList;
+
+    internal ContentControl PasswordsNote => Body.PasswordsNote;
+
+    internal TabItem PasswordsTab => Body.PasswordsTab;
+
+    internal Button ExportPasswordsButton => Body.ExportPasswordsButton;
+
+    internal ListView PasswordsList => Body.PasswordsList;
 }

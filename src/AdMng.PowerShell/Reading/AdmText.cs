@@ -136,5 +136,47 @@ internal static class AdmText
         public const string PlanTargetInvalid = "Plan.Target.Invalid";
         public const string PlanNameEmpty = "Plan.Name.Empty";
         public const string PlanRenameOne = "Plan.Rename.One";
+
+        // New objects and passwords (R2b, docs/dev/r2b-powershell-create.md).
+        public const string PlanNewNameEmpty = "Plan.New.Name.Empty";
+        public const string PlanNewPathInvalid = "Plan.New.Path.Invalid";
+        public const string PlanNewNoDefaultContainer = "Plan.New.NoDefaultContainer";
+        public const string PlanNewManagerKind = "Plan.New.Manager.Kind";
+        public const string PlanNewManagedByKind = "Plan.New.ManagedBy.Kind";
+        public const string PlanNewAttributeSecret = "Plan.New.Attribute.Secret";
+        public const string PlanNewAttributeTwice = "Plan.New.Attribute.Twice";
+        public const string PlanNewAttributeBlocked = "Plan.New.Attribute.Blocked";
+        public const string PlanNewAttributeEmpty = "Plan.New.Attribute.Empty";
+        public const string PlanCellYesNo = "Plan.Cell.YesNo";
+        public const string PlanCellNumber = "Plan.Cell.Number";
+        public const string PlanCellGroupCategory = "Plan.Cell.GroupCategory";
+        public const string PlanCellTable = "Plan.Cell.Table";
+        public const string PlanOuProtectRefused = "Plan.New.Ou.ProtectRefused";
+        public const string PlanOuNotProtected = "Plan.New.Ou.NotProtected";
+        public const string PlanPasswordNotSecure = "Plan.Password.NotSecure";
+        public const string PlanPasswordEmpty = "Plan.Password.Empty";
+        public const string PlanPasswordBoth = "Plan.Password.Both";
+        public const string PlanPasswordNone = "Plan.Password.None";
+        public const string PlanPasswordLengthAlone = "Plan.Password.LengthAlone";
+        public const string PlanPasswordLength = "Plan.Password.Length";
+        public const string PlanPasswordPositional = "Plan.Password.Positional";
+        public const string PlanPasswordNotAUser = "Plan.Password.NotAUser";
+        public const string PlanEnabledWithoutPassword = "Plan.Password.EnabledWithout";
+        public const string PlanChangeAtLogonWithoutPassword = "Plan.Password.ChangeAtLogonWithout";
+        public const string PlanChangeNewUser = "Plan.Change.New.User";
+        public const string PlanChangeNewGroup = "Plan.Change.New.Group";
+        public const string PlanChangeNewContact = "Plan.Change.New.Contact";
+        public const string PlanChangeNewOrganizationalUnit = "Plan.Change.New.OrganizationalUnit";
+        public const string PlanChangeGroupType = "Plan.Change.GroupType";
+        public const string PlanChangePassword = "Plan.Change.Password";
+        public const string PlanChangeAtLogon = "Plan.Change.ChangeAtLogon";
+        public const string PlanRequired = "Plan.Required";
+        public const string PlanPasswordGenerated = "Plan.Password.Generated";
+        public const string PlanPasswordTyped = "Plan.Password.Typed";
+        public const string PlanScopeDomainLocal = "Plan.Scope.DomainLocal";
+        public const string PlanScopeGlobal = "Plan.Scope.Global";
+        public const string PlanScopeUniversal = "Plan.Scope.Universal";
+        public const string PlanCategorySecurity = "Plan.Category.Security";
+        public const string PlanCategoryDistribution = "Plan.Category.Distribution";
     }
 }

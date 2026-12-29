@@ -1,9 +1,11 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using AdMng.Core.Batch;
 using AdMng.Core.Batch.Pending;
 using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.MailAddresses;
+using AdMng.Core.Model;
 using AdMng.Core.PowerShell;
 using AdMng.Core.Templates;
 using AdMng.Presentation.Connections;
@@ -29,8 +31,9 @@ namespace AdMng.Presentation.Changes;
 /// Nothing is written before the operator presses Execute there; the execution is the preview's (CLAUDE.md rule 5).
 /// </summary>
 /// <remarks>
-/// <para>Pinned to the session of its window: after that session ended, nothing is planned and Preview is disabled (rule 4).
-/// Memory only: the set lives as long as the window and is never saved (rule 1).</para>
+/// <para>Pinned to the session of its window: after that session ended, nothing is planned and Preview is disabled (rule 4),
+/// and the typed passwords of the set are discarded. Memory only: the set lives as long as the window and is never saved
+/// (rule 1).</para>
 /// <para>Threads: <see cref="Changes"/>, <see cref="PlanAsync"/>, <see cref="Describe"/> and <see cref="RequestPreview"/> are
 /// called on the pipeline thread of the window's PowerShell and never wait for the UI thread; everything else is UI-thread. A
 /// change of the set reaches the properties through <see cref="IUiDispatcher"/>.</para>
@@ -172,6 +175,13 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
             return;
         }
 
+        if (_session() is null)
+        {
+            // No plan can be made with them any more. It raises Changed, which brings the next refresh here; also for a
+            // command that added one after the session ended.
+            Changes.DiscardSecrets();
+        }
+
         var changes = Changes.Snapshot();
         var operations = changes.Sum(c => c.Operations.Count);
         ObjectCount = changes.Count;
@@ -223,6 +233,7 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         Changes.Changed -= OnSetChanged;
         _lifetime.Cancel();
         _addressChecks.Dispose();
+        Changes.DiscardSecrets();
         lock (_issuesGate)
         {
             _issues.Clear();
@@ -257,7 +268,7 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
             // The panel says afterwards what this planning found about the objects that stay.
             Remember(changes, composed);
             Refresh();
-            preview = new ChangePlanPreviewViewModel(_services, plan.Engines, Request(composed with { Title = title }, title, session));
+            preview = new ChangePlanPreviewViewModel(_services, plan.Engines, Request(composed with { Title = title }, title, session, changes));
             await plan.Dialogs.ShowPlanPreviewAsync(preview).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -275,7 +286,9 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         {
             if (preview is not null)
             {
-                Changes.RemoveApplied([.. changes.Where(c => preview.AppliedObjects.Contains(c.Target.ObjectGuid))]);
+                // Also an object that was created although a later step failed: it exists, a second Create would fail.
+                Changes.RemoveApplied([.. changes.Where(c =>
+                    preview.AppliedObjects.Contains(c.Target.ObjectGuid) || preview.CreatedObjects.Contains(c.Target.ObjectGuid))]);
                 preview.Dispose();
             }
 
@@ -400,7 +413,10 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
                 change.Target.DistinguishedName,
                 string.Join(", ", change.Operations.Select(DescribeOperation)),
                 state,
-                note);
+                note)
+            {
+                IsNew = change.Operations is [NewObjectOperation],
+            };
         }
 
         return items;
@@ -439,8 +455,19 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         var warnings = new List<string>();
         Add(changes.Count(c => c.Operations.Any(o => o is DeleteOperation)), L.PendingPlan.WarningDelete);
         Add(changes.Count(c => c.Operations.Any(o => o is MoveOperation)), L.PendingPlan.WarningMove);
+        AddPasswords(changes.SelectMany(c => c.Operations).Select(PendingOperations.PasswordOf).OfType<PendingPassword>().ToList());
         Add(items.Count(i => i.State == PendingPlanItemState.Error), L.PendingPlan.WarningWillNotRun);
         return [.. warnings];
+
+        void AddPasswords(List<PendingPassword> passwords)
+        {
+            if (passwords.Count > 0)
+            {
+                var key = passwords.Any(p => p.IsGenerated) ? L.PendingPlan.WarningPasswordsGenerated : L.PendingPlan.WarningPasswords;
+                warnings.Add(localizer.Format(key,
+                    PageStatusText.Count(localizer, passwords.Count, L.PendingPlan.PasswordsOne, L.PendingPlan.PasswordsFew, L.PendingPlan.PasswordsMany)));
+            }
+        }
 
         void Add(int count, string key)
         {
@@ -451,7 +478,7 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
         }
     }
 
-    /// <summary>One operation of a command, without the values of attributes (the preview shows them).</summary>
+    /// <summary>One operation of a command, without the values of attributes (the preview shows them) and never a password.</summary>
     private string DescribeOperation(BatchOperation operation)
     {
         var localizer = _services.Localizer;
@@ -471,10 +498,41 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
             RenameOperation rename => localizer.Format(L.PendingPlan.OpRename, TemplateLiteral.Unescape(rename.NameTemplate)),
             DeleteOperation { IncludeSubtree: true } => localizer[L.PendingPlan.OpDeleteSubtree],
             DeleteOperation => localizer[L.PendingPlan.OpDelete],
+            NewObjectOperation create => DescribeNew(create),
+            PendingPasswordResetOperation reset =>
+                localizer[reset.Password.IsGenerated ? L.PendingPlan.OpResetPasswordGenerated : L.PendingPlan.OpResetPasswordTyped],
             _ => localizer[L.PendingPlan.OpOther],
         };
 
         static string Names(IReadOnlyList<string> dns) => string.Join(", ", dns.Select(NameOf));
+    }
+
+    /// <summary>"Create user, Generated password, Enable account": the kind, and of the account settings what matters.</summary>
+    private string DescribeNew(NewObjectOperation create)
+    {
+        var localizer = _services.Localizer;
+        var parts = new List<string>
+        {
+            localizer[create.Kind switch
+            {
+                ObjectKind.User => L.PendingPlan.OpNewUser,
+                ObjectKind.Group => L.PendingPlan.OpNewGroup,
+                ObjectKind.OrganizationalUnit => L.PendingPlan.OpNewOrganizationalUnit,
+                ObjectKind.Contact => L.PendingPlan.OpNewContact,
+                _ => L.PendingPlan.OpOther,
+            }],
+        };
+        if (create.Account is { Password: { } password })
+        {
+            parts.Add(localizer[password.IsGenerated ? L.PendingPlan.OpPasswordGenerated : L.PendingPlan.OpPasswordTyped]);
+        }
+
+        if (create.Account is { Enabled: true })
+        {
+            parts.Add(localizer[L.PendingPlan.OpEnable]);
+        }
+
+        return string.Join(", ", parts);
     }
 
     /// <summary>The name of the object with this DN (the value of its first RDN); the text itself when it is not a DN.</summary>
@@ -506,23 +564,40 @@ public sealed partial class PendingPlanViewModel : ObservableObject, IPowerShell
     /// <summary>The engine says a directory error to the operator: the text is in the window's language.</summary>
     private DirectoryException SessionEnded() => new(DirectoryErrorKind.Unknown, _services.Localizer[L.WindowSession.Ended]);
 
-    /// <summary>The request of the preview: a large or risky plan is confirmed by typing, like a batch of the batch editor.</summary>
-    private ChangePlanPreviewRequest Request(ChangePlan plan, string title, IDirectorySession session)
+    /// <summary>
+    /// The request of the preview: a large or risky plan is confirmed by typing, like a batch of the batch editor, and so is a
+    /// risky undo (the deletion of created objects). The objects with a generated password are named, so that the window hands
+    /// those passwords out.
+    /// </summary>
+    private ChangePlanPreviewRequest Request(ChangePlan plan, string title, IDirectorySession session, IReadOnlyList<PendingChange> changes)
     {
+        var confirmation = ConfirmationOf(plan, title, session);
+
         // A command (Invoke-AdmPlan) can open this preview while the operator is typing: Enter must not execute it.
-        var request = new ChangePlanPreviewRequest(plan, title) { ExecuteByEnter = false };
+        return new ChangePlanPreviewRequest(plan, title)
+        {
+            ExecuteByEnter = false,
+            ConfirmationText = confirmation?.Text,
+            ConfirmationMessage = confirmation?.Message,
+            UndoConfirmation = undo => ConfirmationOf(undo, undo.Title, session),
+            GeneratedPasswordObjects = changes
+                .Where(c => c.Operations.Any(o => PendingOperations.PasswordOf(o) is { IsGenerated: true }))
+                .Select(c => c.Target.ObjectGuid)
+                .ToFrozenSet(),
+        };
+    }
+
+    private PlanConfirmation? ConfirmationOf(ChangePlan plan, string title, IDirectorySession session)
+    {
         if (!ChangePlanRisk.NeedsTypedConfirmation(plan, _services.Settings.Current.ConfirmationThreshold))
         {
-            return request;
+            return null;
         }
 
         var executable = plan.ExecutableCount;
         var expected = executable.ToString(CultureInfo.InvariantCulture);
-        return request with
-        {
-            ConfirmationText = expected,
-            ConfirmationMessage = _services.Localizer.Format(L.Batch.ConfirmExecute, executable, title, expected, ConfirmationText.Domain(session)),
-        };
+        return new PlanConfirmation(expected,
+            _services.Localizer.Format(L.Batch.ConfirmExecute, executable, title, expected, ConfirmationText.Domain(session)));
     }
 
     /// <summary>What one planning of an object's operations found.</summary>

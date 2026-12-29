@@ -439,6 +439,21 @@ public static class IssueCodes
     /// </summary>
     public const string PendingPlanConflict = "PendingPlanConflict";
 
+    /// <summary>
+    /// Pending plan (docs/dev/r2b-powershell-create.md 4): another object of the plan gets the same name in the container or
+    /// the same logon name; the attribute says which.
+    /// </summary>
+    public const string PendingPlanDuplicate = "PendingPlanDuplicate";
+
+    /// <summary>
+    /// Pending plan, a warning: two new objects of the plan have the same values that identify a person (first and last name,
+    /// employee ID or number, e-mail address, mobile phone).
+    /// </summary>
+    public const string PendingPlanSamePerson = "PendingPlanSamePerson";
+
+    /// <summary>Pending plan: the typed password was discarded (the window's session ended), so the step cannot run.</summary>
+    public const string PendingPasswordDiscarded = "PendingPasswordDiscarded";
+
     // Password replication policy of a read-only domain controller (docs/dev/p6-aduc-tabs.md 3.3).
 
     /// <summary>The allowed list gets a privileged or very broad principal ({0} its name): its passwords could be cached on the RODC.</summary>

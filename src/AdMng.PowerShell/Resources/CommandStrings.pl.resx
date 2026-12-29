@@ -323,4 +323,124 @@
   <data name="Plan.Rename.One" xml:space="preserve">
     <value>Rename-AdmObject przyjmuje jeden obiekt: nic nie dodano.</value>
   </data>
+  <data name="Plan.New.Name.Empty" xml:space="preserve">
+    <value>Nazwa nowego obiektu jest pusta.</value>
+  </data>
+  <data name="Plan.New.Path.Invalid" xml:space="preserve">
+    <value>'{0}' nie jest nazwą wyróżniającą (-Path przyjmuje nazwę DN kontenera).</value>
+  </data>
+  <data name="Plan.New.NoDefaultContainer" xml:space="preserve">
+    <value>Nie udało się odczytać domyślnego kontenera Users domeny: podaj -Path.</value>
+  </data>
+  <data name="Plan.New.Manager.Kind" xml:space="preserve">
+    <value>'{0}' nie może być menedżerem: podaj użytkownika lub kontakt.</value>
+  </data>
+  <data name="Plan.New.ManagedBy.Kind" xml:space="preserve">
+    <value>'{0}' nie może tym zarządzać: podaj użytkownika, kontakt lub grupę.</value>
+  </data>
+  <data name="Plan.New.Attribute.Secret" xml:space="preserve">
+    <value>'{0}' przechowuje dane tajne: Sternik AD nie ustawia go. Hasło podaje się tylko jako SecureString, przez -AccountPassword lub -NewPassword.</value>
+  </data>
+  <data name="Plan.New.Attribute.Twice" xml:space="preserve">
+    <value>'{0}' podano dwa razy: w osobnym parametrze polecenia i w -OtherAttributes.</value>
+  </data>
+  <data name="Plan.New.Attribute.Blocked" xml:space="preserve">
+    <value>'{0}' nie można ustawić przez -OtherAttributes: ustawia go parametr polecenia lub katalog albo ten rodzaj obiektu go nie ma.</value>
+  </data>
+  <data name="Plan.New.Attribute.Empty" xml:space="preserve">
+    <value>'{0}': pusta wartość ani $null nie jest ustawiana; pomiń ten atrybut.</value>
+  </data>
+  <data name="Plan.Cell.YesNo" xml:space="preserve">
+    <value>Przyjmowane jest tylko True albo False (lub 1 albo 0). Pusta wartość oznacza ustawienie domyślne.</value>
+  </data>
+  <data name="Plan.Cell.Number" xml:space="preserve">
+    <value>Przyjmowana jest tylko liczba całkowita. Pusta wartość oznacza ustawienie domyślne.</value>
+  </data>
+  <data name="Plan.Cell.GroupCategory" xml:space="preserve">
+    <value>Przyjmowane jest tylko Security albo Distribution. Pusta wartość oznacza ustawienie domyślne.</value>
+  </data>
+  <data name="Plan.Cell.Table" xml:space="preserve">
+    <value>Przyjmowana jest tablica mieszająca (hashtable), a nie tekst. Bez dalszych atrybutów zostaw wartość pustą.</value>
+  </data>
+  <data name="Plan.New.Ou.ProtectRefused" xml:space="preserve">
+    <value>Ochrony przed przypadkowym usunięciem nie można tu ustawić. Utwórz jednostkę bez niej, a potem włącz ochronę na karcie Obiekt we właściwościach.</value>
+  </data>
+  <data name="Plan.New.Ou.NotProtected" xml:space="preserve">
+    <value>'{0}' nie będzie chroniona przed przypadkowym usunięciem. Włącz ochronę na karcie Obiekt we właściwościach po wykonaniu planu.</value>
+  </data>
+  <data name="Plan.Password.NotSecure" xml:space="preserve">
+    <value>-{0} przyjmuje tylko SecureString, na przykład (Read-Host -AsSecureString 'Hasło'). Tekst nie jest przyjmowany jako hasło; nic nie dodano do planu.</value>
+  </data>
+  <data name="Plan.Password.Empty" xml:space="preserve">
+    <value>-{0} dostał puste hasło: nic nie dodano do planu.</value>
+  </data>
+  <data name="Plan.Password.Both" xml:space="preserve">
+    <value>Podaj -{0} albo -GeneratePassword, nie oba naraz.</value>
+  </data>
+  <data name="Plan.Password.None" xml:space="preserve">
+    <value>Podaj nowe hasło: -NewPassword (SecureString, na przykład (Read-Host -AsSecureString 'Hasło')) lub -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Password.LengthAlone" xml:space="preserve">
+    <value>-PasswordLength dotyczy haseł generowanych: podaj też -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Password.Length" xml:space="preserve">
+    <value>-PasswordLength przyjmuje od {0} do {1} znaków.</value>
+  </data>
+  <data name="Plan.Password.Positional" xml:space="preserve">
+    <value>Polecenie nie przyjmuje kolejnego argumentu pozycyjnego. Hasło podaje się tylko jako SecureString, przez jego parametr, na przykład (Read-Host -AsSecureString 'Hasło'); nic nie dodano do planu.</value>
+  </data>
+  <data name="Plan.Password.NotAUser" xml:space="preserve">
+    <value>'{0}' nie jest użytkownikiem: hasło ustawia się tylko użytkownikom.</value>
+  </data>
+  <data name="Plan.Password.EnabledWithout" xml:space="preserve">
+    <value>Włączone konto wymaga hasła: podaj -AccountPassword lub -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Password.ChangeAtLogonWithout" xml:space="preserve">
+    <value>-ChangePasswordAtLogon wymaga hasła: podaj -AccountPassword lub -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Change.New.User" xml:space="preserve">
+    <value>Nowy użytkownik</value>
+  </data>
+  <data name="Plan.Change.New.Group" xml:space="preserve">
+    <value>Nowa grupa</value>
+  </data>
+  <data name="Plan.Change.New.Contact" xml:space="preserve">
+    <value>Nowy kontakt</value>
+  </data>
+  <data name="Plan.Change.New.OrganizationalUnit" xml:space="preserve">
+    <value>Nowa jednostka organizacyjna</value>
+  </data>
+  <data name="Plan.Change.GroupType" xml:space="preserve">
+    <value>Typ grupy</value>
+  </data>
+  <data name="Plan.Change.Password" xml:space="preserve">
+    <value>Hasło</value>
+  </data>
+  <data name="Plan.Change.ChangeAtLogon" xml:space="preserve">
+    <value>Zmiana hasła przy następnym logowaniu</value>
+  </data>
+  <data name="Plan.Required" xml:space="preserve">
+    <value>wymagana</value>
+  </data>
+  <data name="Plan.Password.Generated" xml:space="preserve">
+    <value>generowane</value>
+  </data>
+  <data name="Plan.Password.Typed" xml:space="preserve">
+    <value>wpisane</value>
+  </data>
+  <data name="Plan.Scope.DomainLocal" xml:space="preserve">
+    <value>lokalna w domenie</value>
+  </data>
+  <data name="Plan.Scope.Global" xml:space="preserve">
+    <value>globalna</value>
+  </data>
+  <data name="Plan.Scope.Universal" xml:space="preserve">
+    <value>uniwersalna</value>
+  </data>
+  <data name="Plan.Category.Security" xml:space="preserve">
+    <value>zabezpieczeń</value>
+  </data>
+  <data name="Plan.Category.Distribution" xml:space="preserve">
+    <value>dystrybucyjna</value>
+  </data>
 </root>

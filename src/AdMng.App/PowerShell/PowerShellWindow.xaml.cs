@@ -182,7 +182,11 @@ public partial class PowerShellWindow : Window, IDialogResultWindow
         }
     }
 
-    /// <summary>Opens the properties of the object selected in the pending plan; false when none is selected.</summary>
+    /// <summary>
+    /// Opens the properties of the object selected in the pending plan; false when none is selected. A new object is not in
+    /// the directory yet (<see cref="PendingPlanItem.IsNew"/>): there is nothing to open, and the key or the double click is
+    /// taken all the same, so that it does nothing.
+    /// </summary>
     private bool OpenPlanItem()
     {
         if (PlanList.SelectedItem is not PendingPlanItem item)
@@ -190,11 +194,19 @@ public partial class PowerShellWindow : Window, IDialogResultWindow
             return false;
         }
 
-        ViewModel.OpenObjectCommand.Execute(item.DistinguishedName);
+        if (!item.IsNew)
+        {
+            ViewModel.OpenObjectCommand.Execute(item.DistinguishedName);
+        }
+
         return true;
     }
 
     private void OnPlanItemDoubleClick(object sender, MouseButtonEventArgs e) => e.Handled = OpenPlanItem();
+
+    /// <summary><i>Open in the program</i> is for an object that exists.</summary>
+    private void OnPlanSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        PlanOpenMenu.IsEnabled = PlanList.SelectedItem is not PendingPlanItem { IsNew: true };
 
     private void OnPlanOpenClick(object sender, RoutedEventArgs e) => OpenPlanItem();
 

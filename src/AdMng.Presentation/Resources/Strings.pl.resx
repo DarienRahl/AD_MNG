@@ -37730,4 +37730,63 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>W Active Directory nie ma całego łańcucha urzędu: zapisany plik może być niepełny.</value>
   </data>
   <!-- Track P – issuance P2b : end -->
+  <!-- Track R – R2b create : begin -->
+  <data name="Issue.PendingPlanDuplicate" xml:space="preserve">
+    <value>Inny obiekt w oczekującym planie dostaje tę samą wartość atrybutu „{0}”.</value>
+  </data>
+  <data name="Issue.PendingPlanSamePerson" xml:space="preserve">
+    <value>Inny nowy obiekt w oczekującym planie wygląda na tę samą osobę (takie samo imię i nazwisko, identyfikator lub numer pracownika, adres e-mail albo telefon komórkowy). Sprawdź to przed wykonaniem planu.</value>
+  </data>
+  <data name="Issue.PendingPasswordDiscarded" xml:space="preserve">
+    <value>Hasło wpisane dla tej zmiany zostało usunięte z pamięci. Dodaj zmianę do planu ponownie.</value>
+  </data>
+  <data name="PendingPlan.Op.NewUser" xml:space="preserve">
+    <value>Utworzenie użytkownika</value>
+  </data>
+  <data name="PendingPlan.Op.NewGroup" xml:space="preserve">
+    <value>Utworzenie grupy</value>
+  </data>
+  <data name="PendingPlan.Op.NewOrganizationalUnit" xml:space="preserve">
+    <value>Utworzenie jednostki organizacyjnej</value>
+  </data>
+  <data name="PendingPlan.Op.NewContact" xml:space="preserve">
+    <value>Utworzenie kontaktu</value>
+  </data>
+  <data name="PendingPlan.Op.PasswordGenerated" xml:space="preserve">
+    <value>Hasło wygenerowane</value>
+  </data>
+  <data name="PendingPlan.Op.PasswordTyped" xml:space="preserve">
+    <value>Hasło wpisane</value>
+  </data>
+  <data name="PendingPlan.Op.ResetPasswordGenerated" xml:space="preserve">
+    <value>Resetowanie hasła (wygenerowane)</value>
+  </data>
+  <data name="PendingPlan.Op.ResetPasswordTyped" xml:space="preserve">
+    <value>Resetowanie hasła (wpisane)</value>
+  </data>
+  <data name="PendingPlan.Warning.Passwords" xml:space="preserve">
+    <value>Plan ustawia {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.PasswordsGenerated" xml:space="preserve">
+    <value>Plan ustawia {0}. Wygenerowane hasła pokaże okno podglądu po wykonaniu.</value>
+  </data>
+  <data name="PendingPlan.Passwords.One" xml:space="preserve">
+    <value>{0:N0} hasło</value>
+  </data>
+  <data name="PendingPlan.Passwords.Few" xml:space="preserve">
+    <value>{0:N0} hasła</value>
+  </data>
+  <data name="PendingPlan.Passwords.Many" xml:space="preserve">
+    <value>{0:N0} haseł</value>
+  </data>
+  <data name="PendingPlan.PasswordsTab" xml:space="preserve">
+    <value>Hasła</value>
+  </data>
+  <data name="PendingPlan.PasswordsExport" xml:space="preserve">
+    <value>Eksportuj wyniki…</value>
+  </data>
+  <data name="PendingPlan.PasswordsWhere" xml:space="preserve">
+    <value>Wygenerowane hasła są na karcie „Hasła”. Przed zamknięciem tego okna wyświetl, skopiuj lub wyeksportuj je.</value>
+  </data>
+  <!-- Track R – R2b create : end -->
 </root>

@@ -24,12 +24,12 @@ public sealed class CommandCatalogTests
         "Out-AdmGrid", "Open-AdmObject", "Export-AdmList",
     ];
 
-    /// <summary>The commands of R2a: they add operations to the pending plan, show it, empty it or open its preview.</summary>
+    /// <summary>The commands of R2a and R2b: they add operations to the pending plan, show it, empty it or open its preview.</summary>
     private static readonly string[] ExpectedPlan =
     [
         "Set-AdmObject", "Enable-AdmAccount", "Disable-AdmAccount", "Unlock-AdmAccount", "Add-AdmGroupMember",
-        "Remove-AdmGroupMember", "Move-AdmObject", "Rename-AdmObject", "Remove-AdmObject", "Show-AdmPlan", "Clear-AdmPlan",
-        "Invoke-AdmPlan",
+        "Remove-AdmGroupMember", "Move-AdmObject", "Rename-AdmObject", "Remove-AdmObject", "New-AdmUser", "New-AdmGroup",
+        "New-AdmOrganizationalUnit", "New-AdmContact", "Set-AdmAccountPassword", "Show-AdmPlan", "Clear-AdmPlan", "Invoke-AdmPlan",
     ];
 
     /// <summary>The only verbs of R1's commands: they read, search or report.</summary>

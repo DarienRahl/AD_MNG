@@ -41,9 +41,10 @@ public sealed class ShowAdmPlanCommand : AdmPlanCmdlet
             return;
         }
 
+        var operations = changes.ToDictionary(c => c.Target.ObjectGuid, c => c.Operations);
         foreach (var obj in plan.Objects)
         {
-            foreach (var row in AdmPlanRows.Of(obj, context.Reader.Schema, UiCulture, host.Describe))
+            foreach (var row in AdmPlanRows.Of(obj, operations[obj.ObjectGuid ?? Guid.Empty], context.Reader.Schema, UiCulture, host.Describe))
             {
                 WriteObject(row);
             }

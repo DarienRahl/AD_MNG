@@ -46,9 +46,32 @@ public static partial class L
         public const string OpDeleteSubtree = "PendingPlan.Op.DeleteSubtree";
         public const string OpOther = "PendingPlan.Op.Other";
 
+        // A new object and a password reset of the plan (R2b). A password is only ever "generated" or "typed".
+        public const string OpNewUser = "PendingPlan.Op.NewUser";
+        public const string OpNewGroup = "PendingPlan.Op.NewGroup";
+        public const string OpNewOrganizationalUnit = "PendingPlan.Op.NewOrganizationalUnit";
+        public const string OpNewContact = "PendingPlan.Op.NewContact";
+        public const string OpPasswordGenerated = "PendingPlan.Op.PasswordGenerated";
+        public const string OpPasswordTyped = "PendingPlan.Op.PasswordTyped";
+        public const string OpResetPasswordGenerated = "PendingPlan.Op.ResetPasswordGenerated";
+        public const string OpResetPasswordTyped = "PendingPlan.Op.ResetPasswordTyped";
+
         // Warnings of the panel; {0} = the objects ("2 objects").
         public const string WarningDelete = "PendingPlan.Warning.Delete";
         public const string WarningMove = "PendingPlan.Warning.Move";
         public const string WarningWillNotRun = "PendingPlan.Warning.WillNotRun";
+
+        // How many passwords the plan sets; {0} = the passwords ("2 passwords").
+        public const string WarningPasswords = "PendingPlan.Warning.Passwords";
+        public const string WarningPasswordsGenerated = "PendingPlan.Warning.PasswordsGenerated";
+        public const string PasswordsOne = "PendingPlan.Passwords.One";
+        public const string PasswordsFew = "PendingPlan.Passwords.Few";
+        public const string PasswordsMany = "PendingPlan.Passwords.Many";
+
+        // The "Passwords" tab of the change plan preview: the passwords the plan generated (R2b), and the line on the
+        // results tab that says where they are. The hint of the tab is ObjectDialogs.GeneratedPasswordsHint.
+        public const string PasswordsTab = "PendingPlan.PasswordsTab";
+        public const string PasswordsExport = "PendingPlan.PasswordsExport";
+        public const string PasswordsWhere = "PendingPlan.PasswordsWhere";
     }
 }

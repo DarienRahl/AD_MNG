@@ -62,7 +62,7 @@ i wiadomości do użytkowników. Osobna usługa, **Sternik Watchdog**, całą do
   <tr>
     <td width="33%" valign="top"><b>👥 Konta z Excela</b><br>Arkusz z kadr wklejony do kreatora: użytkownicy, kontakty, grupy lub komputery z nazwami z reguł i licznikiem (kd201…), każdy wiersz sprawdzony przed zapisem, najpierw jedno konto na próbę, cofnięcie.</td>
     <td width="33%" valign="top"><b>🏛 Usługi certyfikatów</b><br>PKI lasu tylko do odczytu: urzędy, szablony i to, kto naprawdę może się zarejestrować, zdrowie jak w pkiview.msc, przegląd bezpieczeństwa ESC z naprawą uwag o szablonach przez plan zmian, gotowość na silne mapowanie.</td>
-    <td width="33%" valign="top"><b>⌨ Okno PowerShell</b><br>PowerShell 7 przy oknie połączenia: polecenia odczytu na tym samym DC i koncie, zmiany zbierane w planie do podglądu, bez historii na dysku.</td>
+    <td width="33%" valign="top"><b>⌨ Okno PowerShell</b><br>PowerShell 7 przy oknie połączenia: polecenia odczytu na tym samym DC i koncie, zmiany, nowe obiekty i resety haseł zbierane w planie do podglądu, bez historii na dysku.</td>
   </tr>
 </table>
 
@@ -324,12 +324,15 @@ Szczegóły: [ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e
   oknie połączenia, z własnymi poleceniami odczytu Sternika AD (`Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
   `Get-AdmGroupMember -Recursive`, `Search-AdmObject` …), które korzystają z sesji okna – ten sam kontroler domeny i to samo
   konto, każda wartość zabezpieczona, wyniki jako zwykłe obiekty otwierane w siatce i połączone z obiektem. Polecenia
-  zmieniające obiekty (`Set-AdmObject`, `Disable-AdmAccount`, członkowie grup, przeniesienie, zmiana nazwy, usunięcie) tylko
-  dodają do oczekującego planu zmian, który podgląda się i wykonuje z jego panelu. Okno działa domyślnie w trybie
+  zmieniające obiekty (`Set-AdmObject`, `Disable-AdmAccount`, członkowie grup, przeniesienie, zmiana nazwy, usunięcie) albo
+  je tworzące (`New-AdmUser`, `New-AdmGroup`, `New-AdmOrganizationalUnit`, `New-AdmContact`) i resetujące hasła
+  (`Set-AdmAccountPassword`) tylko dodają do oczekującego planu zmian, który podgląda się i wykonuje z jego panelu; hasło
+  przyjmowane jest tylko jako SecureString albo generuje je plan, a wygenerowane hasła podaje okno podglądu po wykonaniu.
+  Okno działa domyślnie w trybie
   ConstrainedLanguage (tryb zaufany na życzenie) i ma zamkniętą listę poleceń: bez zadań w tle i bez poleceń zapisujących
   pliki poza eksportem, o który prosi operator (`Export-AdmList`, `Start-Transcript -Path`). Nie wczytuje profili, nie
-  zapisuje historii na dysku i wyraźnie mówi, gdy zasady grupy rejestrują PowerShell. Tworzenie obiektów i hasła w planie
-  oraz moduły RSAT to następne etapy.
+  zapisuje historii na dysku i wyraźnie mówi, gdy zasady grupy rejestrują PowerShell. Reszta R2
+  i moduły RSAT to następne etapy.
 
 Szczegóły: [ścieżka R](#ścieżka-r--okno-powershell--r1-część-r2-), [docs/POWERSHELL.md](docs/POWERSHELL.md).
 
@@ -550,7 +553,7 @@ flowchart TB
 | E | Dzienniki zdarzeń: czytnik i analiza (ścieżka równoległa) | Czytanie dzienników zdarzeń DC, serwerów, stacji i plików `.evtx` z poziomu programu (dowolny kanał, wspólna oś czasu wielu komputerów, objaśnione pola i obiekty AD) oraz analizy: źródło blokady konta, rozpylanie haseł, Kerberos/RC4, NTLMv1, podpisywanie LDAP („kto przestanie działać”), historia logowań, zmiany kont i grup, GPO na komputerze, zdrowie DC, integralność inspekcji; osobno od Watchdoga, bez zapisu na dysku | 🟡 (E1 – czytnik –, E2 – źródło blokady konta, nieudane logowania oraz historia konta i grup – i pierwszy etap E3 – gotowość na utwardzenie dla RC4, NTLM i podpisywania LDAP –: zaimplementowane, czekają na pilotaż na Windows Server AD) |
 | P | Urząd certyfikacji (AD CS) i certyfikaty (ścieżka równoległa) | Przegląd PKI lasu na żywo z LDAP (urzędy, szablony z odczytanymi flagami i tym, kto może się zarejestrować, NTAuth, AIA, listy CRL, OID) ze zdrowiem w stylu `pkiview.msc`; przegląd bezpieczeństwa ESC1–ESC17 z naprawą w AD przez plan zmian z cofnięciem; karty *Opublikowane certyfikaty*, *Mapowania nazw* (silne mapowanie, KB5014754) i *Poświadczenia kluczy*, certyfikaty LDAPS/KDC na DC; osobne okno *Certyfikaty* z certyfikatami w katalogu, w folderze i w bazie urzędu; certyfikaty do podpisu dokumentów dla wielu osób naraz – w imieniu każdej z nich przez agenta rejestracji, z kluczem tylko w pamięci, z plikami `.pfx` i z hasłem dla każdej osoby – zamiast skryptów (pliki `.sig` w późniejszym wydaniu); wystawianie certyfikatów z szablonów urzędu, z objaśnieniem wymagań szablonu (dla użytkowników, komputerów, serwerów WWW z SAN i DC, z wniosków PKCS#10 z dowolnego systemu, w imieniu innych przez agenta rejestracji; odnowienie, żądania oczekujące) – także certyfikat HTTPS usługi Watchdog z wniosku hosta i certyfikat podpisywania kodu dla Sternika AD – jako akcja planu zmian z podglądem i audytem; praca z urzędem przez DCOM z kontem okna (wystawione, oczekujące, odwołane, zatwierdzanie, odwołanie, publikacja CRL); powiązania z Watchdogiem, dziennikami zdarzeń, GPO i powiadomieniami | 🟡 (P1 – przegląd PKI tylko do odczytu z LDAP: urzędy, NTAuth, listy CRL, zdrowie, certyfikaty LDAPS DC, szablony z uprawnieniami do rejestracji, przegląd bezpieczeństwa ESC, raport gotowości na silne mapowanie i NTAuth, karty certyfikatów na kontach: zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem: 🟡 wydane w 1.1.0, jeszcze nie uruchamiane na urzędzie przedsiębiorstwa; P3 – pierwsza część (naprawa uwag o szablonach certyfikatów przez plan zmian): zaimplementowana, czeka na pilotaż; P2b – pierwsza część (jeden certyfikat z pliku żądania albo dla serwera): zaimplementowana, czeka na pilotaż; reszta P2b i P3, P4b, P5: ⬜) |
 | N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | 🟡 (pierwsza część N1 – strefy i rekordy DNS z AD, z wyszukiwaniem i eksportem CSV, oraz przegląd bezpieczeństwa DNS (*Narzędzia → Przegląd bezpieczeństwa DNS…*) – i pierwsza część N2 – zmiany rekordów w strefach AD przez plan zmian: zbudowane, nikt jeszcze nie widział ich na ekranie, nie próbowano z serwerem DNS Windows; instrukcja: [DNS.md](docs/DNS.md); pierwsza część N4 – DHCP tylko do odczytu: serwery z autoryzacją z AD, zakresy, opcje, dzierżawy i rezerwacje przez WinRM (*Narzędzia → Serwery DHCP…*) – zbudowana, nikt jeszcze nie widział jej na ekranie, nie próbowano na serwerze DHCP Windows; instrukcja: [DHCP.md](docs/DHCP.md); reszta N1, N2 i N4, N3 i N5: ⬜) |
-| R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia Sternika AD i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu oraz pierwsza część R2 – zmiany istniejących obiektów przez oczekujący plan: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); reszta R2, R3: ⬜) |
+| R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia Sternika AD i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu oraz większość R2 – zmiany istniejących obiektów, nowi użytkownicy, grupy, jednostki organizacyjne i kontakty oraz resety haseł przez oczekujący plan: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); reszta R2, R3: ⬜) |
 | V | Odnowa interfejsu: wygląd, animacje, ikony (ścieżka równoległa) | Ten sam szkielet strony wszędzie (nagłówek strony z opisem i odnośnikiem do instrukcji, jeden wiersz stanu, karta paska narzędzi, treść), przycisk akcji z anulowaniem, wyszukiwanie w pasku tytułu – polecenia, strony, ustawienia i obiekty (Ctrl+K), obszary programu na widoku i strona startowa po połączeniu, jeden pasek listy, ustawienia jako karty, jeden styl okien dialogowych; tokeny projektowe (jasny, ciemny, wysoki kontrast, Mica tam, gdzie Windows ją daje, zwarta gęstość), katalog krótkich animacji z ustawieniem ograniczenia ruchu i nowy zestaw kolorowych ikon narysowanych dla projektu; wzorem łatwości obsługi są *Harden System Security* i *AppControl Manager*, bez kopiowania ich grafiki | 🟡 etapy V1 i V2 zbudowane: kolorowe ikony, tokeny projektowe i panele okna głównego, pierwsze animacje, ustawienia *Ikony*, *Tło* i *Animacje*; wiersz stanu, przycisk akcji z anulowaniem, plakietki stanu, puste listy i wiersze zastępcze na każdej stronie i w każdym oknie, a postęp na przycisku paska zadań w każdym oknie, które go ma – 18 z 41; okno dialogowe bez własnego przycisku pokazuje swój postęp tylko w wierszu stanu (V2 nie był jeszcze oglądany na ekranie); etap V5a – ustawienia jako karty, okno ustawień z wyszukiwaniem, eksportem i importem oraz nowymi ustawieniami – w 1.0.0, jeszcze nie oglądany na ekranie (notatka projektowa: [v5-settings.md](docs/dev/v5-settings.md)); V3–V7 zaplanowane (notatka projektowa: [v-interface-renewal.md](docs/dev/v-interface-renewal.md)) |
 | S | Stabilizacja i gotowość do pilotażu (etap) | Wiarygodne testy, sprawdzenie gotowości środowiska, zgłaszanie problemów bez danych katalogu, jedna lista kontrolna pilotażu na Windows Server AD | 🟡 (lista kontrolna: [PILOTAZ.md](docs/PILOTAZ.md)) |
 
@@ -3149,8 +3152,8 @@ wtedy, gdy operator go wskaże. **Odczyty działają od razu, zapisy nigdy nie i
 operator ogląda w podglądzie i wykonuje – z audytem, cofnięciem i historią PowerShell; pozostałe polecenia zapisu RSAT
 okno odrzuca. Zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie łączą się z DC okna
 (`ActiveDirectory` także z poświadczeniami okna). Ścieżka równoległa; **R1 jest zbudowane** (okno i polecenia odczytu), tak jak
-**pierwsza część R2** (zmiany istniejących obiektów przez oczekujący plan); nikt jeszcze nie widział ich na ekranie, zob. listę
-etapów. Reszta R2 i R3 są zaplanowane. Korzysta
+**dwie części R2** (zmiany istniejących obiektów oraz nowe obiekty i resety haseł przez oczekujący plan); nikt jeszcze nie
+widział ich na ekranie, zob. listę etapów. Reszta R2 i R3 są zaplanowane. Korzysta
 z potoku zmian (faza 2), wielu połączeń naraz (osobne okno na połączenie) i eksportu list; osadzony PowerShell dzieli ze
 ścieżką C. Decyzje właściciela: [ADR-0010](docs/adr/0010-okno-powershell-osadzony-silnik.md); projekt R1:
 [dev/r1-powershell-window.md](docs/dev/r1-powershell-window.md).
@@ -3182,9 +3185,10 @@ etapy</summary>
 #### Zapis przez plan zmian
 
 - **Polecenia zapisu nigdy nie zmieniają AD od razu.** `Set-AdmObject`, `New-AdmUser`, `New-AdmGroup`,
-  `Remove-AdmObject`, `Move-AdmObject`, `Rename-AdmObject`, `Add-AdmGroupMember`, `Remove-AdmGroupMember`,
-  `Enable-AdmAccount`, `Disable-AdmAccount`, `Unlock-AdmAccount`, `Reset-AdmPassword` (nazwy zarezerwowane dla R2) dodają
-  operacje do **oczekującego planu zmian** okna i wypisują, co dodały (obiekt, atrybut, przed → po).
+  `New-AdmOrganizationalUnit`, `New-AdmContact`, `Remove-AdmObject`, `Move-AdmObject`, `Rename-AdmObject`,
+  `Add-AdmGroupMember`, `Remove-AdmGroupMember`, `Enable-AdmAccount`, `Disable-AdmAccount`, `Unlock-AdmAccount` i
+  `Set-AdmAccountPassword` dodają operacje do **oczekującego planu zmian** okna i wypisują, co dodały (obiekt, atrybut,
+  przed → po).
 - **Panel oczekującego planu** obok konsoli: liczba operacji, *Podgląd…* (podgląd różnic, walidacja i potwierdzenia
   takie same jak w edycji zbiorczej – próg liczby obiektów, usuwanie, przenoszenie, resety haseł), *Wykonaj*, *Wyczyść*;
   w konsoli `Show-AdmPlan`, `Clear-AdmPlan` i `Invoke-AdmPlan`, który tylko otwiera podgląd – wykonanie zawsze po
@@ -3352,9 +3356,11 @@ etapy</summary>
 - 🟡 **R2** – zapis przez plan zmian: polecenia zapisu Sternika AD dodające operacje do oczekującego planu, panel
   oczekującego planu z podglądem i wykonaniem przez potok (audyt, cofnięcie, historia PowerShell), kopiowanie poleceń z
   historii potoku do okna. **Zbudowane:** `Set-AdmObject`, włączanie, wyłączanie i odblokowanie kont, członkowie grup,
-  przeniesienie, zmiana nazwy, usunięcie, `Show-AdmPlan`, `Clear-AdmPlan`, `Invoke-AdmPlan`, panel i podgląd; **jeszcze
-  nie:** tworzenie obiektów, hasła, usuwanie pojedynczego obiektu z planu, kopiowanie z historii. Projekt:
-  [dev/r2-powershell-writes.md](docs/dev/r2-powershell-writes.md).
+  przeniesienie, zmiana nazwy, usunięcie, nowi użytkownicy, grupy, jednostki organizacyjne i kontakty, resety haseł (hasło jako
+  SecureString albo generowane, wygenerowane w podglądzie po wykonaniu), `Show-AdmPlan`, `Clear-AdmPlan`, `Invoke-AdmPlan`,
+  panel i podgląd; **jeszcze nie:** usuwanie pojedynczego obiektu z planu, kopiowanie z historii, użycie nowego obiektu w tym
+  samym planie, ochrona nowej jednostki przed usunięciem. Projekt: [dev/r2-powershell-writes.md](docs/dev/r2-powershell-writes.md)
+  i [dev/r2b-powershell-create.md](docs/dev/r2b-powershell-create.md).
 - **R3** – moduły RSAT: `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z
   poświadczeniami okna), dysk `AD:` na DC okna tylko do odczytu, tłumaczenie rozpoznanych poleceń zapisu RSAT na plan
   zmian i odmowa z wyjaśnieniem dla pozostałych; fragmenty kodu zapisywane w ustawieniach (tylko kod wpisany przez
@@ -3396,7 +3402,7 @@ Właściciel rozstrzygnął te sprawy dla R1 (uzasadnienie i alternatywy:
 - **Nazwy i skrót:** przedrostek `Adm`; R1 buduje `Get-AdmObject`, `Get-AdmUser`, `Get-AdmGroup`, `Get-AdmComputer`,
   `Get-AdmGroupMember` (`-Recursive`), `Search-AdmObject`, `Get-AdmVersion`, `Out-AdmGrid`, `Open-AdmObject` i
   `Export-AdmList`; nazwy
-  poleceń zapisu powyżej pozostają zarezerwowane dla R2. Skrót okna to **Ctrl+Shift+P** (żaden istniejący skrót go nie
+  poleceń zapisu należą do R2 (reset hasła to `Set-AdmAccountPassword`, jak w RSAT). Skrót okna to **Ctrl+Shift+P** (żaden istniejący skrót go nie
   używa).
 - **Edytor wiersza:** własna kontrolka WPF bez nowej zależności; uzupełnianie poleceń, parametrów i zmiennych przez silnik
   oraz uzupełnianie parametrów poleceń Sternika AD (nazwy atrybutów ze schematu sesji w pamięci, DN z tego, co sesja już
@@ -3800,11 +3806,11 @@ działa.
   LockoutStatus, EventCombMT i Podglądem zdarzeń potwierdzi pilotaż. Odczyt działa tylko przez RPC (WinRM później);
   powiązanie kanału LDAP, NTLM/Operational, zdarzenia KDC, dzienniki serwerów członkowskich i zdrowie DC – w kolejnych
   etapach ([DZIENNIKI-ZDARZEN.md, rozdział 9](docs/DZIENNIKI-ZDARZEN.md#9-ograniczenia-i-pilotaż)).
-- **Okno PowerShell (R1 i pierwsza część R2) – nikt go jeszcze nie oglądał na ekranie.** Silnik, polecenia i okno
-  sprawdzają testy automatyczne na Linuksie i Windows. Kolorowany tekst, listę uzupełnień, panel oczekującego planu,
-  czytnik ekranu, prawdziwe rejestrowanie z zasad grupy, WDAC/AppLocker i prawdziwy Windows Server AD sprawdzi pilotaż.
-  Przez oczekujący plan przechodzą tylko zmiany istniejących obiektów: nadal brakuje tworzenia obiektów, haseł i modułów
-  RSAT (reszta R2 oraz R3). PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB
+- **Okno PowerShell (R1 i części R2) – nikt go jeszcze nie oglądał na ekranie.** Silnik, polecenia i okno
+  sprawdzają testy automatyczne na Linuksie i Windows; testy interfejsu nowych obiektów i wygenerowanych haseł nie były jeszcze
+  uruchomione na Windows. Kolorowany tekst, listę uzupełnień, panel oczekującego planu i hasła w podglądzie, czytnik ekranu,
+  prawdziwe rejestrowanie z zasad grupy, WDAC/AppLocker i prawdziwy Windows Server AD (ustawianie haseł przez LDAPS i
+  podpisywane LDAP, zasady haseł i prawa do tworzenia na DC) sprawdzi pilotaż. Nadal brakuje części R2 oraz modułów RSAT (R3). PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB
   ([POWERSHELL.md, rozdział 13](docs/POWERSHELL.md#13-ograniczenia-i-pilotaż)).
 - **Odnowa interfejsu (V1, V2) – sprawdzona testami, nie na oko.** Wiersza stanu, przycisków akcji, plakietek, pustych
   list, animacji, tła Mica, wysokiego kontrastu i postępu na pasku zadań nikt jeszcze nie oglądał na ekranie ani nie
@@ -4074,7 +4080,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | ⚙ [Ustawienia](docs/USTAWIENIA.md) | okno ustawień: jedenaście kategorii i każde ustawienie z wartością domyślną, wyszukiwanie, znaczniki i zapisywanie, przywracanie wartości domyślnych, eksport i import, co jest zapisywane i gdzie |
 | 🌐 [DNS](docs/DNS.md) | strefy i rekordy DNS z AD: lista stref, rekordy strefy, wyszukiwanie we wszystkich strefach, rekordy przedawnione i usunięte, eksport, przegląd bezpieczeństwa DNS (rozdział 7), zmiany rekordów przez plan zmian (rozdział 8), czego ten etap nie obejmuje |
 | 🔌 [DHCP](docs/DHCP.md) | serwery DHCP, tylko odczyt: serwery z autoryzacją z AD, czego wymaga odczyt serwera, zakresy i opcje, dzierżawy, rezerwacje i wyszukiwanie po nazwie, adresie IP lub MAC, uwagi, eksport, czego ten etap nie obejmuje |
-| ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etapy R1 i R2a): otwieranie, polecenia odczytu Sternika AD z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, zmiany obiektów przez oczekujący plan, klawiatura, rozwiązywanie problemów, pilotaż |
+| ⌨ [Okno PowerShell](docs/POWERSHELL.md) | okno *PowerShell* (etapy R1, R2a i R2b): otwieranie, polecenia odczytu Sternika AD z przykładami, znaki specjalne, wyniki i siatka, eksport, historia tylko w pamięci, ConstrainedLanguage i tryb zaufany, co robi z oknem rejestrowanie z zasad grupy, zmiany i tworzenie obiektów oraz resety haseł przez oczekujący plan, klawiatura, rozwiązywanie problemów, pilotaż |
 | ✅ [Pilotaż](docs/PILOTAZ.md) | lista kontrolna pilotażu na Windows Server AD: środowisko, sprawdzenie gotowości, scenariusze z narzędziem Microsoftu do porównania, zgłaszanie problemów, wyniki |
 | 🧪 [Laboratorium testowe](tools/testlab/README.pl.md) | Samba AD DC z danymi „polskiej firmy”; [Watchdog w laboratorium](tools/testlab/watchdog/README.pl.md) |
 | 🧑‍💻 [Notatki dla deweloperów](CLAUDE.md) | zasady, układ projektów, polecenia, konwencje |

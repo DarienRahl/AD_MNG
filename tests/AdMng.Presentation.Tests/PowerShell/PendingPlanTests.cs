@@ -16,7 +16,7 @@ namespace AdMng.Presentation.Tests.PowerShell;
 /// shows, what it plans for the engine, its preview and confirmation, what leaves it after an execution and when the window asks
 /// before it is closed - over the real planner, executor and rollback of the fake directory.
 /// </summary>
-public sealed class PendingPlanTests
+public sealed partial class PendingPlanTests
 {
     private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl-PL");
 

@@ -193,11 +193,11 @@ nie powstaje żaden plik. Ograniczenia i szczegóły: [CERTYFIKATY.md, rozdział
   [KORESPONDENCJA.md, rozdział 14](KORESPONDENCJA.md#14-lista-kontrolna-pilotażu) – klasyczny Outlook 32- i 64-bitowy,
   wysyłka jako i w imieniu, obrazy, głosowania, Exchange lokalny i Online.
 
-### 3.7 Okno PowerShell (R1, R2a)
+### 3.7 Okno PowerShell (R1, R2a, R2b)
 
 Okno samo niczego nie zmienia w AD: polecenia zmieniające tylko zbierają operacje w planie, który wykonuje operator.
 Nikt jeszcze nie widział go na ekranie, więc pierwsze scenariusze dotyczą patrzenia. Uruchom je raz kontem helpdesku i raz
-administratorem pilotażu; scenariusze PW13–PW14 – w jednostce testowej, bo zmieniają obiekty.
+administratorem pilotażu; scenariusze PW13–PW15 – w jednostce testowej, bo zmieniają obiekty.
 
 | # | Scenariusz | Oczekiwany wynik | Porównaj z |
 |---|---|---|---|
@@ -215,6 +215,7 @@ administratorem pilotażu; scenariusze PW13–PW14 – w jednostce testowej, bo 
 | PW12 | Bez żadnej zasady rejestrowania bloków skryptów i bez sekcji `ScriptBlockLogging` we własnym `powershell.config.json`, na komputerze, na którym zarejestrowano dostawcę zdarzeń PowerShell 7 (PowerShell 7 zainstalowany z pakietu MSI z domyślnymi opcjami albo `RegisterManifest.ps1` z folderu PowerShell 7 uruchomiony jako administrator): wykonaj `Write-Output 'Add-Type'`; potem włącz zasadą grupy *Turn on PowerShell Script Block Logging* (PowerShell Core), uruchom Sternika AD ponownie i wykonaj `Get-AdmUser <konto>` | bez zasady pierwszy wiersz jest w dzienniku ostrzeżeniem 4104 (`Add-Type` to słowo z listy silnika); przy zasadzie uwaga okna mówi, że rejestrowanie bloków skryptów jest włączone, a każdy wykonany wiersz, także drugi, jest w dzienniku (zdarzenie 4104) | dziennik *PowerShellCore/Operational* |
 | PW13 | W jednostce testowej: `Get-AdmUser -SearchBase '<jednostka>' \| Disable-AdmAccount`, `Add-AdmGroupMember`, `Move-AdmObject`, `Remove-AdmObject` (konto testowe), potem panel planu, **Podgląd…** i `Invoke-AdmPlan`; w podglądzie najpierw **Enter**, potem *Wykonaj* | przed *Wykonaj* w AD nic się nie zmienia (sprawdź w programie); panel liczy zmiany i obiekty, ostrzega o usunięciach i przeniesieniach; **Enter** nie wykonuje planu; po wykonaniu udane obiekty znikają z planu, a dziennik sesji i historia PowerShell mają wpisy; *Cofnij* działa | lista obiektów, dziennik sesji |
 | PW14 | W trybie domyślnym: `([adsi]'LDAP://<dn konta testowego>').SetInfo()`, `[cimsession]::Create('<DC>')`; potem to samo po włączeniu trybu zaufanego | w trybie domyślnym oba są odrzucane (*… only on core types in this language mode*) i nic w AD się nie zmienia; w trybie zaufanym działają jak w PowerShellu | *Edytor atrybutów* |
+| PW15 | W jednostce testowej: `New-AdmUser 'Test Nowy' -SamAccountName test.nowy -Path '<jednostka>' -GeneratePassword -Enabled $true`, kilka osób z pliku przez `Import-Csv … \| New-AdmUser`, `New-AdmGroup`, `New-AdmOrganizationalUnit`, `New-AdmContact`, `Set-AdmAccountPassword` (konto testowe: `-GeneratePassword` i `-NewPassword (Read-Host -AsSecureString 'Hasło')`); potem **Podgląd…** i *Wykonaj*; to samo przez LDAPS; hasło za słabe dla domeny; pierwsze logowanie nowego konta; UPN zajęty w innej domenie lasu (jeśli jest) | przed *Wykonaj* w AD nic się nie zmienia; po wykonaniu obiekty istnieją, konta z `-Enabled $true` są włączone i przy pierwszym logowaniu żądają zmiany hasła; wygenerowane hasła są tylko na karcie *Hasła*, żadnego hasła nie ma w wynikach ani w historii; słabe hasło jest odrzucone z powodem; dla UPN z innej domeny okno ostrzega, że sprawdza tylko swoją domenę (zanotuj, co zrobi DC); uprawnienia do tworzenia zgłoszone w podglądzie zgadzają się z tym, co przyjmuje DC | ADUC, *Edytor atrybutów* |
 
 Ograniczenia i szczegóły: [POWERSHELL.md, rozdział 13](POWERSHELL.md#13-ograniczenia-i-pilotaż).
 

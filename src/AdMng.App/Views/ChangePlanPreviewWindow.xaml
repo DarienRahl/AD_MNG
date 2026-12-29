@@ -3,7 +3,8 @@
   operation is shown here first - "Zmiany ustawień" of an editor's save (K6, collapsed when long), the rows of the plan
   (SYSVOL files with their sizes, the version row, folder and permission steps), the differences of a selected file
   (settings with secrets masked, text lines or "binary"), the PowerShell equivalent - then Execute (typed confirmation
-  for destructive operations), the results and Undo.
+  for destructive operations), the results and Undo. A plan that generated passwords (the PowerShell window's, R2b) has a
+  "Passwords" tab after its execution; closing before they were shown, copied or exported asks first (the view model).
 
   Feedback (track V, stage V2b): one status line under the title (PageStatus) - at rest the summary of the plan, the
   execution with the part done, its result with the domain (Undo as its action where something was made), that the

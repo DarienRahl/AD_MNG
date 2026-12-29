@@ -28,6 +28,12 @@ public enum PendingPlanItemState
 public sealed record PendingPlanItem(
     ObjectIcon Icon, string Name, string DistinguishedName, string Changes, PendingPlanItemState State, string? Note)
 {
+    /// <summary>
+    /// The object is not in the directory yet (the plan creates it): there is nothing to open, and its
+    /// <see cref="DistinguishedName"/> is the one it is to get.
+    /// </summary>
+    public bool IsNew { get; init; }
+
     /// <summary>The row's text for a screen reader.</summary>
     public string AccessibleName => Note is null ? $"{Name}: {Changes}" : $"{Name}: {Changes}. {Note}";
 

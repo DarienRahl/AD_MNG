@@ -2,7 +2,8 @@
   The PowerShell window of one connection (PowerShellWindowViewModel, track R, stages R1 and R2a; modeless, one per connection
   window): the scrollback with what the commands wrote, the line editor with completion, highlighting and history, Run / Stop,
   the switch of the trusted mode and - while the write commands put something there - the panel of the pending change plan
-  (PendingPlanViewModel: count, objects, warnings, Preview, Clear; nothing is written before Execute in the preview). The window
+  (PendingPlanViewModel: count, objects, warnings, Preview, Clear; nothing is written before Execute in the preview; an object
+  the plan creates cannot be opened from the panel, it does not exist yet). The window
   is the first one written against the feedback controls of V2: a status line at the top (a command is an operation of it, and
   Stop is the one of the action button) and notes that last (what the policies of this computer record; the trusted mode).
   Everything is reachable with the keyboard: Enter runs, Shift+Enter adds a line, Tab completes, Esc closes the list, Up and Down
@@ -243,6 +244,7 @@
                       AutomationProperties.Name="{l:Tr PendingPlan.List.Name}"
                       ItemContainerStyle="{StaticResource PlanRowStyle}"
                       ItemsSource="{Binding PendingPlan.Items, Mode=OneWay}"
+                      SelectionChanged="OnPlanSelectionChanged"
                       SelectionMode="Single">
               <ListView.ContextMenu>
                 <ContextMenu>

@@ -3,7 +3,8 @@ using System.Management.Automation.Runspaces;
 namespace AdMng.PowerShell.Commands;
 
 /// <summary>
-/// The catalogs of Sternik AD's commands (docs/dev/r1-powershell-window.md 4.5, 4.8; R2a: docs/dev/r2-powershell-writes.md 4):
+/// The catalogs of Sternik AD's commands (docs/dev/r1-powershell-window.md 4.5, 4.8; R2a: docs/dev/r2-powershell-writes.md 4;
+/// R2b: docs/dev/r2b-powershell-create.md 3):
 /// name and class. Every session registers <see cref="Catalog"/>; only a session whose window has a pending plan
 /// (<see cref="PowerShellSessionOptions.PlanHost"/>) registers <see cref="PlanCatalog"/> too. Tests compare both lists with the
 /// expected ones, with the assembly's <c>[Cmdlet]</c> types and with live sessions; <see cref="Catalog"/> may not hold a write
@@ -27,7 +28,7 @@ public static class AdmCommands
     ];
 
     /// <summary>
-    /// The commands that fill the window's pending plan (R2a): they add operations to it or show and empty it; they never write to
+    /// The commands that fill the window's pending plan (R2a, R2b): they add operations to it or show and empty it; they never write to
     /// the directory, and <c>Invoke-AdmPlan</c> only opens the preview. Registered only in a session with a plan host.
     /// </summary>
     public static IReadOnlyList<(string Name, Type Type)> PlanCatalog { get; } =
@@ -41,6 +42,11 @@ public static class AdmCommands
         ("Move-AdmObject", typeof(MoveAdmObjectCommand)),
         ("Rename-AdmObject", typeof(RenameAdmObjectCommand)),
         ("Remove-AdmObject", typeof(RemoveAdmObjectCommand)),
+        ("New-AdmUser", typeof(NewAdmUserCommand)),
+        ("New-AdmGroup", typeof(NewAdmGroupCommand)),
+        ("New-AdmOrganizationalUnit", typeof(NewAdmOrganizationalUnitCommand)),
+        ("New-AdmContact", typeof(NewAdmContactCommand)),
+        ("Set-AdmAccountPassword", typeof(SetAdmAccountPasswordCommand)),
         ("Show-AdmPlan", typeof(ShowAdmPlanCommand)),
         ("Clear-AdmPlan", typeof(ClearAdmPlanCommand)),
         ("Invoke-AdmPlan", typeof(InvokeAdmPlanCommand)),

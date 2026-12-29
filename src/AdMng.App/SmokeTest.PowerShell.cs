@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.IO;
 using System.Text;
+using AdMng.App.GroupPolicy;
 using AdMng.App.Infrastructure;
 using AdMng.App.PowerShell;
 using AdMng.App.Services;
+using AdMng.App.Views;
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Batch;
 using AdMng.Core.Batch.Pending;
 using AdMng.Core.Directory;
@@ -12,12 +15,17 @@ using AdMng.Core.PowerShell;
 using AdMng.PowerShell;
 using AdMng.PowerShell.Commands;
 using AdMng.PowerShell.Guards;
+using AdMng.Presentation.BatchEditing;
+using AdMng.Presentation.Changes;
 using AdMng.Presentation.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AdMng.App;
 
-/// <summary>Track R, stages R1 and R2a (docs/dev/r1-powershell-window.md, r2-powershell-writes.md): the PowerShell engine and window in the smoke test.</summary>
+/// <summary>
+/// Track R, stages R1, R2a and R2b (docs/dev/r1-powershell-window.md, r2-powershell-writes.md, r2b-powershell-create.md): the
+/// PowerShell engine and window in the smoke test.
+/// </summary>
 internal static partial class SmokeTest
 {
     /// <summary>
@@ -255,9 +263,11 @@ internal static partial class SmokeTest
 
     /// <summary>
     /// The PowerShell window as the factory makes it for a connection that is not there (it says so and starts no engine: the window
-    /// of a connected domain is covered by the UI tests) - once more with a pending plan of two objects, so that the panel and its
-    /// rows are drawn - and the grid of <c>Out-AdmGrid</c> over a sample table. The plan is emptied once it was drawn: closing a
-    /// window with a plan asks first, in a dialog that nobody would answer.
+    /// of a connected domain is covered by the UI tests) - once more with a pending plan of five objects, new ones and a password
+    /// reset among them (R2b), so that the panel and its rows are drawn - the change plan preview with the tab of the generated
+    /// passwords selected (the list is filled only after an execution, which needs a directory: its rows are covered by the UI
+    /// tests) and the grid of <c>Out-AdmGrid</c> over a sample table. The plan is emptied once it was drawn: closing a window with
+    /// a plan asks first, in a dialog that nobody would answer.
     /// </summary>
     private static async Task RenderPowerShellWindowsAsync(IServiceProvider services, IWindowService windows)
     {
@@ -267,22 +277,46 @@ internal static partial class SmokeTest
         var planned = factory.CreatePowerShell();
         var user = new PendingTarget(Guid.NewGuid(), "CN=Jan Kowalski,OU=Firma,DC=contoso,DC=test", "Jan Kowalski", ObjectKind.User);
         var group = new PendingTarget(Guid.NewGuid(), "CN=GG_IT,OU=Grupy,DC=contoso,DC=test", "GG_IT", ObjectKind.Group);
-        planned.PendingPlan.Changes.TryUpdate(
+        var newUser = new PendingTarget(Guid.NewGuid(), "CN=Anna Nowak,OU=Firma,DC=contoso,DC=test", "Anna Nowak", ObjectKind.User);
+        var newUnit = new PendingTarget(Guid.NewGuid(), "OU=Projekty,OU=Firma,DC=contoso,DC=test", "Projekty", ObjectKind.OrganizationalUnit);
+        var reset = new PendingTarget(Guid.NewGuid(), "CN=Łukasz Żółć,OU=Firma,DC=contoso,DC=test", "Łukasz Żółć", ObjectKind.User);
+        var outcome = planned.PendingPlan.Changes.TryUpdate(
         [
             new PendingUpdate(user, [], [new SetAccountEnabledOperation(false), new MoveOperation("OU=Wyłączone,DC=contoso,DC=test")]),
             new PendingUpdate(group, [], [new DeleteOperation()]),
+            new PendingUpdate(newUser, [], [new NewObjectOperation(ObjectKind.User, [new NewObjectValue(Attr.SamAccountName, ["anowak"])],
+                new NewAccountSettings(PendingPassword.Generated(), Enabled: true, ChangeAtLogon: true))]),
+            new PendingUpdate(newUnit, [], [new NewObjectOperation(ObjectKind.OrganizationalUnit, [])]),
+            new PendingUpdate(reset, [], [new PendingPasswordResetOperation(PendingPassword.Generated(20))]),
         ]);
+        Expect(outcome == PendingUpdateOutcome.Applied, $"The sample plan was not taken: {outcome}.");
         UiTestSupport.ShowOffScreen(windows.CreateWindow(planned));
 
         // The bindings of the rows are activated by the dispatcher, after the layout pass: wait before the rows are removed.
         await UiTestSupport.WaitForIdleAsync(rounds: 2).ConfigureAwait(true);
         planned.PendingPlan.Changes.Clear();
 
+        await RenderPasswordsTabAsync(services, windows).ConfigureAwait(true);
+
         UiTestSupport.ShowOffScreen(windows.CreateWindow(factory.CreatePowerShellGrid(new PowerShellGridTable(
             ["DistinguishedName", "Name", "Count"],
             [["CN=Jan Kowalski,OU=Firma,DC=contoso,DC=test", "Jan Kowalski", "10"], ["CN=Łukasz Żółć,OU=Firma,DC=contoso,DC=test", "Łukasz Żółć", null]],
             "Sample",
             "DistinguishedName"))));
+    }
+
+    /// <summary>The change plan preview with its "Passwords" tab selected (R2b): its hint and buttons are built in the single file.</summary>
+    private static async Task RenderPasswordsTabAsync(IServiceProvider services, IWindowService windows)
+    {
+        var preview = (ChangePlanPreviewWindow)windows.CreateWindow(new ChangePlanPreviewViewModel(
+            services.GetRequiredService<DialogServices>(),
+            services.GetRequiredService<BatchEngines>(),
+            new ChangePlanPreviewRequest(GroupPolicySamples.Plan("dc01.contoso.test"), "Plan zmian PowerShell") { ExecuteByEnter = false }));
+        UiTestSupport.ShowOffScreen(preview);
+        preview.PreviewTabs.SelectedItem = preview.PasswordsTab;
+        preview.UpdateLayout();
+        await UiTestSupport.WaitForIdleAsync(rounds: 2).ConfigureAwait(true);
+        Expect(preview.ExportPasswordsButton.IsVisible, "The tab of the generated passwords was not built.");
     }
 
     private static async Task<string> RunPowerShellAsync(IPowerShellSession session, string script)

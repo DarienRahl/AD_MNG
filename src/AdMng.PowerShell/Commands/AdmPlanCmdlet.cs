@@ -11,7 +11,8 @@ using AdMng.PowerShell.Reading;
 namespace AdMng.PowerShell.Commands;
 
 /// <summary>
-/// Base of the commands of the pending plan (R2a, docs/dev/r2-powershell-writes.md 3 and 4). No command writes to the directory:
+/// Base of the commands of the pending plan (R2a, docs/dev/r2-powershell-writes.md 3 and 4; creations and password resets:
+/// R2b, docs/dev/r2b-powershell-create.md 3). No command writes to the directory:
 /// a command finds its objects through the window's read-only reader, collects their new operations while the pipeline runs and
 /// adds them at the end, all or nothing for the plan: it refuses the changes that conflict with another one, asks the window's
 /// plan host to plan only its objects (live values, the batch editor's validation), refuses the objects with errors, drops those
@@ -39,7 +40,17 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
         RequirePlanHost();
     }
 
-    protected override void EndProcessing() => Commit();
+    protected override void EndProcessing()
+    {
+        try
+        {
+            Commit();
+        }
+        finally
+        {
+            DisposeUnusedPasswords();
+        }
+    }
 
     /// <summary>Counts an object handed to the command; over <see cref="MaxObjects"/> the command ends and adds nothing.</summary>
     private protected void CountInput()
@@ -118,7 +129,13 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
     /// Asks <c>-WhatIf</c> / <c>-Confirm</c> for this object and, unless refused, adds the operations to what the command
     /// gives it at the end.
     /// </summary>
-    private protected void Choose(PendingTarget target, IReadOnlyList<BatchOperation> operations)
+    private protected void Choose(PendingTarget target, IReadOnlyList<BatchOperation> operations) => Choose(target, () => operations);
+
+    /// <summary>
+    /// <see cref="Choose(PendingTarget, IReadOnlyList{BatchOperation})"/> with operations made only once they are wanted, so
+    /// that <c>-WhatIf</c> makes no copy of a password.
+    /// </summary>
+    private protected void Choose(PendingTarget target, Func<IReadOnlyList<BatchOperation>> operations)
     {
         if (!ShouldProcess(target.DistinguishedName, Text(AdmText.Keys.PlanShouldProcess, MyInvocation.MyCommand.Name)))
         {
@@ -126,7 +143,7 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
         }
 
         var earlier = _queued.TryGetValue(target.ObjectGuid, out var queued) ? queued.Operations : [];
-        _queued[target.ObjectGuid] = new Queued(target, PendingOperations.Append(earlier, operations));
+        _queued[target.ObjectGuid] = new Queued(target, PendingOperations.Append(earlier, operations()));
     }
 
     private protected static ErrorRecord PlanError(string errorId, ErrorCategory category, object? target, string message) =>
@@ -224,12 +241,36 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
         }
 
         var schema = context.Reader.Schema;
+        var operations = updates.Where(u => u.Next.Count > 0).ToDictionary(u => u.Target.ObjectGuid, u => u.Next);
         foreach (var obj in added)
         {
-            foreach (var row in AdmPlanRows.Of(obj, schema, UiCulture, host.Describe))
+            foreach (var row in AdmPlanRows.Of(obj, operations[obj.ObjectGuid ?? Guid.Empty], schema, UiCulture, host.Describe))
             {
                 WriteObject(row);
             }
+        }
+    }
+
+    /// <summary>
+    /// Disposes the passwords the command made that did not get into the plan (refused, not added, stopped), so that no copy
+    /// of a password outlives the command for nothing.
+    /// </summary>
+    private void DisposeUnusedPasswords()
+    {
+        var made = _queued.Values.SelectMany(q => q.Operations).Select(PendingOperations.PasswordOf).OfType<PendingPassword>().ToList();
+        if (made.Count == 0 || PlanHostOrNull is not { } host)
+        {
+            return;
+        }
+
+        var held = host.Changes.Snapshot()
+            .SelectMany(c => c.Operations)
+            .Select(PendingOperations.PasswordOf)
+            .OfType<PendingPassword>()
+            .ToHashSet(ReferenceEqualityComparer.Instance);
+        foreach (var password in made.Where(p => !held.Contains(p)))
+        {
+            password.Dispose();
         }
     }
 
@@ -266,8 +307,6 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
     private void RefuseConflicts(IReadOnlyList<PendingChange> current, OrderedDictionary<Guid, Proposal> proposals)
     {
         var host = RequirePlanHost();
-        var description = host.Describe(new ValidationIssue(IssueSeverity.Error, IssueCodes.PendingPlanConflict,
-            "The change conflicts with another change of the plan."));
         var existing = current.ToDictionary(c => c.Target.ObjectGuid);
         var active = new OrderedDictionary<Guid, PendingChange>();
         foreach (var change in current)
@@ -284,11 +323,13 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
         {
             var conflicts = PendingConflicts.Find([.. active.Values]);
             var refused = conflicts.Where(c => proposals.ContainsKey(c.Blocker) && !proposals.ContainsKey(c.Dependent))
-                .Select(c => (Refused: c.Blocker, Other: c.Dependent))
+                .Select(c => (Refused: c.Blocker, Other: c.Dependent, c.DuplicateAttribute))
                 .ToList();
             if (refused.Count == 0)
             {
-                refused = conflicts.Where(c => proposals.ContainsKey(c.Dependent)).Select(c => (Refused: c.Dependent, Other: c.Blocker)).ToList();
+                refused = conflicts.Where(c => proposals.ContainsKey(c.Dependent))
+                    .Select(c => (Refused: c.Dependent, Other: c.Blocker, c.DuplicateAttribute))
+                    .ToList();
             }
 
             if (refused.Count == 0)
@@ -299,13 +340,18 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
             // A refusal can solve another conflict of this round (two new changes that need each other: one is enough), so
             // a pair whose other side was just refused waits for the next round.
             var reverted = new HashSet<Guid>();
-            foreach (var (guid, other) in refused)
+            foreach (var (guid, other, duplicate) in refused)
             {
                 if (reverted.Contains(other) || !proposals.TryGetValue(guid, out var proposal))
                 {
                     continue;
                 }
 
+                var description = host.Describe(duplicate is null
+                    ? new ValidationIssue(IssueSeverity.Error, IssueCodes.PendingPlanConflict,
+                        "The change conflicts with another change of the plan.")
+                    : new ValidationIssue(IssueSeverity.Error, IssueCodes.PendingPlanDuplicate,
+                        $"Another object of the plan gets the same {duplicate}.", duplicate));
                 WriteError(PlanError("AdmPlanConflict", ErrorCategory.InvalidOperation, proposal.Target.DistinguishedName,
                     Text(AdmText.Keys.PlanRefusedConflict, proposal.Target.Name, description, active[other].Target.Name)));
                 proposals.Remove(guid);

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using AdMng.Core.Batch;
 using AdMng.Core.Directory;
 using AdMng.Core.GroupPolicy.Management;
@@ -38,6 +39,14 @@ public sealed record ChangePlanPreviewRequest(ChangePlan Plan, string Title)
     /// typing (the pending plan of the PowerShell window): then Execute is pressed with the mouse or after Tab.
     /// </summary>
     public bool ExecuteByEnter { get; init; } = true;
+
+    /// <summary>
+    /// The objects (<see cref="ObjectPlan.ObjectGuid"/>) whose new password the plan generates (the pending plan of the
+    /// PowerShell window, docs/dev/r2b-powershell-create.md 5): after the execution the window hands those passwords out,
+    /// and closing before they were shown, copied or exported asks first. A password the operator typed is never listed.
+    /// Empty for every other plan.
+    /// </summary>
+    public IReadOnlySet<Guid> GeneratedPasswordObjects { get; init; } = FrozenSet<Guid>.Empty;
 
     /// <summary>
     /// "Zmiany ustawień" (K6, docs/dev/k-computers-and-gpo.md 20.3): what an editor's save changes, in the operator's
@@ -243,6 +252,12 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     public IReadOnlySet<Guid> AppliedObjects { get; private set; } = new HashSet<Guid>();
 
     /// <summary>
+    /// The ids of the objects whose <c>Create</c> step succeeded when the given plan was executed, also when a later step of
+    /// theirs failed: such an object exists, so a caller that keeps a plan takes it out. Empty until it ran.
+    /// </summary>
+    public IReadOnlySet<Guid> CreatedObjects { get; private set; } = new HashSet<Guid>();
+
+    /// <summary>
     /// The localized text of a failed step: SYSVOL failures say whether the file changes were reverted or the GPO was left
     /// inconsistent; others go through <see cref="ErrorTranslator.TranslateFailure"/>.
     /// </summary>
@@ -313,7 +328,10 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         // The window this one was opened from acts on its result the moment it closes (a GPO editor reloads or marks itself
         // saved, the GPO views refresh): closing it during the execution cannot let the execution go on without it (D-A).
         using var execution = ExecutionStatus.Begin(Status, Localizer, ChangeTitle, ConfirmationDomain, plan.Objects.Count);
-        execution.StaysWithWindow(L.CloseWork.NoBackgroundCaller);
+
+        // Generated passwords exist only in this window: that is the reason it stays, where it has some to hand out.
+        execution.StaysWithWindow(
+            !IsRollbackPreview && _request.GeneratedPasswordObjects.Count > 0 ? L.CloseWork.NoBackgroundPasswords : L.CloseWork.NoBackgroundCaller);
         Step = PlanPreviewStep.Executing;
         BatchResult result;
         try
@@ -353,12 +371,23 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
                 .Select(o => o.Plan.ObjectGuid)
                 .OfType<Guid>()
                 .ToHashSet();
+            CreatedObjects = result.Objects
+                .Where(o => o.Changes.Any(c => c.Succeeded && c.Change.Action == ChangeAction.Create))
+                .Select(o => o.Plan.ObjectGuid)
+                .OfType<Guid>()
+                .ToHashSet();
         }
 
         if (execution.LeftWindow)
         {
             // Closed by force (its owner closed): the connection says how it ended.
             return;
+        }
+
+        // A window that is gone has forgotten its passwords and does not take them again.
+        if (!IsRollbackPreview && !IsDisposed)
+        {
+            HandOutPasswords(result);
         }
 
         ShowResults(result);
@@ -453,6 +482,7 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         base.OnCultureChanged();
         Status.SetLasting(SessionEndedStatus);
         OnPropertyChanged(nameof(SettingChangesTitle));
+        RefreshPasswords();
         Rebuild();
         if (Result is { } result)
         {
@@ -468,6 +498,9 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
 
             // An execution is not cancelled by that: it keeps running as a background activity.
             Status.Operation?.Dispose();
+
+            // Generated passwords live only as long as the window.
+            ForgetPasswords();
         }
 
         base.Dispose(disposing);

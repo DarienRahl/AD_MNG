@@ -323,4 +323,124 @@
   <data name="Plan.Rename.One" xml:space="preserve">
     <value>Rename-AdmObject takes one object: nothing was added.</value>
   </data>
+  <data name="Plan.New.Name.Empty" xml:space="preserve">
+    <value>The name of the new object is empty.</value>
+  </data>
+  <data name="Plan.New.Path.Invalid" xml:space="preserve">
+    <value>'{0}' is not a distinguished name (-Path takes the DN of a container).</value>
+  </data>
+  <data name="Plan.New.NoDefaultContainer" xml:space="preserve">
+    <value>The default Users container of the domain could not be read: give -Path.</value>
+  </data>
+  <data name="Plan.New.Manager.Kind" xml:space="preserve">
+    <value>'{0}' cannot be a manager: give a user or a contact.</value>
+  </data>
+  <data name="Plan.New.ManagedBy.Kind" xml:space="preserve">
+    <value>'{0}' cannot manage it: give a user, a contact or a group.</value>
+  </data>
+  <data name="Plan.New.Attribute.Secret" xml:space="preserve">
+    <value>'{0}' holds secrets: Sternik AD does not set it. A password is given only as a SecureString, with -AccountPassword or -NewPassword.</value>
+  </data>
+  <data name="Plan.New.Attribute.Twice" xml:space="preserve">
+    <value>'{0}' is given twice: by the command's own parameter and by -OtherAttributes.</value>
+  </data>
+  <data name="Plan.New.Attribute.Blocked" xml:space="preserve">
+    <value>'{0}' cannot be set with -OtherAttributes: a parameter or the directory sets it, or this kind of object does not have it.</value>
+  </data>
+  <data name="Plan.New.Attribute.Empty" xml:space="preserve">
+    <value>'{0}': an empty value or $null is not set; leave the attribute out.</value>
+  </data>
+  <data name="Plan.Cell.YesNo" xml:space="preserve">
+    <value>Only True or False (or 1 or 0) is taken here. Leave the value empty for the default.</value>
+  </data>
+  <data name="Plan.Cell.Number" xml:space="preserve">
+    <value>Only a whole number is taken here. Leave the value empty for the default.</value>
+  </data>
+  <data name="Plan.Cell.GroupCategory" xml:space="preserve">
+    <value>Only Security or Distribution is taken here. Leave the value empty for the default.</value>
+  </data>
+  <data name="Plan.Cell.Table" xml:space="preserve">
+    <value>A hashtable is taken here, not text. Leave the value empty if there are no further attributes.</value>
+  </data>
+  <data name="Plan.New.Ou.ProtectRefused" xml:space="preserve">
+    <value>Protection from accidental deletion cannot be set here. Create the OU without it, then protect it on the Object tab of its properties.</value>
+  </data>
+  <data name="Plan.New.Ou.NotProtected" xml:space="preserve">
+    <value>'{0}' will not be protected from accidental deletion. Protect it on the Object tab of its properties after the plan has run.</value>
+  </data>
+  <data name="Plan.Password.NotSecure" xml:space="preserve">
+    <value>-{0} takes only a SecureString, for example (Read-Host -AsSecureString 'Password'). Text is not taken as a password, and nothing was added to the plan.</value>
+  </data>
+  <data name="Plan.Password.Empty" xml:space="preserve">
+    <value>-{0} got an empty password: nothing was added to the plan.</value>
+  </data>
+  <data name="Plan.Password.Both" xml:space="preserve">
+    <value>Give -{0} or -GeneratePassword, not both.</value>
+  </data>
+  <data name="Plan.Password.None" xml:space="preserve">
+    <value>Give the new password: -NewPassword (a SecureString, for example (Read-Host -AsSecureString 'Password')) or -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Password.LengthAlone" xml:space="preserve">
+    <value>-PasswordLength is for generated passwords: give -GeneratePassword as well.</value>
+  </data>
+  <data name="Plan.Password.Length" xml:space="preserve">
+    <value>-PasswordLength takes {0} to {1} characters.</value>
+  </data>
+  <data name="Plan.Password.Positional" xml:space="preserve">
+    <value>The command takes no further positional argument. A password is given only as a SecureString, with its parameter, for example (Read-Host -AsSecureString 'Password'); nothing was added to the plan.</value>
+  </data>
+  <data name="Plan.Password.NotAUser" xml:space="preserve">
+    <value>'{0}' is not a user: a password is set only for users.</value>
+  </data>
+  <data name="Plan.Password.EnabledWithout" xml:space="preserve">
+    <value>An enabled account needs a password: give -AccountPassword or -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Password.ChangeAtLogonWithout" xml:space="preserve">
+    <value>-ChangePasswordAtLogon needs a password: give -AccountPassword or -GeneratePassword.</value>
+  </data>
+  <data name="Plan.Change.New.User" xml:space="preserve">
+    <value>New user</value>
+  </data>
+  <data name="Plan.Change.New.Group" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Plan.Change.New.Contact" xml:space="preserve">
+    <value>New contact</value>
+  </data>
+  <data name="Plan.Change.New.OrganizationalUnit" xml:space="preserve">
+    <value>New organizational unit</value>
+  </data>
+  <data name="Plan.Change.GroupType" xml:space="preserve">
+    <value>Group type</value>
+  </data>
+  <data name="Plan.Change.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Plan.Change.ChangeAtLogon" xml:space="preserve">
+    <value>Change password at next logon</value>
+  </data>
+  <data name="Plan.Required" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="Plan.Password.Generated" xml:space="preserve">
+    <value>generated</value>
+  </data>
+  <data name="Plan.Password.Typed" xml:space="preserve">
+    <value>typed</value>
+  </data>
+  <data name="Plan.Scope.DomainLocal" xml:space="preserve">
+    <value>domain local</value>
+  </data>
+  <data name="Plan.Scope.Global" xml:space="preserve">
+    <value>global</value>
+  </data>
+  <data name="Plan.Scope.Universal" xml:space="preserve">
+    <value>universal</value>
+  </data>
+  <data name="Plan.Category.Security" xml:space="preserve">
+    <value>security</value>
+  </data>
+  <data name="Plan.Category.Distribution" xml:space="preserve">
+    <value>distribution</value>
+  </data>
 </root>

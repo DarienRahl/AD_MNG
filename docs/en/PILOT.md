@@ -194,11 +194,11 @@ exports you chose, no file is created. Limitations and details: [CERTIFICATES.md
   [CORRESPONDENCE.md, chapter 14](CORRESPONDENCE.md#14-pilot-checklist) – classic Outlook 32- and 64-bit,
   sending as and on behalf of, images, voting, on-premises Exchange and Exchange Online.
 
-### 3.7 PowerShell window (R1, R2a)
+### 3.7 PowerShell window (R1, R2a, R2b)
 
 The window itself changes nothing in AD: the commands that change objects only collect operations in a plan, which the
 operator executes. Nobody has seen it on a screen yet, so the first scenarios are about looking. Run it once with a helpdesk
-account and once with the pilot administrator; scenarios PW13–PW14 in a test OU, because they change objects.
+account and once with the pilot administrator; scenarios PW13–PW15 in a test OU, because they change objects.
 
 | # | Scenario | Expected result | Compare with |
 |---|---|---|---|
@@ -216,6 +216,7 @@ account and once with the pilot administrator; scenarios PW13–PW14 in a test O
 | PW12 | Without any script block logging policy and without a `ScriptBlockLogging` section in your own `powershell.config.json`, on a computer where the PowerShell 7 event provider is registered (PowerShell 7 installed from the MSI package with its default options, or `RegisterManifest.ps1` from PowerShell 7's folder run as an administrator): run `Write-Output 'Add-Type'`; then turn on *Turn on PowerShell Script Block Logging* (PowerShell Core) by Group Policy, restart Sternik AD and run `Get-AdmUser <account>` | without the policy the first line is a warning 4104 in the log (`Add-Type` is a word of the engine's list); with the policy the window's note says that script block logging is on, and every line you run, the second one included, is in the log (event 4104) | the *PowerShellCore/Operational* log |
 | PW13 | In a test OU: `Get-AdmUser -SearchBase '<OU>' \| Disable-AdmAccount`, `Add-AdmGroupMember`, `Move-AdmObject`, `Remove-AdmObject` (a test account), then the panel of the plan, **Preview…** and `Invoke-AdmPlan`; in the preview press **Enter** first, then *Execute* | before *Execute* nothing changes in AD (check in the program); the panel counts changes and objects and warns of deletes and moves; **Enter** does not execute the plan; after the execution the succeeded objects leave the plan, and the session log and the PowerShell history have their entries; *Undo* works | the object list, the session log |
 | PW14 | In the default mode: `([adsi]'LDAP://<DN of a test account>').SetInfo()`, `[cimsession]::Create('<DC>')`; then the same with the trusted mode on | in the default mode both are refused (*… only on core types in this language mode*) and nothing changes in AD; in the trusted mode they work as in PowerShell | the *Attribute Editor* |
+| PW15 | In a test OU: `New-AdmUser 'Test Nowy' -SamAccountName test.nowy -Path '<OU>' -GeneratePassword -Enabled $true`, a few people from a file through `Import-Csv … \| New-AdmUser`, `New-AdmGroup`, `New-AdmOrganizationalUnit`, `New-AdmContact`, `Set-AdmAccountPassword` (a test account: `-GeneratePassword` and `-NewPassword (Read-Host -AsSecureString 'Password')`); then **Preview…** and *Execute*; the same over LDAPS; a password too weak for the domain; the first logon of a new account; a UPN taken in another domain of the forest (if there is one) | before *Execute* nothing changes in AD; after the execution the objects exist, the accounts created with `-Enabled $true` are enabled and ask for a new password at the first logon; generated passwords are only on the *Passwords* tab, no password is in the results or the history; a weak password is refused with the reason; for a UPN of another domain the window warns that it checks only its own (note what the DC does); the creation rights the preview reports agree with what the DC accepts | ADUC, *Attribute Editor* |
 
 Limitations and details: [POWERSHELL.md, chapter 13](POWERSHELL.md#13-limitations-and-pilot).
 

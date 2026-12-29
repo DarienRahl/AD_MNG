@@ -1,13 +1,13 @@
 [English](en/POWERSHELL.md) · **Polski**
 
-# Okno PowerShell w programie Sternik AD (etapy R1 i R2a)
+# Okno PowerShell w programie Sternik AD (etapy R1, R2a i R2b)
 
 Ten dokument opisuje okno **PowerShell**: wiersz poleceń przy oknie połączenia z własnymi **poleceniami odczytu** Sternika AD
 (`Get-AdmUser`, `Search-AdmObject` i pozostałe), wynikami, które są zwykłymi obiektami PowerShell, siatką dla nich, **poleceniami,
-które zbierają zmiany w planie** (`Set-AdmObject`, `Disable-AdmAccount` i inne, rozdział 9) i zasadami, które utrzymują okno w
-bezpiecznych granicach. Żadne polecenie nie zmienia katalogu samo: zmiany trafiają do planu i wykonujesz je z jego podglądu.
-Projekt techniczny: [docs/dev/r1-powershell-window.md](dev/r1-powershell-window.md) i
-[docs/dev/r2-powershell-writes.md](dev/r2-powershell-writes.md); decyzje właściciela i ich uzasadnienie:
+które zbierają zmiany w planie** (`Set-AdmObject`, `Disable-AdmAccount` i inne, a także `New-AdmUser` i `Set-AdmAccountPassword`,
+rozdział 9) i zasadami, które utrzymują okno w bezpiecznych granicach. Żadne polecenie nie zmienia katalogu samo: zmiany trafiają do planu i wykonujesz je z jego podglądu.
+Projekt techniczny: [docs/dev/r1-powershell-window.md](dev/r1-powershell-window.md),
+[docs/dev/r2-powershell-writes.md](dev/r2-powershell-writes.md) i [docs/dev/r2b-powershell-create.md](dev/r2b-powershell-create.md); decyzje właściciela i ich uzasadnienie:
 [ADR-0010](adr/0010-okno-powershell-osadzony-silnik.md).
 
 Zasady, które obowiązują wszędzie:
@@ -265,10 +265,14 @@ zaczyna w folderze, z którego uruchomiono program.
   albo z wartością wpisaną wprost dla nazwy sekretu – parametru (`-Password 'tekst'`), klucza tablicy skrótów (`@{ Password = 'tekst' }`,
   także przekazanej przez `@h` i klucza złożonego ze zmiennej, jak `"Pass$x"`) albo zmiennej lub właściwości (`$password = 'tekst'`,
   `$cred.Password = 'tekst'`). Nazwą sekretu jest nazwa, która zawiera `Password`, `Passwd`, `Passphrase`, `Pwd`, `Secret`,
-  `Token`, `ApiKey` lub `PrivateKey`, nazwa `Pw`, `Pin` albo `Key` w całości i skróty `-Pa`, `-Pas`, `-Pass`. Wartość w
+  `Token`, `ApiKey` lub `PrivateKey`, nazwa `Pw`, `Pin` albo `Key` w całości i skróty `-Pa`, `-Pas`, `-Pass`, `-AccountP`, `-NewP`,
+  `-OldP` i dłuższe, a przy `New-AdmUser` i `Set-AdmAccountPassword` każdy skrót parametru hasła, także `-A` i `-N`. Wartość w
   nawiasach albo złożona z samych napisów (`-Password ('tekst')`, `$password = 'te' + 'kst'`, `$password = $x = 'tekst'`) liczy
   się tak samo jak wpisana wprost. Nie jest zapamiętywany także
-  wiersz z wartością wpisaną bez nazwy parametru dla polecenia, którego nazwa mówi o haśle (`Reset-AdmPassword jan 'tekst'`),
+  wiersz z wartością wpisaną bez nazwy parametru dla polecenia, którego nazwa mówi o haśle (`Set-AdmAccountPassword jan 'tekst'`),
+  ani dla `New-AdmUser` po nazwie (`New-AdmUser jan 'tekst'`; sama nazwa tego polecenia, sama tożsamość `Set-AdmAccountPassword`
+  przy `-NewPassword` albo `-GeneratePassword` bez `-Identity` i liczba po `-PasswordLength` nie są sekretem, więc taki wiersz
+  jest pamiętany),
   z napisem, który trafia do nazwy sekretu przez zmienną ustawioną w tym samym wierszu (`$p = 'tekst'; Set-Thing -Password $p`),
   z poświadczeniem złożonym z napisu (`New-Object PSCredential 'jan', 'tekst'`, `[pscredential]::new('jan', 'tekst')`) ani z
   hasłem programu konsolowego: po `net user jan` (`net user jan tekst`) i po `net use \\serwer\udział`, w przełączniku z nazwą
@@ -468,7 +472,7 @@ mówi wtedy, że zasada jest włączona. Systemy bezpieczeństwa (EDR) mogą zg�
 `powershell.exe`* – tym procesem jest `AdMng.exe` – oraz dwa pliki `__PSScriptPolicyTest_`, które zapisuje on w `%TEMP%` i od razu
 usuwa (rozdział 6), jak każdy PowerShell; uprzedź zespół bezpieczeństwa (SOC).
 
-## 9. Zmiany: plan zmian okna (etap R2a)
+## 9. Zmiany: plan zmian okna (etapy R2a i R2b)
 
 Polecenia zmieniające **nie zapisują w katalogu**. Każde dodaje operacje do **oczekującego planu zmian** okna: jednego na okno,
 tylko w pamięci. Plan wykonujesz z jego podglądu, tak jak zmiany z edytora zbiorczego.
@@ -482,6 +486,11 @@ tylko w pamięci. Plan wykonujesz z jego podglądu, tak jak zmiany z edytora zbi
 | `Move-AdmObject` | Przeniesienie do kontenera | `Move-AdmObject jan.kowalski -TargetPath 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test'` |
 | `Rename-AdmObject` | Nowa nazwa jednego obiektu | `Rename-AdmObject jan.kowalski -NewName 'Jan Kowalski-Nowak'` |
 | `Remove-AdmObject` | Usunięcie obiektu (z `-Recursive` wraz z zawartością) | `Remove-AdmObject 'OU=Stare,OU=Firma,DC=contoso,DC=test' -Recursive` |
+| `New-AdmUser` | Nowego użytkownika (także z hasłem) | `New-AdmUser 'Anna Testowa' -SamAccountName anna.testowa -GeneratePassword -Enabled $true` |
+| `New-AdmGroup` | Nową grupę | `New-AdmGroup GG_Nowa -GroupScope Global` |
+| `New-AdmOrganizationalUnit` | Nową jednostkę organizacyjną | `New-AdmOrganizationalUnit Projekty -Path 'OU=Firma,DC=contoso,DC=test'` |
+| `New-AdmContact` | Nowy kontakt | `New-AdmContact 'Anna Kontrahent' -EmailAddress anna@example.com` |
+| `Set-AdmAccountPassword` | Reset hasła użytkowników | `Get-AdmUser -Department IT \| Set-AdmAccountPassword -GeneratePassword` |
 | `Show-AdmPlan` | Nic: wypisuje cały plan z odczytanymi teraz wartościami | `Show-AdmPlan` |
 | `Clear-AdmPlan` | Opróżnia plan | `Clear-AdmPlan` |
 | `Invoke-AdmPlan` | Nic nie wykonuje: otwiera podgląd planu | `Invoke-AdmPlan` |
@@ -494,36 +503,116 @@ przed, po*. `-WhatIf` niczego nie dodaje, `-Confirm` pyta o każdy obiekt. Jedno
 też mieści plan. Zatrzymane polecenie (**Zatrzymaj**, Ctrl+C) nie dodaje niczego. Późniejsze polecenie zastępuje wcześniejsze,
 które straciło sens (drugie przeniesienie, zmiana nazwy albo włączenie konta); usunięcia nie łączy się z innymi zmianami tego
 samego obiektu. Obiekt, który plan usuwa, przenosi albo zmienia mu nazwę, nie może być potrzebny innemu obiektowi planu (jako
-przełożony, grupa, kontener docelowy): wtedy przygotuj dwa plany. `Set-AdmObject` odmawia atrybutów tajnych, a polecenia nie
-obejmują haseł ani tworzenia obiektów – to następne etapy.
+przełożony, grupa, kontener docelowy): wtedy przygotuj dwa plany. `Set-AdmObject` odmawia atrybutów tajnych; hasła ustawiają
+tylko `New-AdmUser` i `Set-AdmAccountPassword` (niżej).
 
 **Panel planu** pod wynikami pojawia się, gdy plan coś zawiera:
 
 - liczbę zmian i obiektów (*Plan zmian: 3 zmiany, 2 obiekty.*) oraz przypomnienie, że nic nie jest zapisywane przed *Wykonaj*
   w podglądzie;
-- **uwagi**: ile obiektów plan usuwa i przenosi oraz ilu obiektów zmiany nie zostaną wykonane;
+- **uwagi**: ile obiektów plan usuwa i przenosi, ile haseł ustawia (i że wygenerowane pokaże podgląd) oraz ilu obiektów
+  zmiany nie zostaną wykonane. Hasło w opisie zmian obiektu to tylko *Hasło wygenerowane* albo *Hasło wpisane*;
 - **listę obiektów** z ich zmianami; znak ostrzeżenia albo błędu (z powodem w podpowiedzi) pokazuje, co powiedziało ostatnie
   planowanie tych zmian. **Enter** albo dwukrotne kliknięcie otwiera właściwości obiektu, menu pod prawym przyciskiem ma też
-  *Kopiuj nazwę wyróżniającą*;
+  *Kopiuj nazwę wyróżniającą*. **Nowego obiektu nie da się z listy otworzyć** (nie ma go jeszcze w katalogu);
 - **Podgląd…** i **Wyczyść plan** (bez pytania; niczego nie zapisuje).
 
 **Podgląd i wykonanie.** *Podgląd…* (albo `Invoke-AdmPlan`) planuje **cały plan od nowa** ze świeżymi wartościami; przy dużym
 planie panel pokazuje, jak daleko to jest, a przycisk jest wtedy *Anuluj*. Otwiera się ten sam podgląd zmian co gdzie indziej:
 wiersze *przed → po*, błędy i ostrzeżenia, zakładka z równoważnym skryptem PowerShell. Gdy plan usuwa albo przenosi obiekty lub
-zmienia ich więcej niż próg z *Ustawienia → Zmiany → Pytaj o potwierdzenie powyżej (obiektów)* (domyślnie 25), *Wykonaj* każe
-wpisać liczbę obiektów. W tym podglądzie **Enter nie wykonuje planu** (przycisk *Wykonaj* nie jest domyślny): `Invoke-AdmPlan`
-może otworzyć okno, gdy akurat piszesz. Obiekty są wykonywane po jednym, błąd jednego nie zatrzymuje pozostałych. Potem są
+zmienia ich więcej niż próg z *Ustawienia → Zmiany → Pytaj o potwierdzenie powyżej (obiektów)* (domyślnie 25), albo gdy
+ustawia hasło (także nowego użytkownika), *Wykonaj* każe wpisać liczbę obiektów. W tym podglądzie **Enter nie wykonuje
+planu** (przycisk *Wykonaj* nie jest domyślny): `Invoke-AdmPlan` może otworzyć okno, gdy akurat piszesz. Obiekty są wykonywane po jednym, błąd jednego nie zatrzymuje pozostałych. Potem są
 wyniki i *Cofnij*, dziennik sesji i historia PowerShell – jak przy każdej zmianie. Po zamknięciu podglądu **udane obiekty
-znikają z planu**, a nieudane, anulowane i odrzucone zostają (*Cofnij* nie przywraca ich do planu).
+znikają z planu**, a nieudane, anulowane i odrzucone zostają (*Cofnij* nie przywraca ich do planu). Utworzony obiekt znika z
+planu także wtedy, gdy późniejszy krok się nie powiódł (np. nie dało się ustawić hasła): istnieje, więc hasło ustaw mu przez
+`Set-AdmAccountPassword`. *Cofnij* usuwa utworzone obiekty (z wpisaniem liczby obiektów), ale **resetu hasła nie da się
+cofnąć**.
+
+**Wygenerowane hasła.** Po wykonaniu podgląd ma kartę **Hasła** (karta *Wyniki* mówi, że tam są): dla każdego konta z
+wygenerowanym i ustawionym hasłem – nazwa, hasło ukryte, **pokaż** (oko), **kopiuj** (schowek chroniony, wyłączony z historii
+schowka i czyszczony po chwili) i komunikat, gdy późniejszy krok się nie powiódł; **Eksportuj wyniki…** zapisuje raport z
+hasłami dopiero po ostrzeżeniu (odpowiedź *Nie* zapisuje raport bez haseł). Zamknięcie okna, zanim któreś hasło pokażesz,
+skopiujesz albo wyeksportujesz, wymaga potwierdzenia; potem hasła nie da się odzyskać – zresetuj je ponownie. Haseł wpisanych
+program nie pokazuje ani nie eksportuje.
 
 Plan nie jest zapisywany i nie przechodzi między oknami. Zamknięcie okna z planem pyta, czy go odrzucić; zamknięcie okna
 połączenia odrzuca go bez pytania. Po zakończeniu sesji połączenia *Podgląd…* jest niedostępne.
 
+### Nowe obiekty
+
+`New-AdmUser`, `New-AdmGroup`, `New-AdmOrganizationalUnit` i `New-AdmContact` dodają do planu **jeden obiekt na wywołanie albo na
+rekord potoku**, a parametry biorą wartości z potoku po nazwie właściwości – lista osób z pliku CSV (kolumny nazwane jak
+parametry: `Name`, `SamAccountName`, `GivenName`, `Surname`, …) trafia do planu jednym wierszem:
+
+```powershell
+Import-Csv C:\Temp\nowi.csv | New-AdmUser -Path 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test' -GeneratePassword -Enabled $true
+```
+
+Nazwy parametrów są jak w module ActiveDirectory:
+
+- `New-AdmUser`: `-Name` (pierwszy), `-SamAccountName`, `-UserPrincipalName`, `-GivenName`, `-Surname`, `-Initials`,
+  `-DisplayName`, `-Description`, `-EmailAddress`, `-Title`, `-Department`, `-Company`, `-Office`, `-OfficePhone`,
+  `-MobilePhone`, `-EmployeeID`, `-EmployeeNumber`, `-Manager`, `-Path`, `-OtherAttributes`, hasło (niżej), `-Enabled`,
+  `-ChangePasswordAtLogon`;
+- `New-AdmContact`: te same dane osoby, bez konta i hasła;
+- `New-AdmGroup`: `-Name`, `-GroupScope` (drugi, wymagany: `DomainLocal`, `Global`, `Universal`), `-GroupCategory` (domyślnie
+  `Security`), `-SamAccountName`, `-DisplayName`, `-Description`, `-ManagedBy`, `-Path`, `-OtherAttributes`;
+- `New-AdmOrganizationalUnit`: `-Name`, `-Path`, `-DisplayName`, `-Description`, `-ManagedBy`,
+  `-ProtectedFromAccidentalDeletion`, `-OtherAttributes`.
+
+Zasady:
+
+- **Wartości są zapisywane dokładnie tak, jak je podano.** Nic nie jest skracane ani numerowane. Zajęta nazwa w kontenerze,
+  `sAMAccountName`, UPN czy adres e-mail (także przez inny obiekt tego planu) to błąd; gdy numer pracownika, telefon komórkowy
+  lub imię i nazwisko pasują do istniejącego konta albo dwa nowe obiekty planu wyglądają na tę samą osobę, dostajesz
+  ostrzeżenie, że to może być ta sama osoba. W lesie z wieloma
+  domenami UPN i adresy są sprawdzane tylko w domenie okna (ostrzeżenie to mówi). Pusta wartość lub `$null` parametru (pusta
+  komórka pliku CSV) znaczy „nie podano”. Parametry tak/nie (`Enabled`, `ChangePasswordAtLogon`, `GeneratePassword`,
+  `ProtectedFromAccidentalDeletion`) przyjmują z pliku `True`/`False` albo `1`/`0`, `PasswordLength` liczbę, `GroupCategory`
+  `Security` albo `Distribution`; inny tekst jest błędem tego wiersza, a pozostałe wiersze trafiają do planu.
+- **Domyślnie:** `-Path` to kontener *Users* domeny (dla jednostki organizacyjnej: sama domena), `-SamAccountName` to `-Name`
+  (użytkownik i grupa). `userPrincipalName` i `displayName` powstają tylko, gdy je podasz (jak w RSAT). Użytkownik bez hasła
+  jest tworzony **wyłączony**; `-Enabled` domyślnie `$false`, a `-Enabled $true` wymaga hasła.
+- `-Manager` (użytkownik lub kontakt) i `-ManagedBy` (użytkownik, kontakt lub grupa) wskazują obiekt, który już jest w AD.
+  `-OtherAttributes` odmawia atrybutów tajnych oraz tych, które ustawia parametr, katalog albo których ten rodzaj obiektu nie
+  ma (`userAccountControl`, `pwdLastSet`, `groupType`, `member`, `proxyAddresses` i inne).
+- **Nowa jednostka organizacyjna nie jest chroniona przed przypadkowym usunięciem** (inaczej niż w RSAT): polecenie o tym
+  ostrzega, `-ProtectedFromAccidentalDeletion $false` ucisza ostrzeżenie, a `$true` jest odrzucane. Ochronę włączysz po
+  wykonaniu na karcie *Obiekt* jej właściwości.
+- **Nowego obiektu nie można użyć w tym samym planie** (jako `-Path`, `-Identity`, `-Members`, `-Manager` czy `-ManagedBy`):
+  polecenia widzą tylko obiekty, które są w AD. Żeby utworzyć jednostkę i użytkowników w niej, wykonaj najpierw plan z
+  jednostką.
+- `-WhatIf` i `-Confirm` działają jak w pozostałych poleceniach. Skrypt PowerShell w podglądzie nie zawiera haseł (ma
+  `Read-Host -AsSecureString`).
+
+### Hasła
+
+- Hasło przyjmują tylko `New-AdmUser -AccountPassword` i `Set-AdmAccountPassword -NewPassword` (oba mają też alias
+  `-Password`) i **tylko jako `SecureString`**, np. `(Read-Host -AsSecureString 'Hasło')`. Zwykły tekst jest odrzucany
+  komunikatem, który go nie powtarza, i nic nie trafia do planu. Jedno ograniczenie silnika: błąd polecenia, któremu hasło
+  podano zwykłym tekstem, ma w `$Error[0].InvocationInfo.Line` cały wpisany wiersz, jak każdy błąd PowerShella (okno go nie
+  pokazuje i nie zapamiętuje w historii).
+- Zamiast tego `-GeneratePassword` każe planowi **wygenerować** hasło, osobne dla każdego konta (`-PasswordLength` od 12 do 256
+  znaków, domyślnie 16). Hasło razem z `-GeneratePassword` to błąd.
+- Gdy plan ustawia hasło, domyślnie użytkownik musi je zmienić przy następnym logowaniu (`-ChangePasswordAtLogon $true`), a
+  `Set-AdmAccountPassword` domyślnie także odblokowuje konto (`-Unlock`) – tak jak okna programu; RSAT tego nie robi.
+  `Set-AdmAccountPassword` zawsze resetuje hasło (bez starego; `-Reset` jest przyjmowany i niczego nie zmienia) i działa tylko
+  na użytkownikach i `inetOrgPerson`.
+- Jedno wpisane hasło może trafić na wiele kont jednym poleceniem, jak w edytorze zbiorczym.
+- **Wpisane hasło jest trzymane tylko w pamięci planu** i znika, gdy obiekt opuszcza plan (po udanym wykonaniu, *Wyczyść plan*
+  albo przez późniejsze polecenie, które je zastępuje), po zamknięciu okna i po zakończeniu sesji połączenia. Żadnego hasła nie ma
+  w konsoli, historii, wierszach wyników, wierszach podglądu, skrypcie PowerShell, audycie ani dzienniku; wygenerowane istnieje
+  dopiero po wykonaniu, na karcie *Hasła* podglądu. Rejestrowanie z zasad grupy (rozdział 8) widzi jednak to, co sam wpiszesz
+  jako zwykły tekst (np. w `ConvertTo-SecureString -AsPlainText`) – używaj `Read-Host -AsSecureString` albo `-GeneratePassword`.
+
 ## 10. Czego okno jeszcze nie robi
 
-- **Bez tworzenia obiektów i haseł (dalsza część R2).** Nie ma `New-AdmUser`, `New-AdmGroup` ani `Reset-AdmPassword`; nie da
-  się usunąć z planu jednego obiektu (jest *Wyczyść plan*) ani przenieść polecenia z historii PowerShell do okna. Nie ma dysku
-  `AD:`. Obiekty tworzy i hasła ustawia się w oknach programu.
+- **Nie wszystko przez plan (reszta R2).** Nie da się usunąć z planu jednego obiektu (jest *Wyczyść plan*), przenieść polecenia
+  z historii PowerShell do okna ani użyć w tym samym planie obiektu, który plan dopiero tworzy. Nie ma `New-AdmComputer`,
+  parametrów `-Instance`, `-Type`, `-PassThru`, `-PasswordNeverExpires`, `-CannotChangePassword`, `-AccountExpirationDate` i
+  `-Country`, dodawania nowego obiektu do grup ani ochrony nowej jednostki przed usunięciem. Nie ma dysku `AD:`. Tego
+  dokonasz w oknach programu.
 - **Brak modułów RSAT (etap R3).** `Import-Module ActiveDirectory` i `GroupPolicy` są odrzucane, a `Get-ADUser` i inne polecenia
   `…-AD…` w oknie nie istnieją. Używaj `Get-AdmUser` i jego krewnych; R3 doda moduły skierowane na kontroler domeny okna i
   przetłumaczy ich polecenia zapisu na plan zmian.
@@ -554,7 +643,7 @@ połączenia odrzuca go bez pytania. Po zakończeniu sesji połączenia *Podglą
 | Obszar wyników | **Ctrl+C** | Kopiuje zaznaczone wiersze (bez zaznaczenia: zatrzymuje polecenie) |
 | | **Enter** | Otwiera pierwszą nazwę wyróżniającą zaznaczonego wiersza |
 | | **Esc** | Powrót do wiersza poleceń |
-| Lista planu | **Enter**, dwukrotne kliknięcie | Otwiera właściwości zaznaczonego obiektu |
+| Lista planu | **Enter**, dwukrotne kliknięcie | Otwiera właściwości zaznaczonego obiektu (nowego, którego jeszcze nie ma, nie otwiera) |
 | | **Esc** | Powrót do wiersza poleceń |
 | Okno siatki | **Enter**, dwukrotne kliknięcie | Otwiera obiekt |
 | | **Ctrl+C** | Kopiuje zaznaczone wiersze |
@@ -575,6 +664,8 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 | Nic nie wraca | Sprawdź filtr i `-SearchBase`; przy kilku parametrach filtra muszą pasować wszystkie. Nieistniejąca baza wyszukiwania to błąd, który ją nazywa. |
 | *Only core types are supported in this language mode* | Zob. rozdział 7: użyj `New-Object PSObject -Property` albo włącz tryb zaufany. |
 | *Method invocation is supported only on core types…* po `[adsi]`, `[wmiclass]` albo `[cimsession]` | W trybie domyślnym te obiekty nie zmieniają katalogu. Użyj poleceń `…-Adm…` (rozdział 9), które dodają zmiany do planu. |
+| *-AccountPassword przyjmuje tylko SecureString…* (albo *-NewPassword…*) | Hasło podano zwykłym tekstem. Użyj `(Read-Host -AsSecureString 'Hasło')` albo `-GeneratePassword`. |
+| Nie widać karty *Hasła* po wykonaniu | Karta jest tylko, gdy plan wygenerował hasło i udało się je ustawić; haseł wpisanych nie pokazuje. Sprawdź kartę *Wyniki*. |
 | Polecenie zmieniające nic nie dodało do planu | Błąd w wynikach mówi dlaczego (brak obiektu, kilka dopasowań, odmowa planowania, konflikt z innym obiektem planu) albo ostrzeżenie mówi, że nie ma czego zmieniać. |
 | *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | Okno ma zamkniętą listę poleceń (rozdział 7). Komunikat mówi, czego użyć zamiast – do pliku `Export-AdmList` albo `Start-Transcript -Path` (rozdział 5). |
 | Nazwy wyróżniające kończą się `…` | Użyj `Format-List`, szerszego okna albo `Select-Object -ExpandProperty DistinguishedName`. |
@@ -588,7 +679,10 @@ Edytor koloruje polecenie w trakcie pisania: polecenia, parametry, zmienne, cią
 ## 13. Ograniczenia i pilotaż
 
 **Nikt jeszcze nie widział okna na ekranie**, także panelu planu. Silnik, polecenia i model okna są objęte testami automatycznymi na Linuksie i
-Windows, a prawdziwe okno z prawdziwym silnikiem nad sztucznym katalogiem działa w testach na Windows. Testy tego, co dodał etap R2a (polecenia zmieniające, panel planu, blokada ADSI i WMI), przechodzą na Windows. Pilotaż na Windows
+Windows, a prawdziwe okno z prawdziwym silnikiem nad sztucznym katalogiem działa w testach na Windows. Testy tego, co dodał etap R2a (polecenia zmieniające, panel planu, blokada ADSI i WMI), przechodzą na Windows; testy tego, co dodał
+etap R2b (nowe obiekty w panelu, karta *Hasła*), są napisane, ale jeszcze nie były uruchomione na Windows. Ustawiania haseł
+przez szyfrowane i podpisywane LDAP oraz LDAPS, odmowy słabego hasła przez DC, praw do tworzenia i duplikatów UPN w lesie
+nikt nie sprawdził na prawdziwej domenie Windows Server. Pilotaż na Windows
 musi potwierdzić:
 
 - wygląd kolorowanego tekstu (pole edytuje tekst przezroczysty, kolory rysuje warstwa pod nim), kursor i zaznaczenie w motywie
@@ -604,7 +698,7 @@ musi potwierdzić:
 - że w trybie domyślnym żaden obiekt ADSI ani WMI nie zapisuje w prawdziwej domenie (testy i test opublikowanego programu,
   które sprawdzają to na Windows na maszynie bez domeny, przechodzą w CI).
 
-Scenariusze pilotażu są w [PILOTAZ.md, rozdział 3.7](PILOTAZ.md#37-okno-powershell-r1-r2a).
+Scenariusze pilotażu są w [PILOTAZ.md, rozdział 3.7](PILOTAZ.md#37-okno-powershell-r1-r2a-r2b).
 
 Inne ograniczenia: PowerShell 7.6 powiększa `AdMng.exe` o około 38 MB, a każda poprawka bezpieczeństwa PowerShella oznacza nowe
 wydanie Sternika AD. Skrypt w trybie zaufanym, który używa `System.Data.SqlClient`, nie znajdzie `sni.dll` (pakiet nie jest

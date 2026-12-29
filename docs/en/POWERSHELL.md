@@ -1,14 +1,14 @@
 **English** · [Polski](../POWERSHELL.md)
 
-# The PowerShell window in Sternik AD (stages R1 and R2a)
+# The PowerShell window in Sternik AD (stages R1, R2a and R2b)
 
 This document describes the **PowerShell** window: a command line next to the connection window, with Sternik AD's own
 **read commands** (`Get-AdmUser`, `Search-AdmObject` and the others), results that are ordinary PowerShell objects, a grid
-for them, the **commands that collect changes in a plan** (`Set-AdmObject`, `Disable-AdmAccount` and others, chapter 9) and
-the rules that keep it safe. No command changes the directory by itself: changes go into the plan, and you execute them in
+for them, the **commands that collect changes in a plan** (`Set-AdmObject`, `Disable-AdmAccount` and others, also `New-AdmUser`
+and `Set-AdmAccountPassword`, chapter 9) and the rules that keep it safe. No command changes the directory by itself: changes go into the plan, and you execute them in
 its preview.
-Technical design: [docs/dev/r1-powershell-window.md](../dev/r1-powershell-window.md) and
-[docs/dev/r2-powershell-writes.md](../dev/r2-powershell-writes.md); the owner's decisions and their
+Technical design: [docs/dev/r1-powershell-window.md](../dev/r1-powershell-window.md),
+[docs/dev/r2-powershell-writes.md](../dev/r2-powershell-writes.md) and [docs/dev/r2b-powershell-create.md](../dev/r2b-powershell-create.md); the owner's decisions and their
 reasons: [ADR-0010](adr/0010-powershell-window-embedded-engine.md).
 
 Rules that apply everywhere:
@@ -267,10 +267,14 @@ window starts in the folder the program was started in.
   hashtable (`@{ Password = 'literal' }`, also one passed as `@h` and a key put together with a variable, such as `"Pass$x"`) or a
   variable or property (`$password = 'literal'`, `$cred.Password = 'literal'`). A secret's name
   is one that contains `Password`, `Passwd`, `Passphrase`, `Pwd`, `Secret`, `Token`, `ApiKey` or `PrivateKey`, the whole name
-  `Pw`, `Pin` or `Key`, and the abbreviations `-Pa`, `-Pas`, `-Pass`. A value in parentheses or put together from literals
+  `Pw`, `Pin` or `Key`, the abbreviations `-Pa`, `-Pas`, `-Pass`, `-AccountP`, `-NewP`, `-OldP` and longer, and for `New-AdmUser`
+  and `Set-AdmAccountPassword` every abbreviation of the password parameter, also `-A` and `-N`. A value in parentheses or put together from literals
   alone (`-Password ('literal')`, `$password = 'lit' + 'eral'`, `$password = $x = 'literal'`) counts the same as one typed
   directly. A line with a value written without a parameter name to a command whose
-  name speaks of a password (`Reset-AdmPassword jan 'literal'`) is not remembered either, nor one with a literal that reaches a
+  name speaks of a password (`Set-AdmAccountPassword jan 'literal'`) or to `New-AdmUser` after the name (`New-AdmUser jan
+  'literal'`) is not remembered either (the name of that command, the one identity of `Set-AdmAccountPassword` next to
+  `-NewPassword` or `-GeneratePassword` without `-Identity`, and the number after `-PasswordLength`, are no secrets, so such a
+  line is remembered), nor one with a literal that reaches a
   secret's name through a variable set in the same line (`$p = 'literal'; Set-Thing -Password $p`), a credential built from a
   literal (`New-Object PSCredential 'jan', 'literal'`, `[pscredential]::new('jan', 'literal')`) or a password of a console
   program: after `net user jan` (`net user jan literal`) and after `net use \\server\share`, in a switch with a secret's name or a
@@ -472,7 +476,7 @@ that the policy is on. Security systems (EDR) may report *a PowerShell engine in
 process is `AdMng.exe` – and the two `__PSScriptPolicyTest_` files it writes into `%TEMP%` and deletes at once (chapter 6), as
 every PowerShell does; tell the security team (SOC) in advance.
 
-## 9. Changing objects: the pending plan (stage R2a)
+## 9. Changing objects: the pending plan (stages R2a and R2b)
 
 The commands that change objects **write nothing to the directory**. Each adds operations to the window's **pending change
 plan**: one per window, in memory only. You execute the plan in its preview, like the changes of the bulk editor.
@@ -486,6 +490,11 @@ plan**: one per window, in memory only. You execute the plan in its preview, lik
 | `Move-AdmObject` | A move into a container | `Move-AdmObject jan.kowalski -TargetPath 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test'` |
 | `Rename-AdmObject` | A new name for one object | `Rename-AdmObject jan.kowalski -NewName 'Jan Kowalski-Nowak'` |
 | `Remove-AdmObject` | Deleting an object (with `-Recursive` with what it holds) | `Remove-AdmObject 'OU=Stare,OU=Firma,DC=contoso,DC=test' -Recursive` |
+| `New-AdmUser` | A new user (also with a password) | `New-AdmUser 'Anna Testowa' -SamAccountName anna.testowa -GeneratePassword -Enabled $true` |
+| `New-AdmGroup` | A new group | `New-AdmGroup GG_Nowa -GroupScope Global` |
+| `New-AdmOrganizationalUnit` | A new organizational unit | `New-AdmOrganizationalUnit Projekty -Path 'OU=Firma,DC=contoso,DC=test'` |
+| `New-AdmContact` | A new contact | `New-AdmContact 'Anna Kontrahent' -EmailAddress anna@example.com` |
+| `Set-AdmAccountPassword` | A password reset of users | `Get-AdmUser -Department IT \| Set-AdmAccountPassword -GeneratePassword` |
 | `Show-AdmPlan` | Nothing: writes the whole plan with values read now | `Show-AdmPlan` |
 | `Clear-AdmPlan` | Empties the plan | `Clear-AdmPlan` |
 | `Invoke-AdmPlan` | Executes nothing: opens the preview of the plan | `Invoke-AdmPlan` |
@@ -498,37 +507,118 @@ the rows *object, change, before, after*. `-WhatIf` adds nothing, `-Confirm` ask
 5,000 objects, and the plan holds as many. A stopped command (**Stop**, Ctrl+C) adds nothing. A later command replaces an
 earlier one that lost its sense (a second move, rename or enabling of an account); a delete is not combined with other changes
 of the same object. An object that the plan deletes, moves or renames must not be needed by another object of the plan (as
-manager, group or target container): then make two plans. `Set-AdmObject` refuses secret attributes, and the commands do not
-cover passwords or creating objects – those are later stages.
+manager, group or target container): then make two plans. `Set-AdmObject` refuses secret attributes; passwords are set only by
+`New-AdmUser` and `Set-AdmAccountPassword` (below).
 
 **The panel of the plan** under the output appears when the plan holds something:
 
 - the number of changes and objects (*Pending plan: 3 changes, 2 objects.*) and the reminder that nothing is written before
   *Execute* in the preview;
-- **notes**: how many objects the plan deletes and moves, and how many objects' changes will not run;
+- **notes**: how many objects the plan deletes and moves, how many passwords it sets (and that the preview shows the generated
+  ones) and how many objects' changes will not run. A password in the description of an object's changes is only *Generated
+  password* or *Typed password*;
 - the **list of objects** with their changes; a warning or error mark (the reason in the tool tip) shows what the last planning
   of these changes said. **Enter** or a double-click opens the properties of the object, and the right-click menu also has
-  *Copy the distinguished name*;
+  *Copy the distinguished name*. **A new object cannot be opened from the list** (it is not in the directory yet);
 - **Preview…** and **Clear plan** (without a question; it writes nothing).
 
 **Preview and execution.** *Preview…* (or `Invoke-AdmPlan`) plans the **whole plan again** with fresh values; for a large plan
 the panel shows how far it is, and the button is then *Cancel*. The same change preview opens as elsewhere: rows *before →
 after*, errors and warnings, a tab with the equivalent PowerShell script. When the plan deletes or moves objects, or changes
-more of them than the threshold of *Settings → Changes → Ask for confirmation above (objects)* (25 by default), *Execute* asks
-you to type the number of objects. In this preview **Enter does not execute the plan** (*Execute* is not the default button):
+more of them than the threshold of *Settings → Changes → Ask for confirmation above (objects)* (25 by default), or sets a password
+(also of a new user), *Execute* asks you to type the number of objects. In this preview **Enter does not execute the plan**
+(*Execute* is not the default button):
 `Invoke-AdmPlan` can open it while you are typing. Objects run one by one, and an error on one does not stop the others. Then
 come the results and *Undo*, the session log and the PowerShell history – as with every change. After the preview closes, the
-**objects that succeeded leave the plan**; failed, cancelled and refused ones stay (*Undo* does not put them back).
+**objects that succeeded leave the plan**; failed, cancelled and refused ones stay (*Undo* does not put them back). A created
+object leaves the plan even when a later step failed (for example its password could not be set): it exists, so set its
+password with `Set-AdmAccountPassword`. *Undo* deletes created objects (you type the number of objects), but **a password reset
+cannot be undone**.
+
+**Generated passwords.** After the execution the preview has a **Passwords** tab (the *Results* tab says they are there): for
+each account whose password was generated and set – the name, the password masked, **show** (the eye), **copy** (the protected
+clipboard, kept out of clipboard history and cleared after a while) and a message when a later step failed; **Export results…**
+writes the report with the passwords only after a warning (*No* writes the report without any). Closing the window before you
+showed, copied or exported a password asks first; after that the password cannot be recovered – reset it again. Passwords you
+typed are never shown or exported.
 
 The plan is not saved and does not move between windows. Closing the window with a plan asks before discarding it; closing
 the connection window discards it without asking. After the session of the connection ended, *Preview…* is disabled.
 
+### New objects
+
+`New-AdmUser`, `New-AdmGroup`, `New-AdmOrganizationalUnit` and `New-AdmContact` add **one object per call or per pipeline
+record** to the plan, and their parameters take values from the pipeline by property name, so a list of people from a CSV file
+(columns named like the parameters: `Name`, `SamAccountName`, `GivenName`, `Surname`, …) goes into the plan in one line:
+
+```powershell
+Import-Csv C:\Temp\nowi.csv | New-AdmUser -Path 'OU=IT,OU=Pracownicy,OU=Firma,DC=contoso,DC=test' -GeneratePassword -Enabled $true
+```
+
+The parameter names are the ones of the ActiveDirectory module:
+
+- `New-AdmUser`: `-Name` (first), `-SamAccountName`, `-UserPrincipalName`, `-GivenName`, `-Surname`, `-Initials`,
+  `-DisplayName`, `-Description`, `-EmailAddress`, `-Title`, `-Department`, `-Company`, `-Office`, `-OfficePhone`,
+  `-MobilePhone`, `-EmployeeID`, `-EmployeeNumber`, `-Manager`, `-Path`, `-OtherAttributes`, a password (below), `-Enabled`,
+  `-ChangePasswordAtLogon`;
+- `New-AdmContact`: the same data of a person, without an account and a password;
+- `New-AdmGroup`: `-Name`, `-GroupScope` (second, mandatory: `DomainLocal`, `Global`, `Universal`), `-GroupCategory` (`Security`
+  by default), `-SamAccountName`, `-DisplayName`, `-Description`, `-ManagedBy`, `-Path`, `-OtherAttributes`;
+- `New-AdmOrganizationalUnit`: `-Name`, `-Path`, `-DisplayName`, `-Description`, `-ManagedBy`,
+  `-ProtectedFromAccidentalDeletion`, `-OtherAttributes`.
+
+The rules:
+
+- **The values are written exactly as given.** Nothing is cut or numbered. A taken name in the container, `sAMAccountName`,
+  UPN or e-mail address (also taken by another object of this plan) is an error; when the employee number, the mobile phone or
+  the first and last name match an existing account, or two new objects of the plan look like the same person, you get a warning
+  that it may be the same person. In a forest with several
+  domains UPNs and addresses are checked only in the window's domain (a warning says so). An empty value or `$null` of a
+  parameter (an empty CSV cell) means "not given". From a file the yes/no parameters (`Enabled`, `ChangePasswordAtLogon`,
+  `GeneratePassword`, `ProtectedFromAccidentalDeletion`) take `True`/`False` or `1`/`0`, `PasswordLength` a number and
+  `GroupCategory` `Security` or `Distribution`; other text is an error of that row, and the other rows go into the plan.
+- **The defaults:** `-Path` is the domain's *Users* container (for an organizational unit: the domain), `-SamAccountName` is
+  `-Name` (users and groups). `userPrincipalName` and `displayName` are written only when you give them (as in RSAT). A user
+  without a password is created **disabled**; `-Enabled` is `$false` by default, and `-Enabled $true` needs a password.
+- `-Manager` (a user or contact) and `-ManagedBy` (a user, contact or group) name an object that is already in AD.
+  `-OtherAttributes` refuses secret attributes and those that a parameter or the directory sets, or that this kind of object does
+  not have (`userAccountControl`, `pwdLastSet`, `groupType`, `member`, `proxyAddresses` and others).
+- **A new organizational unit is not protected from accidental deletion** (unlike RSAT): the command warns about it,
+  `-ProtectedFromAccidentalDeletion $false` silences the warning, and `$true` is refused. Protect it on the *Object* tab of its
+  properties after the execution.
+- **A new object cannot be used in the same plan** (as `-Path`, `-Identity`, `-Members`, `-Manager` or `-ManagedBy`): the
+  commands see only objects that are in AD. To create a unit and users in it, execute the plan with the unit first.
+- `-WhatIf` and `-Confirm` work as in the other commands. The PowerShell script of the preview holds no password (it has
+  `Read-Host -AsSecureString`).
+
+### Passwords
+
+- Only `New-AdmUser -AccountPassword` and `Set-AdmAccountPassword -NewPassword` take a password (both also have the alias
+  `-Password`), and **only as a `SecureString`**, for example `(Read-Host -AsSecureString 'Password')`. Plain text is refused with
+  a message that does not repeat it, and nothing goes into the plan. One limit of the engine: the error of a command that was
+  given a password as plain text holds the whole typed line in `$Error[0].InvocationInfo.Line`, like every PowerShell error (the
+  window neither shows it nor keeps it in the history).
+- `-GeneratePassword` instead makes the plan **generate** a password, another one for each account (`-PasswordLength` from 12 to
+  256 characters, 16 by default). A password together with `-GeneratePassword` is an error.
+- When the plan sets a password, the user must change it at the next logon by default (`-ChangePasswordAtLogon $true`), and
+  `Set-AdmAccountPassword` also unlocks the account by default (`-Unlock`) – as the program's dialogs do; RSAT does neither.
+  `Set-AdmAccountPassword` always resets (there is no old password; `-Reset` is accepted and changes nothing) and works on users
+  and `inetOrgPerson` only.
+- One typed password may go to several accounts in one command, as in the bulk editor.
+- **A typed password is kept only in the plan's memory** and goes away when its object leaves the plan (after a successful
+  execution, *Clear plan* or a later command that replaces it), when the window is closed and when the session of the
+  connection ends. No password is in the console, the history, the result rows, the rows of the preview, the PowerShell
+  script, the audit or the log; a generated one exists only after the execution, on the *Passwords* tab of the preview. Group
+  Policy logging (chapter 8) does see what you type as plain text yourself (for example in
+  `ConvertTo-SecureString -AsPlainText`): use `Read-Host -AsSecureString` or `-GeneratePassword`.
+
 ## 10. What the window does not do yet
 
-- **No creating of objects and no passwords (the rest of R2).** There is no `New-AdmUser`, `New-AdmGroup` or
-  `Reset-AdmPassword`; one object cannot be taken out of the plan (there is *Clear plan*), and a command of the PowerShell
-  history cannot be copied into the window. There is no `AD:` drive. Create objects and set passwords in the program's
-  windows.
+- **Not everything goes through the plan (the rest of R2).** One object cannot be taken out of the plan (there is *Clear plan*),
+  a command of the PowerShell history cannot be copied into the window, and an object that the plan is about to create cannot be
+  used in the same plan. There is no `New-AdmComputer`, no parameters `-Instance`, `-Type`, `-PassThru`,
+  `-PasswordNeverExpires`, `-CannotChangePassword`, `-AccountExpirationDate` or `-Country`, no adding of a new object to groups
+  and no protection of a new unit from deletion. There is no `AD:` drive. Do these in the program's windows.
 - **No RSAT modules (stage R3).** `Import-Module ActiveDirectory` and `GroupPolicy` are refused, `Get-ADUser` and the other
   `…-AD…` commands do not exist in the window. Use `Get-AdmUser` and its relatives; R3 will add the modules, pointed at the
   window's domain controller, and translate their write commands into the change plan.
@@ -559,7 +649,7 @@ the connection window discards it without asking. After the session of the conne
 | Output area | **Ctrl+C** | Copies the selected lines (nothing selected: stops the command) |
 | | **Enter** | Opens the first distinguished name of the selected line |
 | | **Esc** | Back to the command line |
-| Plan list | **Enter**, double click | Opens the properties of the selected object |
+| Plan list | **Enter**, double click | Opens the properties of the selected object (a new one, which does not exist yet, is not opened) |
 | | **Esc** | Back to the command line |
 | Grid window | **Enter**, double click | Opens the object |
 | | **Ctrl+C** | Copies the selected rows |
@@ -580,6 +670,8 @@ The editor colours the command as you type it: commands, parameters, variables, 
 | Nothing is returned | Check the filter and `-SearchBase`; with several filter parameters all of them must match. A missing search base is an error that names it. |
 | *Only core types are supported in this language mode* | See chapter 7: use `New-Object PSObject -Property`, or turn the trusted mode on. |
 | *Method invocation is supported only on core types…* after `[adsi]`, `[wmiclass]` or `[cimsession]` | In the default mode these objects do not change the directory. Use the `…-Adm…` commands (chapter 9), which add changes to the plan. |
+| *-AccountPassword takes only a SecureString…* (or *-NewPassword…*) | The password was given as plain text. Use `(Read-Host -AsSecureString 'Password')` or `-GeneratePassword`. |
+| There is no *Passwords* tab after the execution | The tab is there only when the plan generated a password and it could be set; typed passwords are not shown. See the *Results* tab. |
 | A changing command added nothing to the plan | An error in the output says why (no such object, several matches, planning refused it, a conflict with another object of the plan), or a warning says there is nothing to change. |
 | *… is not available in the Sternik AD PowerShell window* / *The term '…' is not recognized* | The window has a fixed list of commands (chapter 7). The message says what to use instead – for a file, `Export-AdmList` or `Start-Transcript -Path` (chapter 5). |
 | The distinguished names end with `…` | Use `Format-List`, a wider window, or `Select-Object -ExpandProperty DistinguishedName`. |
@@ -594,7 +686,9 @@ The editor colours the command as you type it: commands, parameters, variables, 
 
 **Nobody has seen the window on a screen yet**, the panel of the plan included. The engine, the commands and the window's model are covered by automated tests
 on Linux and Windows, and the real window runs over the real engine and a fake directory in the Windows tests. The tests of what stage R2a added (the write commands, the panel of the plan, the ADSI and WMI block) pass on
-Windows.
+Windows; the tests of what stage R2b added (new objects in the panel, the *Passwords* tab) are written but have not run on Windows
+yet. Nobody has checked on a real Windows Server domain the setting of passwords over signed and encrypted LDAP and over LDAPS,
+the DC's refusal of a weak password, the creation rights or duplicate UPNs across a forest.
 The pilot on Windows has to confirm:
 
 - the look of the coloured text (the box edits transparent text, the colours are drawn in a layer under it), the caret and the
@@ -610,7 +704,7 @@ The pilot on Windows has to confirm:
 - that in the default mode no ADSI or WMI object writes to a real domain (the tests and the smoke test of the published
   program that check it on Windows, on a machine without a domain, pass in CI).
 
-The scenarios for the pilot are in [PILOT.md, chapter 3.7](PILOT.md#37-powershell-window-r1-r2a).
+The scenarios for the pilot are in [PILOT.md, chapter 3.7](PILOT.md#37-powershell-window-r1-r2a-r2b).
 
 Other limits: PowerShell 7.6 makes `AdMng.exe` about 38 MB larger, and every PowerShell security update means a new
 Sternik AD release. A script in the trusted mode that uses `System.Data.SqlClient` does not find `sni.dll` (the package is not

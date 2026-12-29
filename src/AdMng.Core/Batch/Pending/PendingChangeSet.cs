@@ -15,8 +15,10 @@ public enum PendingUpdateOutcome
 
 /// <summary>
 /// The pending change plan of one window (docs/dev/r2-powershell-writes.md 5.1): the objects that commands chose and the
-/// operations they gave them, one entry per object in the order of its first command. Memory only: nothing of it is written
-/// to disk or a log (CLAUDE.md rule 1), and it holds no password (rule 2, <see cref="PendingOperations.IsAllowed"/>).
+/// operations they gave them, one entry per object in the order of its first command; a new object is an entry too
+/// (<see cref="NewObjectOperation"/>). Memory only: nothing of it is written to disk or a log (CLAUDE.md rule 1), and it
+/// holds no plain-text password (rule 2, <see cref="PendingOperations.IsAllowed"/>): a password is a
+/// <see cref="PendingPassword"/>, which the set disposes when its operation leaves the set.
 /// Thread-safe: the pipeline thread of the window's PowerShell and the UI use it. <see cref="Changed"/> is raised on the thread
 /// that made the change, outside the lock.
 /// </summary>
@@ -75,9 +77,15 @@ public sealed class PendingChangeSet
             {
                 throw new ArgumentException("A pending plan holds no password reset and no secret value.", nameof(updates));
             }
+
+            if (update.Next.Count > 1 && update.Next.Any(o => o is NewObjectOperation))
+            {
+                throw new ArgumentException("A new object is the only operation of its entry.", nameof(updates));
+            }
         }
 
         var changed = false;
+        var left = new List<BatchOperation>();
         lock (_gate)
         {
             var count = _entries.Count;
@@ -104,6 +112,7 @@ public sealed class PendingChangeSet
 
             foreach (var update in updates)
             {
+                left.AddRange(update.Previous.Where(o => !update.Next.Contains(o, ReferenceEqualityComparer.Instance)));
                 if (update.Next.Count == 0)
                 {
                     changed |= _entries.Remove(update.Target.ObjectGuid);
@@ -115,6 +124,8 @@ public sealed class PendingChangeSet
                     changed = true;
                 }
             }
+
+            DisposePasswords(left);
         }
 
         if (changed)
@@ -134,6 +145,7 @@ public sealed class PendingChangeSet
     {
         ArgumentNullException.ThrowIfNull(applied);
         var changed = false;
+        var left = new List<BatchOperation>();
         lock (_gate)
         {
             foreach (var done in applied)
@@ -150,6 +162,7 @@ public sealed class PendingChangeSet
                 }
 
                 changed = true;
+                left.AddRange(entry.Operations.Except(rest, ReferenceEqualityComparer.Instance).Cast<BatchOperation>());
                 if (rest.Length == 0)
                 {
                     _entries.Remove(done.Target.ObjectGuid);
@@ -159,6 +172,8 @@ public sealed class PendingChangeSet
                     _entries[done.Target.ObjectGuid] = entry with { Operations = rest };
                 }
             }
+
+            DisposePasswords(left);
         }
 
         if (changed)
@@ -174,7 +189,33 @@ public sealed class PendingChangeSet
         lock (_gate)
         {
             changed = _entries.Count > 0;
+            foreach (var password in Passwords())
+            {
+                password.Dispose();
+            }
+
             _entries.Clear();
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Disposes every typed password of the set and keeps the entries, for a window whose session ended. A plan made later
+    /// says that such a password was discarded (<see cref="IssueCodes.PendingPasswordDiscarded"/>).
+    /// </summary>
+    public void DiscardSecrets()
+    {
+        var changed = false;
+        lock (_gate)
+        {
+            foreach (var password in Passwords())
+            {
+                changed |= password.Discard();
+            }
         }
 
         if (changed)
@@ -185,6 +226,26 @@ public sealed class PendingChangeSet
 
     /// <summary>The count only.</summary>
     public override string ToString() => $"{nameof(PendingChangeSet)} {{ Objects = {Count} }}";
+
+    /// <summary>The passwords of the entries (under the lock).</summary>
+    private IEnumerable<PendingPassword> Passwords() =>
+        _entries.Values.SelectMany(e => e.Operations).Select(PendingOperations.PasswordOf).OfType<PendingPassword>();
+
+    /// <summary>Disposes the passwords of operations that left the set and that no entry holds (under the lock).</summary>
+    private void DisposePasswords(List<BatchOperation> left)
+    {
+        var gone = left.Select(PendingOperations.PasswordOf).OfType<PendingPassword>().ToList();
+        if (gone.Count == 0)
+        {
+            return;
+        }
+
+        var held = Passwords().ToHashSet(ReferenceEqualityComparer.Instance);
+        foreach (var password in gone.Where(p => !held.Contains(p)))
+        {
+            password.Dispose();
+        }
+    }
 
     private static bool SameOperations(IReadOnlyList<BatchOperation> current, IReadOnlyList<BatchOperation> previous) =>
         current.SequenceEqual(previous, ReferenceEqualityComparer.Instance);

@@ -37730,4 +37730,63 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Active Directory does not hold the whole chain of the certification authority: a saved file may not be complete.</value>
   </data>
   <!-- Track P – issuance P2b : end -->
+  <!-- Track R – R2b create : begin -->
+  <data name="Issue.PendingPlanDuplicate" xml:space="preserve">
+    <value>Another object in the pending plan gets the same value of '{0}'.</value>
+  </data>
+  <data name="Issue.PendingPlanSamePerson" xml:space="preserve">
+    <value>Another new object in the pending plan looks like the same person (the same first and last name, employee ID or number, e-mail address or mobile phone). Check it before you execute the plan.</value>
+  </data>
+  <data name="Issue.PendingPasswordDiscarded" xml:space="preserve">
+    <value>The password typed for this change was discarded. Add the change to the plan again.</value>
+  </data>
+  <data name="PendingPlan.Op.NewUser" xml:space="preserve">
+    <value>Create user</value>
+  </data>
+  <data name="PendingPlan.Op.NewGroup" xml:space="preserve">
+    <value>Create group</value>
+  </data>
+  <data name="PendingPlan.Op.NewOrganizationalUnit" xml:space="preserve">
+    <value>Create organizational unit</value>
+  </data>
+  <data name="PendingPlan.Op.NewContact" xml:space="preserve">
+    <value>Create contact</value>
+  </data>
+  <data name="PendingPlan.Op.PasswordGenerated" xml:space="preserve">
+    <value>Generated password</value>
+  </data>
+  <data name="PendingPlan.Op.PasswordTyped" xml:space="preserve">
+    <value>Typed password</value>
+  </data>
+  <data name="PendingPlan.Op.ResetPasswordGenerated" xml:space="preserve">
+    <value>Reset password (generated)</value>
+  </data>
+  <data name="PendingPlan.Op.ResetPasswordTyped" xml:space="preserve">
+    <value>Reset password (typed)</value>
+  </data>
+  <data name="PendingPlan.Warning.Passwords" xml:space="preserve">
+    <value>The plan sets {0}.</value>
+  </data>
+  <data name="PendingPlan.Warning.PasswordsGenerated" xml:space="preserve">
+    <value>The plan sets {0}. The preview window shows the generated ones after the execution.</value>
+  </data>
+  <data name="PendingPlan.Passwords.One" xml:space="preserve">
+    <value>{0:N0} password</value>
+  </data>
+  <data name="PendingPlan.Passwords.Few" xml:space="preserve">
+    <value>{0:N0} passwords</value>
+  </data>
+  <data name="PendingPlan.Passwords.Many" xml:space="preserve">
+    <value>{0:N0} passwords</value>
+  </data>
+  <data name="PendingPlan.PasswordsTab" xml:space="preserve">
+    <value>Passwords</value>
+  </data>
+  <data name="PendingPlan.PasswordsExport" xml:space="preserve">
+    <value>Export results…</value>
+  </data>
+  <data name="PendingPlan.PasswordsWhere" xml:space="preserve">
+    <value>The generated passwords are on the Passwords tab. Show, copy or export them before you close this window.</value>
+  </data>
+  <!-- Track R – R2b create : end -->
 </root>

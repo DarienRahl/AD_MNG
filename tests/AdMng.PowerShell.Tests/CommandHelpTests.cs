@@ -50,8 +50,9 @@ public sealed class CommandHelpTests
     {
         await using var session = await CreateAsync();
         var type = AdmCommands.Catalog.Concat(AdmCommands.PlanCatalog).Single(entry => entry.Name == command).Type;
+        // A hidden parameter (DontShow: the catch of positional arguments of the password commands) is not part of the help.
         var parameters = type.GetProperties()
-            .Where(p => p.GetCustomAttributes<ParameterAttribute>().Any())
+            .Where(p => p.GetCustomAttributes<ParameterAttribute>().Any(a => !a.DontShow))
             .Select(p => p.Name)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
