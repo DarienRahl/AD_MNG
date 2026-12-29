@@ -50,7 +50,7 @@ Dokładne brzmienie, z nielicznymi wyjątkami, jest w [notatkach dla deweloperó
 
 ## Gdzie jesteśmy
 
-Wersja **1.3.0**, dwudzieste trzecie wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
+Wersja **1.4.0**, dwudzieste czwarte wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
 z pakietami Debiana (0.3.0), przegląd kont i wiadomości e-mail do użytkowników (0.4.0), uprawnienia kont i kilka domen
 w osobnych oknach (0.5.0), komputery i zasady grupy w drzewie (0.6.0), Korespondencja przez Outlooka (0.7.0, 0.9.1),
 edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0), ustawienia zabezpieczeń GPO (0.10.0),
@@ -66,7 +66,9 @@ osób i praca z urzędem certyfikacji) i 1.2.0 ze strefami i rekordami DNS, kole
 obiektów, raportami, historią z dzienników DC, naprawą szablonów certyfikatów i rzadszymi kartami właściwości, a
 1.3.0 z atrybutami Exchange, usuwaniem kont po kwarantannie, analizą gotowości na utwardzenie, serwerami DHCP,
 porównywaniem obiektów i jednostek organizacyjnych, delegowaniem kontroli, certyfikatami z pliku żądania i dla serwerów
-oraz tworzeniem obiektów i resetem haseł w oknie PowerShell.
+oraz tworzeniem obiektów i resetem haseł w oknie PowerShell, i 1.4.0 z listą logowań na komputerze, licznikami
+błędnych haseł z każdego kontrolera domeny, przekazywaniem kont z przeglądu do kreatora nieaktywnych kont, kolumną
+właściciela w przeglądzie komputerów i ochroną nowych jednostek organizacyjnych przed przypadkowym usunięciem.
 
 Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
 Windows Server AD – są fazy 1 i 2, zakładanie wielu kont, przypisywanie kart RFID i wyszukiwanie właściciela karty z

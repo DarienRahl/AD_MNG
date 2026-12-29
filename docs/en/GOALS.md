@@ -51,7 +51,7 @@ The exact wording, with the few exceptions, is in the [developer notes](../../CL
 
 ## Where we are
 
-Version **1.3.0**, the twenty-third release. In order: the console (0.1.0), Sternik Watchdog (0.2.0) and its Linux service
+Version **1.4.0**, the twenty-fourth release. In order: the console (0.1.0), Sternik Watchdog (0.2.0) and its Linux service
 with Debian packages (0.3.0), account review and e-mail messages to users (0.4.0), account privileges and several
 domains in separate windows (0.5.0), computers and Group Policy in the tree (0.6.0), Correspondence through Outlook
 (0.7.0, 0.9.1), the Administrative Templates editor (0.8.0), "what will the computer get" (0.9.0), GPO security settings
@@ -67,7 +67,9 @@ certification authority), and 1.2.0 with DNS zones and records, more wizards and
 history from DC logs, repairs of certificate templates and the rarer property tabs, and 1.3.0 with Exchange attributes,
 deleting accounts after quarantine, the hardening readiness analysis, DHCP servers, comparing objects and organizational
 units, delegating control, certificates from a request file and for servers, and creating objects and resetting
-passwords from the PowerShell window.
+passwords from the PowerShell window, and 1.4.0 with the list of logons on a computer, the bad password counts of every
+domain controller, handing accounts from the account review to the inactive accounts wizard, the owner column of the
+computer review and protection of new organizational units from accidental deletion.
 
 On the [roadmap](../../README.md#-roadmap) phase 0 is done. Marked 🟡 – implemented, waiting for a pilot on Windows
 Server AD – are phases 1 and 2, creating multiple accounts, assigning RFID cards and finding the owner of a card from
