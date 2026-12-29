@@ -195,9 +195,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'full'
     runs-on: windows-latest
-    # As the CI job: the three test steps have their own limits (15, 10 and 60 minutes; the UI tests took 14 to more than 36
-    # minutes on unchanged code), and 100 minutes leave room for all three at their limits and the rest of the job.
-    timeout-minutes: 100
+    # As the CI job: the three test steps have their own limits (15, 10 and 90 minutes; the UI tests take about 38 minutes
+    # and on a slow runner more than 60), and 130 minutes leave room for all three at their limits and the rest of the job.
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@v4
         with:
@@ -238,7 +238,7 @@ jobs:
       - name: UI tests
         # Also after a red test step before it, as when all ran in one call. The limit is the one of the CI step.
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 60
+        timeout-minutes: 90
         run: dotnet test tests/AdMng.App.UiTests -c Release --no-build
         env:
           ADMNG_UI_TESTS: "1"
