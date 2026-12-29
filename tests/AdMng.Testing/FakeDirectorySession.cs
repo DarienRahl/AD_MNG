@@ -7,6 +7,7 @@ using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.Schema;
+using AdMng.Core.Security;
 
 namespace AdMng.Testing;
 
@@ -129,6 +130,13 @@ public sealed partial class FakeDirectorySession : IDirectorySession
     /// (argument: the new DN; null result = no descriptor). Unset (the default), created objects have no descriptor.
     /// </summary>
     public Func<string, byte[]?>? NewObjectSecurityDescriptor { get; set; }
+
+    /// <summary>
+    /// Opt-in: a delete of an object whose permissions deny Everyone to delete it (or, with the subtree, its subtree) fails with
+    /// insufficientAccessRights, as AD refuses an object protected from accidental deletion. Unlike AD the fake does not look at
+    /// the parent's entry, so protection left on an object is always caught; objects below a deleted one go with it, as in AD.
+    /// </summary>
+    public bool RefusesProtectedDeletes { get; set; }
 
     /// <summary>Permissions returned for objects without <see cref="SetPermissions"/> (default: unknown).</summary>
     public EffectivePermissions DefaultPermissions { get; set; } = EffectivePermissions.Unknown;
@@ -1550,6 +1558,11 @@ public sealed partial class FakeDirectorySession : IDirectorySession
             throw Error(66, $"'{entry.Dn}' has child objects.", distinguishedName);
         }
 
+        if (RefusesProtectedDeletes && IsProtectedFromDeletion(entry, subtree))
+        {
+            throw Error(50, $"'{entry.Dn}' is protected from accidental deletion.", distinguishedName);
+        }
+
         var victimDns = victims.Select(v => v.Dn).ToHashSet();
         var forwardLinks = Schema.Attributes.Where(a => a is { IsLinked: true, IsBackLink: false }).Select(a => a.LdapName).ToList();
         foreach (var survivor in _entries.Values.Where(e => !victimDns.Contains(e.Dn)))
@@ -1588,6 +1601,13 @@ public sealed partial class FakeDirectorySession : IDirectorySession
 
         return deletedDn;
     }
+
+    private static bool IsProtectedFromDeletion(Entry entry, bool subtree) =>
+        entry.Attributes.TryGetValue(Attr.NtSecurityDescriptor, out var values) && values is [byte[] descriptor]
+        && DaclEditor.TryReadExplicit(descriptor, out var dacl)
+        && dacl.Any(ace => ace.Qualifier == AceQualifier.Deny && ace.TrusteeSid == PermissionOptionRules.EveryoneSid && !ace.IsObjectAce
+            && (ace.Flags & SecurityDescriptorAce.InheritOnlyFlag) == 0
+            && (ace.Mask & (subtree ? PermissionOptionRules.ProtectionRights : DirectoryAccessMask.Delete)) != 0);
 
     /// <summary>Moves a deleted object to CN=Deleted Objects (a deleted-object, or a tombstone without the Recycle Bin).</summary>
     private void Tombstone(Entry victim)

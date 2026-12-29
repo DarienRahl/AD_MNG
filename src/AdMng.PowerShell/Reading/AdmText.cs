@@ -151,8 +151,11 @@ internal static class AdmText
         public const string PlanCellNumber = "Plan.Cell.Number";
         public const string PlanCellGroupCategory = "Plan.Cell.GroupCategory";
         public const string PlanCellTable = "Plan.Cell.Table";
-        public const string PlanOuProtectRefused = "Plan.New.Ou.ProtectRefused";
-        public const string PlanOuNotProtected = "Plan.New.Ou.NotProtected";
+        public const string PlanOuUnprotectedHint = "Plan.New.Ou.UnprotectedHint";
+        public const string PlanChangeProtection = "Plan.Change.Protection";
+        public const string PlanChangeChildDeletion = "Plan.Change.ChildDeletion";
+        public const string PlanProtectionOn = "Plan.Protection.On";
+        public const string PlanDenied = "Plan.Protection.Denied";
         public const string PlanPasswordNotSecure = "Plan.Password.NotSecure";
         public const string PlanPasswordEmpty = "Plan.Password.Empty";
         public const string PlanPasswordBoth = "Plan.Password.Both";

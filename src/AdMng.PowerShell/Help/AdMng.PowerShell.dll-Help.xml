@@ -2202,7 +2202,7 @@
       <command:verb>New</command:verb>
       <command:noun>AdmOrganizationalUnit</command:noun>
     </command:details>
-    <maml:description><maml:para>New-AdmOrganizationalUnit creates an organizational unit the way New-ADOrganizationalUnit does, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. It plans the changes with values read now; an object with an error is not added, and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object. The values are written as given: nothing is cut, numbered or renamed, and a taken name is an error. Empty text and $null mean that a value was not given. A new object cannot be used by a later command of the same plan (as -Path, -Identity, -Members, -Manager or -ManagedBy): run the plan first. The new organizational unit is not protected from accidental deletion: a warning says so, and -ProtectedFromAccidentalDeletion $true is refused.</maml:para></maml:description>
+    <maml:description><maml:para>New-AdmOrganizationalUnit creates an organizational unit the way New-ADOrganizationalUnit does, but only in the pending plan. It never writes to the directory: it adds the operations to the pending change plan of this window, which the operator previews, confirms and executes in the program. It plans the changes with values read now; an object with an error is not added, and it writes one row per change of each object. Stop adds nothing and one command takes at most 5000 objects. -WhatIf adds nothing; -Confirm asks per object. The values are written as given: nothing is cut, numbered or renamed, and a taken name is an error. Empty text and $null mean that a value was not given. A new object cannot be used by a later command of the same plan (as -Path, -Identity, -Members, -Manager or -ManagedBy): run the plan first. Like New-ADOrganizationalUnit it protects the new organizational unit from accidental deletion unless -ProtectedFromAccidentalDeletion $false is given: its permissions deny Everyone to delete it, and the parent container gets an entry that denies deleting child objects. The plan is refused when the parent's permissions cannot be read or changed.</maml:para></maml:description>
     <command:syntax>
       <command:syntaxItem>
         <maml:name>New-AdmOrganizationalUnit</maml:name>
@@ -2274,10 +2274,10 @@
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="none">
         <maml:name>ProtectedFromAccidentalDeletion</maml:name>
-        <maml:description><maml:para>$true is refused (protect the unit on its Object tab after the plan has run); $false says that the warning is not needed.</maml:para></maml:description>
+        <maml:description><maml:para>Protects the new organizational unit from accidental deletion. $false creates it without the protection; an empty cell of a CSV file means not given.</maml:para></maml:description>
         <command:parameterValue required="true" variableLength="false">Boolean</command:parameterValue>
         <dev:type><maml:name>Boolean</maml:name><maml:uri /></dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
+        <dev:defaultValue>True</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="none">
         <maml:name>OtherAttributes</maml:name>

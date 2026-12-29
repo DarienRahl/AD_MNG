@@ -202,7 +202,15 @@ public sealed class PowerShellExporter : IPowerShellExporter
                 WriteRestore(sb, objectPlan, change, server);
                 break;
             case ChangeAction.ModifySecurity:
-                WriteModifySecurity(sb, change, server);
+                if (Security.DeletionProtection.Requested(change) is { } protect)
+                {
+                    WriteProtection(sb, change, protect, server);
+                }
+                else
+                {
+                    WriteModifySecurity(sb, change, server);
+                }
+
                 break;
             case ChangeAction.WriteDnsRecords:
                 Line(sb, "# DNS records written over LDAP; no equivalent command in this plan.");
@@ -326,6 +334,30 @@ public sealed class PowerShellExporter : IPowerShellExporter
             ? $"Restore-ADObject -Identity {Quote(guid.ToString("D"))} {arguments}"
             : $"Get-ADObject -Identity $dn -IncludeDeletedObjects{server} | Restore-ADObject {arguments}");
         Line(sb, $"$dn = {Quote(target.ToString())}");
+    }
+
+    /// <summary>
+    /// The protection of an object from accidental deletion as <c>Set-ADObject -ProtectedFromAccidentalDeletion</c> writes it
+    /// (docs/dev/p5-protection.md 5); the other entries of the same step stay <c>Get-Acl</c>/<c>Set-Acl</c> lines. The entry on
+    /// the parent container is a step of its own and keeps its <c>Set-Acl</c> lines.
+    /// </summary>
+    private static void WriteProtection(StringBuilder sb, PlannedChange change, bool protect, string server)
+    {
+        Line(sb, $"Set-ADObject -Identity $dn -ProtectedFromAccidentalDeletion {(protect ? "$true" : "$false")}{server}");
+        if (change.Acl is not { } acl)
+        {
+            return;
+        }
+
+        var others = acl with
+        {
+            Added = [.. acl.Added.Where(a => !Security.DeletionProtection.IsProtectionEntry(a))],
+            Removed = [.. acl.Removed.Where(a => !Security.DeletionProtection.IsProtectionEntry(a))],
+        };
+        if (!others.IsEmpty)
+        {
+            WriteModifySecurity(sb, change with { Acl = others }, server);
+        }
     }
 
     /// <summary>

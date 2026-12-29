@@ -589,11 +589,25 @@ public class PermissionOptionPipelineTests
 
         var script = new PowerShellExporter().Export(plan, Session.Info.Server);
 
-        Assert.Equal(2, script.Split("Set-Acl ", StringSplitOptions.None).Length - 1);
-        Assert.Contains("'DeleteTree, Delete'", script, StringComparison.Ordinal);
+        // The object's own protection is Set-ADObject's (docs/dev/p5-protection.md 5); the parent's entry stays Set-Acl.
+        Assert.Equal(1, script.Split("Set-Acl ", StringSplitOptions.None).Length - 1);
+        Assert.Contains("Set-ADObject -Identity $dn -ProtectedFromAccidentalDeletion $true", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("'DeleteTree, Delete'", script, StringComparison.Ordinal);
         Assert.Contains("'DeleteChild'", script, StringComparison.Ordinal);
         Assert.Contains("'Deny'", script, StringComparison.Ordinal);
         Assert.Contains("S-1-1-0", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Export_OfUnprotecting_IsSetADObjectToo_AlsoForAMergedEntry()
+    {
+        AddAces(_company.JanKowalski, new FakeAce(FakeAce.AccessDenied, 0, 0x10042, "S-1-1-0"));
+        AddAces(_company.ItOu, new FakeAce(FakeAce.AccessDenied, 0, 0x2, "S-1-1-0"));
+
+        var script = new PowerShellExporter().Export(await PlanAsync([_company.JanKowalski], Protect(false)), null);
+
+        Assert.Contains("Set-ADObject -Identity $dn -ProtectedFromAccidentalDeletion $false", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("Set-Acl", script, StringComparison.Ordinal);
     }
 
     private bool DeniesChildDelete(string dn) => Aces(dn).Any(a => a.Sid == "S-1-1-0" && a.IsDeny && (a.Mask & 0x2) != 0);

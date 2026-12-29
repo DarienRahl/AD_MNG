@@ -303,6 +303,11 @@ public sealed partial class ChangePlanner : IChangePlanner
             await PermissionOptionPlanning.PlanObjectAsync(context, draft, analysis.PermissionOptions).ConfigureAwait(false);
         }
 
+        if (draft.Move is { } move)
+        {
+            await DeletionProtectionPlanning.WarnAboutMoveAsync(context, draft, move).ConfigureAwait(false);
+        }
+
         return draft;
     }
 
@@ -348,6 +353,7 @@ public sealed partial class ChangePlanner : IChangePlanner
         if (delete.IncludeSubtree)
         {
             await PlanValidation.WarnAboutComputerChildrenAsync(context, draft, step).ConfigureAwait(false);
+            await DeletionProtectionPlanning.WarnAboutDeleteAsync(context, draft, step).ConfigureAwait(false);
             return;
         }
 
@@ -365,6 +371,8 @@ public sealed partial class ChangePlanner : IChangePlanner
                 "The object contains other objects; delete it including the subtree or remove the child objects first."));
             break;
         }
+
+        await DeletionProtectionPlanning.WarnAboutDeleteAsync(context, draft, step).ConfigureAwait(false);
     }
 
     /// <summary>A rename/move must not collide with an existing object (checked with <see cref="PlanningOptions.CheckUniqueness"/>).</summary>

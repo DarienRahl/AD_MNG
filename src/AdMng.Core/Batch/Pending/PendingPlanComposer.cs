@@ -1,6 +1,7 @@
 using AdMng.Core.Batch.Creation;
 using AdMng.Core.Batch.Planning;
 using AdMng.Core.Directory;
+using AdMng.Core.Model;
 using AdMng.Core.Security;
 using AdMng.Core.Templates;
 
@@ -14,8 +15,9 @@ public interface IPendingPlanComposer
     /// existing object is found by its distinguished name and objectGUID, and searched for by objectGUID when it moved; a new
     /// object (<see cref="NewObjectOperation"/>) is planned from the entry. The plan runs one object at a time
     /// (<see cref="ChangePlan.OneAtATime"/>), in the order of <paramref name="changes"/>, and every
-    /// <see cref="ObjectPlan.ObjectGuid"/> is set, so a result can be matched to the entry of the pending set. Passwords are
-    /// read (typed) or generated only here, for the steps of this plan.
+    /// <see cref="ObjectPlan.ObjectGuid"/> of an entry is set, so a result can be matched to the entry of the pending set; a
+    /// parent container that is only there to get the entry which protects a new organizational unit has none and comes
+    /// first. Passwords are read (typed) or generated only here, for the steps of this plan.
     /// </summary>
     Task<ChangePlan> ComposeAsync(
         IDirectorySession session,
@@ -73,6 +75,11 @@ public sealed class PendingPlanComposer : IPendingPlanComposer
             {
                 throw new ArgumentException("A new object is the only operation of its entry.", nameof(changes));
             }
+
+            if (change.Operations.Any(o => o is NewObjectOperation { ProtectFromDeletion: true, Kind: not ObjectKind.OrganizationalUnit }))
+            {
+                throw new ArgumentException("Only an organizational unit is protected from accidental deletion.", nameof(changes));
+            }
         }
 
         var context = new PlanningContext(session, options ?? new PlanningOptions(), cancellationToken);
@@ -104,13 +111,17 @@ public sealed class PendingPlanComposer : IPendingPlanComposer
             objects[i] = draft.Current is null ? plan with { DisplayName = target.Name, Kind = target.Kind } : plan;
         }
 
-        return new ChangePlan
+        var composed = new ChangePlan
         {
             Objects = objects,
             OneAtATime = true,
             CreatedAt = createdAt,
             Server = session.Info.Server,
         };
+
+        // Last, so that only objects that will run get an entry on their parent; the parents' plan objects come first.
+        return await NewObjectPermissions.AddParentEntriesAsync(session, composed, context.Options.CheckPermissions, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>

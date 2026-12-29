@@ -362,11 +362,20 @@
   <data name="Plan.Cell.Table" xml:space="preserve">
     <value>A hashtable is taken here, not text. Leave the value empty if there are no further attributes.</value>
   </data>
-  <data name="Plan.New.Ou.ProtectRefused" xml:space="preserve">
-    <value>Protection from accidental deletion cannot be set here. Create the OU without it, then protect it on the Object tab of its properties.</value>
+  <data name="Plan.New.Ou.UnprotectedHint" xml:space="preserve">
+    <value>Add -ProtectedFromAccidentalDeletion $false to create the organizational unit without the protection.</value>
   </data>
-  <data name="Plan.New.Ou.NotProtected" xml:space="preserve">
-    <value>'{0}' will not be protected from accidental deletion. Protect it on the Object tab of its properties after the plan has run.</value>
+  <data name="Plan.Change.Protection" xml:space="preserve">
+    <value>Protection from accidental deletion</value>
+  </data>
+  <data name="Plan.Change.ChildDeletion" xml:space="preserve">
+    <value>Deleting child objects</value>
+  </data>
+  <data name="Plan.Protection.On" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="Plan.Protection.Denied" xml:space="preserve">
+    <value>denied</value>
   </data>
   <data name="Plan.Password.NotSecure" xml:space="preserve">
     <value>-{0} takes only a SecureString, for example (Read-Host -AsSecureString 'Password'). Text is not taken as a password, and nothing was added to the plan.</value>

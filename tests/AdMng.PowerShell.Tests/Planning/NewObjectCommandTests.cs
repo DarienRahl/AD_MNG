@@ -5,6 +5,7 @@ using AdMng.Core.Batch.Pending;
 using AdMng.Core.Model;
 using AdMng.Core.PowerShell;
 using AdMng.PowerShell.Tests.Reading;
+using AdMng.Testing;
 
 namespace AdMng.PowerShell.Tests.Planning;
 
@@ -35,6 +36,10 @@ public sealed class NewObjectCommandTests
 
     private static (string Change, string Before, string After)[] Rows(ScriptResult result) =>
         [.. result.Objects.Select(o => ((string)o.Properties["Change"].Value, (string)o.Properties["Before"].Value, (string)o.Properties["After"].Value))];
+
+    /// <summary>The containers the new organizational units of these tests are created in have permissions to read.</summary>
+    private static void Protectable(FakeDirectoryBuilder builder, SampleCompany company) =>
+        builder.SetDefaultDacls(builder.DomainDn, company.CompanyOu, company.EmployeesOu, company.GroupsOu, company.ItOu);
 
     /// <summary>Every place a script can read back an error from: the streams and <c>$Error</c>.</summary>
     private static string ErrorDump =>
@@ -319,7 +324,7 @@ public sealed class NewObjectCommandTests
     public async Task A_cell_that_is_no_value_of_its_parameter_is_an_error_and_the_other_rows_are_added(
         string command, string column, string value)
     {
-        await using var harness = await PlanHarness.CreateAsync();
+        await using var harness = await PlanHarness.CreateAsync(Protectable);
 
         var result = await harness.RunAsync($"'Name,{column}', 'bad,{value}', 'good,' | ConvertFrom-Csv | {command}");
 
@@ -331,18 +336,18 @@ public sealed class NewObjectCommandTests
     [Fact]
     public async Task A_CSV_file_sets_the_category_of_a_group_and_the_protection_of_an_OU()
     {
-        await using var harness = await PlanHarness.CreateAsync();
+        await using var harness = await PlanHarness.CreateAsync(Protectable);
 
         var result = await harness.RunAsync("""
             'Name,GroupScope,GroupCategory', 'g1,Global,distribution', 'g2,Global,' | ConvertFrom-Csv | New-AdmGroup
-            'Name,ProtectedFromAccidentalDeletion', 'Cicha,False', 'Głośna,' | ConvertFrom-Csv | New-AdmOrganizationalUnit
-            'Name,ProtectedFromAccidentalDeletion', 'Chroniona,True' | ConvertFrom-Csv | New-AdmOrganizationalUnit
+            'Name,ProtectedFromAccidentalDeletion', 'Cicha,False', 'Głośna,', 'Chroniona,True' | ConvertFrom-Csv | New-AdmOrganizationalUnit
             """);
 
-        Assert.Contains("cannot be set here", result.Errors, StringComparison.Ordinal);
-        Assert.DoesNotContain("'Cicha'", result.Warnings, StringComparison.Ordinal);
-        Assert.Contains("'Głośna' will not be protected", result.Warnings, StringComparison.Ordinal);
-        Assert.Equal(["g1", "g2", "Cicha", "Głośna"], harness.Names());
+        Assert.Equal(string.Empty, result.Errors);
+        Assert.Equal(["g1", "g2", "Cicha", "Głośna", "Chroniona"], harness.Names());
+        Assert.False(Created(harness, "Cicha").ProtectFromDeletion);
+        Assert.True(Created(harness, "Głośna").ProtectFromDeletion);
+        Assert.True(Created(harness, "Chroniona").ProtectFromDeletion);
         Assert.Equal(GroupTypes.Compose(GroupScope.Global, false).ToString(CultureInfo.InvariantCulture), Value(Created(harness, "g1"), Attr.GroupType));
         Assert.Equal(GroupTypes.Compose(GroupScope.Global, true).ToString(CultureInfo.InvariantCulture), Value(Created(harness, "g2"), Attr.GroupType));
     }
@@ -414,23 +419,57 @@ public sealed class NewObjectCommandTests
     }
 
     [Fact]
-    public async Task A_new_OU_goes_below_the_domain_and_warns_that_it_is_not_protected()
+    public async Task A_new_OU_is_protected_by_default_and_says_what_it_changes()
     {
-        await using var harness = await PlanHarness.CreateAsync();
+        await using var harness = await PlanHarness.CreateAsync(Protectable);
 
         var plain = await harness.RunAsync("New-AdmOrganizationalUnit Projekty");
         var told = await harness.RunAsync(
             $"New-AdmOrganizationalUnit Kraków -Path '{harness.Company.CompanyOu}' -ProtectedFromAccidentalDeletion $false -ManagedBy jan.kowalski");
-        var refused = await harness.RunAsync("New-AdmOrganizationalUnit Chroniona -ProtectedFromAccidentalDeletion $true");
 
-        Assert.Contains("'Projekty' will not be protected from accidental deletion", plain.Warnings, StringComparison.Ordinal);
-        Assert.Equal(string.Empty, told.Errors + told.Warnings.Replace("[CheckedInDomainOnly]", string.Empty, StringComparison.Ordinal).Trim());
-        Assert.Contains("cannot be set here", refused.Errors, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, plain.Errors + told.Errors);
+        Assert.Equal(string.Empty, told.Warnings.Replace("[CheckedInDomainOnly]", string.Empty, StringComparison.Ordinal).Trim());
+        Assert.True(Created(harness, "Projekty").ProtectFromDeletion);
+        Assert.False(Created(harness, "Kraków").ProtectFromDeletion);
         Assert.Equal($"OU=Projekty,{harness.Builder.DomainDn}", Entry(harness, "Projekty").Target.DistinguishedName);
         Assert.Equal($"OU=Kraków,{harness.Company.CompanyOu}", Entry(harness, "Kraków").Target.DistinguishedName);
         Assert.Equal(["Projekty", "Kraków"], harness.Names());
         Assert.Contains(("New organizational unit", string.Empty, harness.Builder.DomainDn), Rows(plain));
+        Assert.Contains(("Protection from accidental deletion", string.Empty, "on"), Rows(plain));
+        Assert.Contains(("Deleting child objects", string.Empty, "denied"), Rows(plain));
+        Assert.DoesNotContain("Protection from accidental deletion", told.Texts("Change"));
         NoWrites(harness);
+    }
+
+    [Fact]
+    public async Task Show_AdmPlan_lists_the_entry_on_the_parent_of_a_protected_OU()
+    {
+        await using var harness = await PlanHarness.CreateAsync(Protectable);
+        await harness.RunAsync($"New-AdmOrganizationalUnit Projekty -Path '{harness.Company.CompanyOu}'");
+
+        var shown = await harness.RunAsync("Show-AdmPlan");
+
+        Assert.Equal(string.Empty, shown.Errors);
+        var rows = Rows(shown);
+        Assert.Equal(("Deleting child objects", string.Empty, "denied"), rows[0]);
+        Assert.Contains(("Protection from accidental deletion", string.Empty, "on"), rows);
+        Assert.Contains(harness.Company.CompanyOu, shown.Texts("DistinguishedName"));
+        NoWrites(harness);
+    }
+
+    [Fact]
+    public async Task A_protected_OU_whose_parent_cannot_be_changed_is_refused_and_says_how_to_create_it()
+    {
+        await using var harness = await PlanHarness.CreateAsync();
+
+        var refused = await harness.RunAsync($"New-AdmOrganizationalUnit Chroniona -Path '{harness.Company.CompanyOu}'");
+        var plain = await harness.RunAsync(
+            $"New-AdmOrganizationalUnit Zwykła -Path '{harness.Company.CompanyOu}' -ProtectedFromAccidentalDeletion $false");
+
+        Assert.Contains("[ParentSecurityNotReadable]", refused.Errors, StringComparison.Ordinal);
+        Assert.Contains("-ProtectedFromAccidentalDeletion $false", refused.Errors, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, plain.Errors);
+        Assert.Equal(["Zwykła"], harness.Names());
     }
 
     [Theory]

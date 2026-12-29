@@ -28,6 +28,13 @@ public sealed record PlanningOptions
     public int MaxDegreeOfParallelism { get; init; } = 4;
 
     /// <summary>
+    /// A delete or move step warns when its object, or an object deleted with its content, is protected from accidental
+    /// deletion (docs/dev/p5-protection.md 4): the DACL of each target, and of everything below a deleted subtree, is read. A
+    /// caller that has already checked and told the operator sets it to false.
+    /// </summary>
+    public bool CheckDeletionProtection { get; init; } = true;
+
+    /// <summary>
     /// The address checks (docs/dev/p3-mail-addresses.md 7, p3-exchange-attributes.md 4) of the values a plan writes: one
     /// primary address, valid addresses, uniqueness of new addresses and aliases in the forest (with
     /// <see cref="CheckUniqueness"/>) and the warnings. The change planner always runs them for a request with a mail

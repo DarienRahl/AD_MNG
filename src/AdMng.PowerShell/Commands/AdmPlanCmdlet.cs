@@ -182,7 +182,8 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
             return;
         }
 
-        var planned = plan.Objects.ToDictionary(o => o.ObjectGuid ?? Guid.Empty);
+        // A parent container that is in the plan only for the entry which protects a new object has no objectGUID.
+        var planned = plan.Objects.Where(o => o.ObjectGuid is not null).ToDictionary(o => o.ObjectGuid!.Value);
         var updates = new List<PendingUpdate>();
         var unchanged = new List<string>();
         var added = new List<ObjectPlan>();
@@ -193,6 +194,11 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
             if (result.HasErrors)
             {
                 var reasons = string.Join(" ", issues.Where(i => i.Severity == IssueSeverity.Error).Select(host.Describe).Distinct());
+                if (RefusalHint(result) is { } hint)
+                {
+                    reasons = $"{reasons} {hint}";
+                }
+
                 WriteError(PlanError("AdmPlanRefused", ErrorCategory.InvalidOperation, proposal.Target.DistinguishedName,
                     Text(AdmText.Keys.PlanRefused, proposal.Target.Name, reasons)));
                 continue;
@@ -242,14 +248,22 @@ public abstract class AdmPlanCmdlet : AdmCmdlet
 
         var schema = context.Reader.Schema;
         var operations = updates.Where(u => u.Next.Count > 0).ToDictionary(u => u.Target.ObjectGuid, u => u.Next);
-        foreach (var obj in added)
+
+        // The containers the added objects change first, as the plan lists them.
+        var names = added.Select(o => o.DistinguishedName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var containers = plan.Objects.Where(o => o.ObjectGuid is null && o.ParentProtection?.Children.Any(names.Contains) == true);
+        foreach (var obj in containers.Concat(added))
         {
-            foreach (var row in AdmPlanRows.Of(obj, operations[obj.ObjectGuid ?? Guid.Empty], schema, UiCulture, host.Describe))
+            var objectOperations = obj.ObjectGuid is { } guid ? operations[guid] : [];
+            foreach (var row in AdmPlanRows.Of(obj, objectOperations, schema, UiCulture, host.Describe))
             {
                 WriteObject(row);
             }
         }
     }
+
+    /// <summary>What a refusal of the command adds to its reasons (how to get the object anyway); null for nothing.</summary>
+    private protected virtual string? RefusalHint(ObjectPlan plan) => null;
 
     /// <summary>
     /// Disposes the passwords the command made that did not get into the plan (refused, not added, stopped), so that no copy

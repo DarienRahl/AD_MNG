@@ -508,6 +508,24 @@ public static class IssueCodes
     /// </summary>
     public const string GroupManagerEntryMayRemain = "GroupManagerEntryMayRemain";
 
+    // Protection from accidental deletion on delete and move (docs/dev/p5-protection.md 4); all are warnings, names are
+    // arguments only.
+
+    /// <summary>Delete: the object is protected from accidental deletion, so the DC normally refuses it.</summary>
+    public const string ProtectedFromDeletion = "ProtectedFromDeletion";
+
+    /// <summary>Move: the object is protected from accidental deletion, so the DC may refuse it.</summary>
+    public const string ProtectedFromMove = "ProtectedFromMove";
+
+    /// <summary>Delete with the subtree: {0} objects inside are protected ({1} the names of some of them).</summary>
+    public const string ProtectedContent = "ProtectedContent";
+
+    /// <summary>Delete or move: the DACL of the object cannot be read, so it may be protected.</summary>
+    public const string ProtectionUnknown = "ProtectionUnknown";
+
+    /// <summary>Delete with the subtree: the DACL of {0} objects inside cannot be read, so they may be protected.</summary>
+    public const string ContentProtectionUnknown = "ContentProtectionUnknown";
+
     // Delegation (docs/dev/p6-delegation.md 5); arguments as documented.
 
     /// <summary>A picked principal ({0} its name) does not exist any more.</summary>

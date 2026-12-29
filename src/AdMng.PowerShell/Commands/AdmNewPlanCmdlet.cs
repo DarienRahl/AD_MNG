@@ -86,11 +86,15 @@ public abstract class AdmNewPlanCmdlet : AdmPlanCmdlet
         var dn = DistinguishedName.Parse(container).Child(RdnType, Name).ToString();
         var target = new PendingTarget(Guid.NewGuid(), dn, Name, Kind);
         var account = Account;
-        Choose(target, () => [new NewObjectOperation(Kind, values.Attributes, account?.Invoke())]);
+        var protect = ProtectFromDeletion;
+        Choose(target, () => [new NewObjectOperation(Kind, values.Attributes, account?.Invoke()) { ProtectFromDeletion = protect }]);
     }
 
     /// <summary>The account settings of a user, made when the object is chosen; null for every other kind.</summary>
     private protected virtual Func<NewAccountSettings>? Account => null;
+
+    /// <summary>The new object is protected from accidental deletion (an organizational unit only).</summary>
+    private protected virtual bool ProtectFromDeletion => false;
 
     /// <summary>
     /// Adds the values of the command's own parameters to <paramref name="values"/>; false after an error record that says why

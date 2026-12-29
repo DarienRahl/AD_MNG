@@ -362,11 +362,20 @@
   <data name="Plan.Cell.Table" xml:space="preserve">
     <value>Przyjmowana jest tablica mieszająca (hashtable), a nie tekst. Bez dalszych atrybutów zostaw wartość pustą.</value>
   </data>
-  <data name="Plan.New.Ou.ProtectRefused" xml:space="preserve">
-    <value>Ochrony przed przypadkowym usunięciem nie można tu ustawić. Utwórz jednostkę bez niej, a potem włącz ochronę na karcie Obiekt we właściwościach.</value>
+  <data name="Plan.New.Ou.UnprotectedHint" xml:space="preserve">
+    <value>Parametr -ProtectedFromAccidentalDeletion $false utworzy jednostkę organizacyjną bez tej ochrony.</value>
   </data>
-  <data name="Plan.New.Ou.NotProtected" xml:space="preserve">
-    <value>'{0}' nie będzie chroniona przed przypadkowym usunięciem. Włącz ochronę na karcie Obiekt we właściwościach po wykonaniu planu.</value>
+  <data name="Plan.Change.Protection" xml:space="preserve">
+    <value>Ochrona przed przypadkowym usunięciem</value>
+  </data>
+  <data name="Plan.Change.ChildDeletion" xml:space="preserve">
+    <value>Usuwanie obiektów podrzędnych</value>
+  </data>
+  <data name="Plan.Protection.On" xml:space="preserve">
+    <value>włączona</value>
+  </data>
+  <data name="Plan.Protection.Denied" xml:space="preserve">
+    <value>zabronione</value>
   </data>
   <data name="Plan.Password.NotSecure" xml:space="preserve">
     <value>-{0} przyjmuje tylko SecureString, na przykład (Read-Host -AsSecureString 'Hasło'). Tekst nie jest przyjmowany jako hasło; nic nie dodano do planu.</value>

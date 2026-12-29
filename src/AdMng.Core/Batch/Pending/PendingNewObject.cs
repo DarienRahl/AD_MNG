@@ -35,6 +35,12 @@ public sealed record NewAccountSettings(PendingPassword? Password, bool Enabled,
 public sealed record NewObjectOperation(ObjectKind Kind, IReadOnlyList<NewObjectValue> Attributes, NewAccountSettings? Account = null)
     : BatchOperation
 {
+    /// <summary>
+    /// <em>Protect container from accidental deletion</em>: an organizational unit only (docs/dev/p5-protection.md 5). The
+    /// plan of the object then has the permission step, and its parent container the matching entry.
+    /// </summary>
+    public bool ProtectFromDeletion { get; init; }
+
     /// <summary>The kind and the number of attributes only.</summary>
     public override string ToString() => $"{nameof(NewObjectOperation)} {{ Kind = {Kind}, Attributes = {Attributes.Count} }}";
 }

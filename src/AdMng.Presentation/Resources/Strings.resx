@@ -37894,4 +37894,21 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>The generated passwords are on the Passwords tab. Show, copy or export them before you close this window.</value>
   </data>
   <!-- Track R – R2b create : end -->
+  <!-- Roadmap phase 5 – protection : begin -->
+  <data name="Issue.ProtectedFromDeletion" xml:space="preserve">
+    <value>The object is protected from accidental deletion: the domain controller normally refuses to delete it until the protection is removed.</value>
+  </data>
+  <data name="Issue.ProtectedFromMove" xml:space="preserve">
+    <value>The object is protected from accidental deletion: the domain controller may refuse to move it.</value>
+  </data>
+  <data name="Issue.ProtectedContent" xml:space="preserve">
+    <value>Objects inside that are protected from accidental deletion: {0} ({1}). Deleting the object with its content deletes them too.</value>
+  </data>
+  <data name="Issue.ProtectionUnknown" xml:space="preserve">
+    <value>The permissions of the object cannot be read, so it may be protected from accidental deletion.</value>
+  </data>
+  <data name="Issue.ContentProtectionUnknown" xml:space="preserve">
+    <value>Objects inside whose permissions cannot be read: {0}. Any of them may be protected from accidental deletion.</value>
+  </data>
+  <!-- Roadmap phase 5 – protection : end -->
 </root>

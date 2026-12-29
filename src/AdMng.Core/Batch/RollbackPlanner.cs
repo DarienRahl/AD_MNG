@@ -14,7 +14,9 @@ namespace AdMng.Core.Batch;
 /// deletions, restores from the AD Recycle Bin (deleting the object again is not an undo to offer automatically) and unlocks. Restoring "must change password" uses pwdLastSet=-1 (the password age restarts now), which
 /// is reported as a warning too. After a successful password reset pwdLastSet is never restored: the administrator-set
 /// password stays (it cannot be undone), so "must change password at next logon" must stay as well.
-/// A created object is rolled back by deleting it, except a DNS name: its new record is replaced by a tombstone.
+/// A created object is rolled back by deleting it, except a DNS name: its new record is replaced by a tombstone. A created
+/// object that was protected from accidental deletion loses the protection first (docs/dev/p5-protection.md 5); the entry
+/// its parent container got is removed afterwards, like that of any protection.
 /// </remarks>
 public sealed partial class RollbackPlanner : IRollbackPlanner
 {
@@ -24,9 +26,20 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
         ArgumentNullException.ThrowIfNull(result);
         var objects = new List<ObjectPlan>();
         var deleted = DeletedReferents(result);
+        var gone = result.Objects
+            .Where(o => o.Changes.Any(c => c.Succeeded && c.Change.Action == ChangeAction.Delete))
+            .Select(o => o.Plan.DistinguishedName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var objectResult in result.Objects)
         {
             var succeeded = objectResult.Changes.Where(c => c.Succeeded).Select(Executed).ToList();
+
+            // An entry taken out for objects the run deleted (the undo of an undo) protects nothing: it is not put back.
+            if (objectResult.Plan.ParentProtection is { RemovesEntry: true } protection && protection.Children.All(gone.Contains))
+            {
+                succeeded.RemoveAll(c => c.IsParentEntry);
+            }
+
             if (succeeded.Count > 0)
             {
                 var rollback = WithoutReferencesTo(CreateObjectRollback(objectResult, succeeded, result.FinishedAt), deleted);
@@ -74,6 +87,11 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
         {
             // A new GPO: its folder goes first (only while it holds nothing but what the plan wrote).
             steps.AddRange(RollbackOfCreatedGpoFolder(succeeded));
+            if (RemoveProtection(objectResult) is { } unprotect)
+            {
+                steps.Add(unprotect);
+            }
+
             steps.Add(new PlannedChange { Action = ChangeAction.Delete });
             return Build(objectResult, steps, issues);
         }
@@ -81,6 +99,9 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
         // The new password cannot be taken back; removing "must change at next logon" would leave the account with a
         // password the administrator (and the exported results) know, without forcing the user to replace it.
         var passwordWasReset = succeeded.Any(c => c.Action == ChangeAction.ResetPassword);
+
+        // Of a deleted object nothing that was changed before the delete can be put back.
+        var isGone = succeeded.Any(c => c.Action == ChangeAction.Delete);
 
         // DN before each step, so a rename/move can be undone to the exact original name/parent.
         var dnBefore = new List<string>(succeeded.Count);
@@ -151,7 +172,7 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
                     issues.Add(new ValidationIssue(IssueSeverity.Warning, IssueCodes.NotReversible,
                         "A restored object is not deleted again by a rollback; delete it explicitly if it must go."));
                     break;
-                case ChangeAction.ModifySecurity when change.Acl is { IsEmpty: false } acl:
+                case ChangeAction.ModifySecurity when !isGone && change.Acl is { IsEmpty: false } acl:
                     // The inverse of what changed the DACL at execution (Executed).
                     steps.Add(new PlannedChange { Action = ChangeAction.ModifySecurity, Acl = acl.Inverse(), IsParentEntry = change.IsParentEntry });
                     break;
@@ -168,6 +189,36 @@ public sealed partial class RollbackPlanner : IRollbackPlanner
         }
 
         return Build(objectResult, steps, issues);
+    }
+
+    /// <summary>
+    /// The step that takes the protection from accidental deletion out of an object the batch created and protected, or tried
+    /// to (a request that got no answer may have reached the DC): without it the DC refuses the delete. It recomputes its
+    /// delta from the permissions it reads, so it writes nothing when there is no protection. Null when the batch did not
+    /// protect the object.
+    /// </summary>
+    private static PlannedChange? RemoveProtection(ObjectResult objectResult)
+    {
+        if (!objectResult.Changes.Any(c => Security.DeletionProtection.Protects(c.Change)))
+        {
+            return null;
+        }
+
+        var requirements = Security.PermissionOptionRules.ForObject(Security.PermissionOption.ProtectFromDeletion, enabled: false);
+
+        // The entry of a protected object as the program writes it, for the preview and the export.
+        var entry = new Security.AceSpec
+        {
+            Qualifier = Security.AceQualifier.Deny,
+            TrusteeSid = Security.PermissionOptionRules.EveryoneSid,
+            Mask = Security.PermissionOptionRules.ProtectionRights,
+        };
+        return new PlannedChange
+        {
+            Action = ChangeAction.ModifySecurity,
+            Acl = new Security.AclChange([], [entry]) { KeepsOrder = true },
+            AceRequirements = requirements,
+        };
     }
 
     /// <summary>

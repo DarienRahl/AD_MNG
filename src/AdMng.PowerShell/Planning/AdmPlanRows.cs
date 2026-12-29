@@ -6,6 +6,7 @@ using AdMng.Core.Batch.Pending;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.Schema;
+using AdMng.Core.Security;
 using AdMng.PowerShell.Reading;
 
 namespace AdMng.PowerShell.Planning;
@@ -111,6 +112,12 @@ internal static class AdmPlanRows
                 break;
             case ChangeAction.Delete:
                 yield return (Label(change.DeleteSubtree ? AdmText.Keys.PlanChangeDeleteSubtree : AdmText.Keys.PlanChangeDelete), string.Empty, string.Empty);
+                break;
+            case ChangeAction.ModifySecurity when change.IsParentEntry:
+                yield return (Label(AdmText.Keys.PlanChangeChildDeletion), string.Empty, Label(AdmText.Keys.PlanDenied));
+                break;
+            case ChangeAction.ModifySecurity when DeletionProtection.Protects(change):
+                yield return (Label(AdmText.Keys.PlanChangeProtection), string.Empty, Label(AdmText.Keys.PlanProtectionOn));
                 break;
             default:
                 yield return (change.Action.ToString(), string.Empty, string.Empty);

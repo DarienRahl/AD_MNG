@@ -261,7 +261,10 @@ internal sealed class PendingCreationPlanner(BulkCreatePlanner planner)
             Kind = kind,
             ObjectClasses = CreationNames.ClassChainOf(kind),
             ObjectGuid = target.ObjectGuid,
-            Changes = [new PlannedChange { Action = ChangeAction.Create, Attributes = attributes }],
+            // The entry on the parent container is the composer's (NewObjectPermissions.AddParentEntriesAsync).
+            Changes = create.ProtectFromDeletion
+                ? [new PlannedChange { Action = ChangeAction.Create, Attributes = attributes }, NewObjectPermissions.ProtectStep()]
+                : [new PlannedChange { Action = ChangeAction.Create, Attributes = attributes }],
             Issues = issues,
         };
     }

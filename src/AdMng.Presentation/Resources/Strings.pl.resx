@@ -37894,4 +37894,21 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Wygenerowane hasła są na karcie „Hasła”. Przed zamknięciem tego okna wyświetl, skopiuj lub wyeksportuj je.</value>
   </data>
   <!-- Track R – R2b create : end -->
+  <!-- Roadmap phase 5 – protection : begin -->
+  <data name="Issue.ProtectedFromDeletion" xml:space="preserve">
+    <value>Obiekt jest chroniony przed przypadkowym usunięciem: kontroler domeny zwykle odmawia jego usunięcia, dopóki ochrona nie zostanie wyłączona.</value>
+  </data>
+  <data name="Issue.ProtectedFromMove" xml:space="preserve">
+    <value>Obiekt jest chroniony przed przypadkowym usunięciem: kontroler domeny może odmówić jego przeniesienia.</value>
+  </data>
+  <data name="Issue.ProtectedContent" xml:space="preserve">
+    <value>Obiekty wewnątrz chronione przed przypadkowym usunięciem: {0} ({1}). Usunięcie obiektu z zawartością usunie również je.</value>
+  </data>
+  <data name="Issue.ProtectionUnknown" xml:space="preserve">
+    <value>Nie można odczytać uprawnień obiektu, więc może on być chroniony przed przypadkowym usunięciem.</value>
+  </data>
+  <data name="Issue.ContentProtectionUnknown" xml:space="preserve">
+    <value>Obiekty wewnątrz, których uprawnień nie można odczytać: {0}. Każdy z nich może być chroniony przed przypadkowym usunięciem.</value>
+  </data>
+  <!-- Roadmap phase 5 – protection : end -->
 </root>

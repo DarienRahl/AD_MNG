@@ -44,7 +44,9 @@ public sealed class ShowAdmPlanCommand : AdmPlanCmdlet
         var operations = changes.ToDictionary(c => c.Target.ObjectGuid, c => c.Operations);
         foreach (var obj in plan.Objects)
         {
-            foreach (var row in AdmPlanRows.Of(obj, operations[obj.ObjectGuid ?? Guid.Empty], context.Reader.Schema, UiCulture, host.Describe))
+            // A parent container that is only there for the entry which protects a new object is no entry of the pending plan.
+            var objectOperations = obj.ObjectGuid is { } guid && operations.TryGetValue(guid, out var found) ? found : [];
+            foreach (var row in AdmPlanRows.Of(obj, objectOperations, context.Reader.Schema, UiCulture, host.Describe))
             {
                 WriteObject(row);
             }
