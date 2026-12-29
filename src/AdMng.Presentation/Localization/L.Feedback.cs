@@ -416,6 +416,9 @@ public static partial class L
         /// <summary>{0} = the name of the object, {1} = the label of the other connection.</summary>
         public const string Comparing = "Comparison.Status.Comparing";
 
+        /// <summary>{0} = object A, {1} = object B (both of this connection).</summary>
+        public const string ComparingPair = "Comparison.Status.ComparingPair";
+
         /// <summary>{0} = the name of the object, {1} = the text of the button that compares again.</summary>
         public const string Stopped = "Comparison.Status.Stopped";
 

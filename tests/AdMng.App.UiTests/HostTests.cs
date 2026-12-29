@@ -124,6 +124,7 @@ public sealed class HostTests
         Assert.True(windows.IsRegistered(typeof(SavedViewEditorViewModel)));
         Assert.True(windows.IsRegistered(typeof(ColumnChooserViewModel)));
         Assert.True(windows.IsRegistered(typeof(ObjectComparisonViewModel)));
+        Assert.True(windows.IsRegistered(typeof(OuComparisonViewModel)));
         Assert.True(windows.IsRegistered(typeof(AccountReviewViewModel)));
         Assert.True(windows.IsRegistered(typeof(Presentation.Filters.SavedFiltersViewModel)));
         Assert.True(windows.IsRegistered(typeof(Presentation.Filters.FilterEditorViewModel)));

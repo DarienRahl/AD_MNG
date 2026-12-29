@@ -144,5 +144,90 @@ public static partial class L
         public const string ValuesOfSelection = "Comparison.ValuesOfSelection";
 
         public const string CopiedRow = "Comparison.CopiedRow";
+
+        // ---- Two objects of one connection (docs/dev/p4-compare.md 2) ----
+
+        /// <summary>The menu entry "Compare…" of two selected objects.</summary>
+        public const string CompareTwoCommand = "Comparison.CompareTwoCommand";
+
+        /// <summary>The same command in the palette.</summary>
+        public const string CompareTwoPaletteCommand = "Comparison.CompareTwoPaletteCommand";
+
+        /// <summary>Why "Compare…" is disabled: the selection.</summary>
+        public const string DisabledSelectTwo = "Comparison.DisabledSelectTwo";
+
+        /// <summary>{0} = object A, {1} = object B.</summary>
+        public const string PairWindowTitle = "Comparison.PairWindowTitle";
+
+        /// <summary>{0} = object A, {1} = object B: the summary of the status line.</summary>
+        public const string PairSummary = "Comparison.PairSummary";
+
+        /// <summary>{0} = object name, {1} = domain: one object of the pair is gone.</summary>
+        public const string PairNotFound = "Comparison.PairNotFound";
+
+        /// <summary>The note under the membership tab of a pair (groups are matched by DN).</summary>
+        public const string PairMembershipFootnote = "Comparison.PairMembershipFootnote";
+
+        /// <summary>The button "Copy" (the whole table of the tabs).</summary>
+        public const string CopyAll = "Comparison.CopyAll";
+
+        public const string AddGroupsAToB = "Comparison.AddGroupsAToB";
+        public const string AddGroupsBToA = "Comparison.AddGroupsBToA";
+
+        // ---- Two OUs (docs/dev/p4-compare.md 3) ----
+
+        public const string CompareOusCommand = "Comparison.CompareOusCommand";
+        public const string CompareOusPaletteCommand = "Comparison.CompareOusPaletteCommand";
+        public const string OuTitle = "Comparison.OuTitle";
+
+        /// <summary>{0} = OU A, {1} = OU B.</summary>
+        public const string OuWindowTitle = "Comparison.OuWindowTitle";
+
+        public const string OuBaseA = "Comparison.OuBaseA";
+        public const string OuBaseB = "Comparison.OuBaseB";
+        public const string OuChoose = "Comparison.OuChoose";
+        public const string OuNotChosen = "Comparison.OuNotChosen";
+        public const string OuIncludeSubOus = "Comparison.OuIncludeSubOus";
+        public const string OuAttributes = "Comparison.OuAttributes";
+        public const string OuGroupAccount = "Comparison.OuGroupAccount";
+        public const string OuGroupMemberships = "Comparison.OuGroupMemberships";
+        public const string OuGroupOrganization = "Comparison.OuGroupOrganization";
+        public const string OuGroupProfile = "Comparison.OuGroupProfile";
+        public const string OuSameBase = "Comparison.OuSameBase";
+        public const string OuNestedBases = "Comparison.OuNestedBases";
+        public const string OuOutsideDomain = "Comparison.OuOutsideDomain";
+
+        /// <summary>{0} = objects read from A, {1} = from B.</summary>
+        public const string OuReading = "Comparison.OuReading";
+
+        /// <summary>{0} = only in A, {1} = only in B, {2} = different, {3} = same.</summary>
+        public const string OuSummary = "Comparison.OuSummary";
+
+        /// <summary>{0} = only in B, {1} = different, {2} = same, found before the read stopped or failed.</summary>
+        public const string OuSummaryIncomplete = "Comparison.OuSummaryIncomplete";
+
+        public const string OuStopped = "Comparison.OuStopped";
+
+        /// <summary>What was tried, without a full stop.</summary>
+        public const string OuFailed = "Comparison.OuFailed";
+
+        public const string OuIncomplete = "Comparison.OuIncomplete";
+        public const string OuNotRead = "Comparison.OuNotRead";
+        public const string OuNothing = "Comparison.OuNothing";
+        public const string OuAllHidden = "Comparison.OuAllHidden";
+
+        /// <summary>{0} = object name: above the differences of the selected row.</summary>
+        public const string OuDifferences = "Comparison.OuDifferences";
+
+        public const string OuDifferencesOfSelection = "Comparison.OuDifferencesOfSelection";
+        public const string OuOpenPair = "Comparison.OuOpenPair";
+
+        /// <summary>The base of the default file name of "Export CSV…".</summary>
+        public const string OuFileName = "Comparison.OuFileName";
+
+        public const string ColumnType = "Comparison.ColumnType";
+        public const string ColumnPathA = "Comparison.ColumnPathA";
+        public const string ColumnPathB = "Comparison.ColumnPathB";
+        public const string ColumnDifferences = "Comparison.ColumnDifferences";
     }
 }

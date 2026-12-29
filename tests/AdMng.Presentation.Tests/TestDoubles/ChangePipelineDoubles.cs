@@ -310,10 +310,17 @@ internal sealed partial class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
-    public Task ShowCopyMembershipsAsync(string sourceDn)
+    /// <summary>The source and the preset targets "Copy memberships" was opened with, in the order of the calls.</summary>
+    public List<(string Source, IReadOnlyList<string> Targets)> MembershipRequests { get; } = [];
+
+    /// <summary>What the "Copy memberships" window does while it is open (e.g. change the directory), or null.</summary>
+    public Func<Task>? WhileMembershipsOpen { get; set; }
+
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null)
     {
         Shown.Add($"memberships:{sourceDn}");
-        return Task.CompletedTask;
+        MembershipRequests.Add((sourceDn, targetDns ?? []));
+        return WhileMembershipsOpen?.Invoke() ?? Task.CompletedTask;
     }
 
     /// <summary>What the UPN suffix change was opened with, in the order of the calls.</summary>

@@ -135,6 +135,33 @@ public static class ObjectDiffer
         return rows;
     }
 
+    /// <summary>
+    /// Compares exactly the named attributes, one row each in the order given (a name given twice counts once, ignoring
+    /// letter case): also those that <see cref="Compare"/> leaves to the membership tabs (<c>memberOf</c>, <c>member</c> of
+    /// a group), and those neither side has (<see cref="AttributeComparisonState.Same"/> without values). The values follow
+    /// the same rules as in <see cref="Compare"/>.
+    /// </summary>
+    public static IReadOnlyList<AttributeComparison> CompareAttributes(
+        ObjectSnapshot a, ObjectSnapshot b, IEnumerable<string> names, ComparisonOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        ArgumentNullException.ThrowIfNull(b);
+        ArgumentNullException.ThrowIfNull(names);
+        options ??= ComparisonOptions.Default;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var rows = new List<AttributeComparison>();
+        foreach (var name in names)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name, nameof(names));
+            if (seen.Add(name))
+            {
+                rows.Add(CompareAttribute(name, a, b, options));
+            }
+        }
+
+        return rows;
+    }
+
     private static AttributeComparison CompareAttribute(string name, ObjectSnapshot a, ObjectSnapshot b, ComparisonOptions options)
     {
         var valuesA = a.Attributes.GetValueOrDefault(name) ?? [];
@@ -249,10 +276,13 @@ public static class ObjectDiffer
         return counts.Values.All(n => n == 0);
     }
 
-    /// <summary>OnlyA / OnlyB, or "Brak w schemacie" when the side without values has no such attribute in its schema.</summary>
+    /// <summary>
+    /// OnlyA / OnlyB, or "Brak w schemacie" when the side without values has no such attribute in its schema; Same when both
+    /// sides have values or neither has.
+    /// </summary>
     private static AttributeComparisonState OneSided(string name, bool hasA, bool hasB, ObjectSnapshot a, ObjectSnapshot b)
     {
-        if (hasA && hasB)
+        if (hasA == hasB)
         {
             return AttributeComparisonState.Same;
         }

@@ -25,11 +25,13 @@ internal static class ReportActions
     /// <param name="csv">The CSV writer.</param>
     /// <param name="fileName">The base of the default file name.</param>
     /// <param name="table">The headers and rows to write, or null when there is nothing to write any more.</param>
+    /// <param name="title">The title of the file dialog; null: the title of the reports.</param>
     public static async Task ExportCsvAsync(
-        DialogServices services, ICsvCodec csv, string fileName, Func<(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows)?> table)
+        DialogServices services, ICsvCodec csv, string fileName,
+        Func<(IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows)?> table, string? title = null)
     {
         var localizer = services.Localizer;
-        var title = localizer[L.Reports.ExportTitle];
+        title ??= localizer[L.Reports.ExportTitle];
         var path = await services.Files.SaveFileAsync(
             title,
             ListExportSnapshot.SuggestFileName(fileName, services.Time.GetLocalNow()),

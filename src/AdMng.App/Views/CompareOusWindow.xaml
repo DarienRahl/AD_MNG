@@ -1,0 +1,365 @@
+<!--
+  "Compare OUs…" (OuComparisonViewModel, modeless, one per launch, design note docs/dev/p4-compare.md 3): the users,
+  computers, groups, contacts and OUs of two containers of the domain, matched by path, name and type - which are only in
+  one, which differ in the checked attributes and which are the same. Differences have an accent background AND a glyph
+  (never colour alone). Nothing here writes; the rows are copied or exported only on request, and only a complete result.
+  Feedback (track V): one status line at the top (PageStatus) says the running comparison (with Stop), how it ended, the
+  counts of the result and that the window has no session. "Compare" is an action button: while the comparison runs it
+  is its Cancel. A refused pair of OUs and an incomplete result are notes of the window.
+-->
+<Window x:Class="AdMng.App.Views.CompareOusWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:cmp="clr-namespace:AdMng.Presentation.Comparison;assembly=AdMng.Presentation"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1220"
+        Height="820"
+        MinWidth="860"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <!-- The window's commands and headers for the context menu, the key bindings and the columns. -->
+    <c:BindingProxy x:Key="OuProxy" Data="{Binding}" />
+
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="Toggle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="Margin" Value="0,0,18,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- A column of one side: the header is the name of that OU (never an access key: the name may hold "_"). -->
+    <DataTemplate x:Key="SideColumnHeader">
+      <TextBlock Text="{Binding Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+    </DataTemplate>
+
+    <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding StateText, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnItemDoubleClick" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsDifference, Mode=OneWay}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="DetailRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName, Mode=OneWay}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding StateText, Mode=OneWay}" />
+    </Style>
+  </Window.Resources>
+
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding CompareCommand}" />
+  </Window.InputBindings>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="CopyButton"
+                Command="{Binding CopyCommand}"
+                Content="{l:Tr Comparison.CopyAll}"
+                Style="{StaticResource Ad.DialogButton}" />
+        <Button x:Name="ExportButton"
+                Command="{Binding ExportCsvCommand}"
+                Content="{l:Tr Comparison.ExportCsv}"
+                Style="{StaticResource Ad.DialogButton}" />
+        <Button x:Name="CloseButton"
+                Command="{Binding CloseCommand}"
+                Content="{l:Tr Common.Close}"
+                IsCancel="True"
+                Style="{StaticResource Ad.DialogButton}" />
+      </StackPanel>
+    </Border>
+
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="8,8,8,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <!-- The two OUs. -->
+    <Grid Margin="16,8,16,0" DockPanel.Dock="Top">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Style="{StaticResource Label}" Text="{l:Tr Comparison.OuBaseA}" />
+      <TextBlock x:Name="BaseAText"
+                 Grid.Column="1"
+                 Margin="0,0,10,0"
+                 VerticalAlignment="Center"
+                 Text="{Binding BaseTextA, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding BaseTextA, Mode=OneWay}" />
+      <Button x:Name="ChooseAButton"
+              Grid.Column="2"
+              AutomationProperties.HelpText="{l:Tr Comparison.OuBaseA}"
+              Command="{Binding ChooseACommand}"
+              Content="{l:Tr Comparison.OuChoose}" />
+      <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="{l:Tr Comparison.OuBaseB}" />
+      <TextBlock x:Name="BaseBText"
+                 Grid.Row="1"
+                 Grid.Column="1"
+                 Margin="0,0,10,0"
+                 VerticalAlignment="Center"
+                 Text="{Binding BaseTextB, Mode=OneWay}"
+                 TextTrimming="CharacterEllipsis"
+                 ToolTip="{Binding BaseTextB, Mode=OneWay}" />
+      <Button x:Name="ChooseBButton"
+              Grid.Row="1"
+              Grid.Column="2"
+              Margin="0,6,0,0"
+              AutomationProperties.HelpText="{l:Tr Comparison.OuBaseB}"
+              Command="{Binding ChooseBCommand}"
+              Content="{l:Tr Comparison.OuChoose}" />
+    </Grid>
+
+    <!-- One level or the subtree, and the start; "Compare" is the Cancel of the comparison while one runs. -->
+    <DockPanel Margin="16,8,16,0" DockPanel.Dock="Top">
+      <c:ActionButton x:Name="CompareButton"
+                      MinWidth="120"
+                      CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                      Command="{Binding CompareCommand}"
+                      Content="{l:Tr Comparison.Compare}"
+                      DockPanel.Dock="Right"
+                      IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                      IsRunning="{Binding IsBusy, Mode=OneWay}"
+                      Style="{StaticResource Ad.AccentDialogActionButton}" />
+      <CheckBox x:Name="SubOusBox"
+                VerticalAlignment="Center"
+                Content="{l:Tr Comparison.OuIncludeSubOus}"
+                IsChecked="{Binding IncludeSubOus}" />
+    </DockPanel>
+
+    <!-- The compared attributes, group by group; what is checked is remembered by name. -->
+    <Expander x:Name="AttributesExpander"
+              Margin="16,8,16,0"
+              DockPanel.Dock="Top"
+              Header="{l:Tr Comparison.OuAttributes}">
+      <ScrollViewer MaxHeight="220"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="AttributeGroupsList"
+                      Focusable="False"
+                      ItemsSource="{Binding AttributeGroups, Mode=OneWay}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type cmp:OuAttributeGroupViewModel}">
+              <StackPanel Margin="0,4,28,4">
+                <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{Binding Header, Mode=OneTime}" />
+                <ItemsControl Focusable="False" ItemsSource="{Binding Items, Mode=OneTime}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type cmp:OuAttributeChoiceViewModel}">
+                      <CheckBox AutomationProperties.Name="{Binding DisplayName, Mode=OneTime}"
+                                IsChecked="{Binding IsChecked}"
+                                ToolTip="{Binding Name, Mode=OneTime}">
+                        <TextBlock Text="{Binding DisplayName, Mode=OneTime}" />
+                      </CheckBox>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Expander>
+
+    <!-- The chosen OUs cannot be compared: why. -->
+    <ContentControl x:Name="RefusalBar"
+                    Margin="16,8,16,0"
+                    DockPanel.Dock="Top"
+                    Style="{StaticResource Ad.Note.Attention}"
+                    Visibility="{Binding RefusalText, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+      <TextBlock x:Name="RefusalNote"
+                 AutomationProperties.LiveSetting="Assertive"
+                 Text="{Binding RefusalText, Mode=OneWay}"
+                 TextWrapping="Wrap" />
+    </ContentControl>
+
+    <!-- A stopped or failed read: what is missing. -->
+    <ContentControl x:Name="IncompleteBar"
+                    Margin="16,8,16,0"
+                    DockPanel.Dock="Top"
+                    Style="{StaticResource Ad.Note.Attention}"
+                    Visibility="{Binding IncompleteMessage, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+      <TextBlock x:Name="IncompleteNote"
+                 Text="{Binding IncompleteMessage, Mode=OneWay}"
+                 TextWrapping="Wrap" />
+    </ContentControl>
+
+    <!-- The states shown, with their numbers. -->
+    <WrapPanel x:Name="Toggles" Margin="16,8,16,4" DockPanel.Dock="Top">
+      <CheckBox x:Name="OnlyABox"
+                Content="{Binding OnlyAText, Mode=OneWay}"
+                IsChecked="{Binding ShowOnlyA}"
+                Style="{StaticResource Toggle}" />
+      <CheckBox x:Name="OnlyBBox"
+                Content="{Binding OnlyBText, Mode=OneWay}"
+                IsChecked="{Binding ShowOnlyB}"
+                Style="{StaticResource Toggle}" />
+      <CheckBox x:Name="DifferentBox"
+                Content="{Binding DifferentText, Mode=OneWay}"
+                IsChecked="{Binding ShowDifferent}"
+                Style="{StaticResource Toggle}" />
+      <CheckBox x:Name="SameBox"
+                Content="{Binding SameText, Mode=OneWay}"
+                IsChecked="{Binding ShowSame}"
+                Style="{StaticResource Toggle}" />
+    </WrapPanel>
+
+    <!-- The rows; below them the attributes in which the selected object differs. -->
+    <Grid Margin="16,0,16,12">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="3*" MinHeight="110" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" MinHeight="90" />
+      </Grid.RowDefinitions>
+      <ListView x:Name="RowsList"
+                AutomationProperties.Name="{Binding WindowTitle, Mode=OneWay}"
+                ItemContainerStyle="{StaticResource RowStyle}"
+                ItemsSource="{Binding Rows, Mode=OneWay}"
+                SelectedItem="{Binding SelectedRow}"
+                SelectionMode="Single"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+        <ListView.InputBindings>
+          <KeyBinding Key="Enter" Command="{Binding Data.OpenPairCommand, Source={StaticResource OuProxy}}" />
+        </ListView.InputBindings>
+        <ListView.ContextMenu>
+          <ContextMenu>
+            <MenuItem x:Name="OpenPairMenuItem"
+                      Command="{Binding Data.OpenPairCommand, Source={StaticResource OuProxy}}"
+                      FontWeight="SemiBold"
+                      Header="{l:Tr Comparison.OuOpenPair}"
+                      InputGestureText="Enter"
+                      Visibility="{Binding Data.IsOpenPairAvailable, Source={StaticResource OuProxy}, Converter={StaticResource Ad.BoolToVisibility}}" />
+          </ContextMenu>
+        </ListView.ContextMenu>
+        <ListView.View>
+          <GridView AllowsColumnReorder="False">
+            <GridViewColumn Width="30">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type cmp:OuComparisonRowViewModel}">
+                  <TextBlock FontWeight="Bold"
+                             Text="{Binding Glyph, Mode=OneWay}"
+                             ToolTip="{Binding StateText, Mode=OneWay}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="110"
+                            DisplayMemberBinding="{Binding StateText, Mode=OneWay}"
+                            Header="{l:Tr Comparison.ColumnState}" />
+            <GridViewColumn Width="110"
+                            DisplayMemberBinding="{Binding TypeText, Mode=OneWay}"
+                            Header="{l:Tr Comparison.ColumnType}" />
+            <GridViewColumn Width="200"
+                            DisplayMemberBinding="{Binding Name, Mode=OneWay}"
+                            Header="{l:Tr Comparison.ColumnName}" />
+            <GridViewColumn Width="240"
+                            DisplayMemberBinding="{Binding PathA, Mode=OneWay}"
+                            Header="{l:Tr Comparison.ColumnPathA}" />
+            <GridViewColumn Width="240"
+                            DisplayMemberBinding="{Binding PathB, Mode=OneWay}"
+                            Header="{l:Tr Comparison.ColumnPathB}" />
+            <GridViewColumn Width="260"
+                            DisplayMemberBinding="{Binding DifferencesText, Mode=OneWay}"
+                            Header="{l:Tr Comparison.ColumnDifferences}" />
+          </GridView>
+        </ListView.View>
+      </ListView>
+      <c:EmptyState x:Name="ListEmptyState"
+                    Icon="{x:Static icons:ObjectIcon.OrganizationalUnit}"
+                    Message="{Binding EmptyMessage, Mode=OneWay}" />
+
+      <TextBlock x:Name="DetailHeaderText"
+                 Grid.Row="1"
+                 Margin="0,10,0,4"
+                 FontWeight="SemiBold"
+                 Text="{Binding DetailHeader, Mode=OneWay}" />
+      <ListView x:Name="DetailList"
+                Grid.Row="2"
+                AutomationProperties.Name="{Binding DetailListName, Mode=OneWay}"
+                ItemContainerStyle="{StaticResource DetailRowStyle}"
+                ItemsSource="{Binding DetailRows, Mode=OneWay}">
+        <ListView.View>
+          <GridView AllowsColumnReorder="False">
+            <GridViewColumn Width="220" Header="{l:Tr Comparison.ColumnAttribute}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type cmp:AttributeComparisonRowViewModel}">
+                  <TextBlock Text="{Binding DisplayName, Mode=OneTime}"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip="{Binding LdapName, Mode=OneTime}" />
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="420"
+                            Header="{Binding Data.ColumnHeaderA, Source={StaticResource OuProxy}}"
+                            HeaderTemplate="{StaticResource SideColumnHeader}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type cmp:AttributeComparisonRowViewModel}">
+                  <TextBlock x:Name="ValueA"
+                             Text="{Binding ValueTextA, Mode=OneTime}"
+                             TextTrimming="CharacterEllipsis"
+                             TextWrapping="Wrap" />
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding HasValueA, Mode=OneTime}" Value="False">
+                      <Setter TargetName="ValueA" Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                      <Setter TargetName="ValueA" Property="FontStyle" Value="Italic" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Width="420"
+                            Header="{Binding Data.ColumnHeaderB, Source={StaticResource OuProxy}}"
+                            HeaderTemplate="{StaticResource SideColumnHeader}">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate DataType="{x:Type cmp:AttributeComparisonRowViewModel}">
+                  <TextBlock x:Name="ValueB"
+                             Text="{Binding ValueTextB, Mode=OneTime}"
+                             TextTrimming="CharacterEllipsis"
+                             TextWrapping="Wrap" />
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding HasValueB, Mode=OneTime}" Value="False">
+                      <Setter TargetName="ValueB" Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                      <Setter TargetName="ValueB" Property="FontStyle" Value="Italic" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+          </GridView>
+        </ListView.View>
+      </ListView>
+    </Grid>
+  </DockPanel>
+</Window>

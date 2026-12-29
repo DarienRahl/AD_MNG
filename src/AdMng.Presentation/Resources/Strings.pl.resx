@@ -36617,4 +36617,141 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Zajrzyj do dziennika zdarzeń systemu Windows na serwerze.</value>
   </data>
   <!-- Track N – DHCP : end -->
+  <!-- Roadmap phase 4 – compare : begin -->
+  <data name="Comparison.CompareTwoCommand" xml:space="preserve">
+    <value>Porównaj…</value>
+  </data>
+  <data name="Comparison.CompareTwoPaletteCommand" xml:space="preserve">
+    <value>Porównaj dwa obiekty…</value>
+  </data>
+  <data name="Comparison.DisabledSelectTwo" xml:space="preserve">
+    <value>Zaznacz dwa obiekty: użytkowników, grupy, komputery lub kontakty</value>
+  </data>
+  <data name="Comparison.PairWindowTitle" xml:space="preserve">
+    <value>Porównanie: {0} i {1}</value>
+  </data>
+  <data name="Comparison.PairSummary" xml:space="preserve">
+    <value>Porównano obiekty „{0}” i „{1}”.</value>
+  </data>
+  <data name="Comparison.PairNotFound" xml:space="preserve">
+    <value>Obiekt „{0}” już nie istnieje w domenie {1}.</value>
+  </data>
+  <data name="Comparison.PairMembershipFootnote" xml:space="preserve">
+    <value>Grupy innych domen lasu i członkostwa przez obce podmioty zabezpieczeń nie są pokazane.</value>
+  </data>
+  <data name="Comparison.CopyAll" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="Comparison.AddGroupsAToB" xml:space="preserve">
+    <value>Dodaj grupy A do B…</value>
+  </data>
+  <data name="Comparison.AddGroupsBToA" xml:space="preserve">
+    <value>Dodaj grupy B do A…</value>
+  </data>
+  <data name="Comparison.Status.ComparingPair" xml:space="preserve">
+    <value>Porównywanie obiektów „{0}” i „{1}”…</value>
+  </data>
+  <data name="Comparison.CompareOusCommand" xml:space="preserve">
+    <value>Porównaj OU…</value>
+  </data>
+  <data name="Comparison.CompareOusPaletteCommand" xml:space="preserve">
+    <value>Porównaj jednostki organizacyjne (OU)…</value>
+  </data>
+  <data name="Comparison.OuTitle" xml:space="preserve">
+    <value>Porównanie jednostek organizacyjnych</value>
+  </data>
+  <data name="Comparison.OuWindowTitle" xml:space="preserve">
+    <value>Porównanie jednostek organizacyjnych: {0} i {1}</value>
+  </data>
+  <data name="Comparison.OuBaseA" xml:space="preserve">
+    <value>OU A</value>
+  </data>
+  <data name="Comparison.OuBaseB" xml:space="preserve">
+    <value>OU B</value>
+  </data>
+  <data name="Comparison.OuChoose" xml:space="preserve">
+    <value>Wybierz…</value>
+  </data>
+  <data name="Comparison.OuNotChosen" xml:space="preserve">
+    <value>Nie wybrano</value>
+  </data>
+  <data name="Comparison.OuIncludeSubOus" xml:space="preserve">
+    <value>Uwzględnij podrzędne OU</value>
+  </data>
+  <data name="Comparison.OuAttributes" xml:space="preserve">
+    <value>Porównywane atrybuty</value>
+  </data>
+  <data name="Comparison.OuGroupAccount" xml:space="preserve">
+    <value>Opcje kont i grup</value>
+  </data>
+  <data name="Comparison.OuGroupMemberships" xml:space="preserve">
+    <value>Członkostwo</value>
+  </data>
+  <data name="Comparison.OuGroupOrganization" xml:space="preserve">
+    <value>Opis i organizacja</value>
+  </data>
+  <data name="Comparison.OuGroupProfile" xml:space="preserve">
+    <value>Profil i skrypt logowania</value>
+  </data>
+  <data name="Comparison.OuSameBase" xml:space="preserve">
+    <value>Wybierz dwie różne jednostki organizacyjne.</value>
+  </data>
+  <data name="Comparison.OuNestedBases" xml:space="preserve">
+    <value>Jedna jednostka organizacyjna leży w drugiej: z podrzędnymi OU jej obiekty byłyby po obu stronach. Wyłącz opcję „Uwzględnij podrzędne OU” albo wybierz inną jednostkę.</value>
+  </data>
+  <data name="Comparison.OuOutsideDomain" xml:space="preserve">
+    <value>Obie jednostki organizacyjne muszą należeć do domeny tego połączenia.</value>
+  </data>
+  <data name="Comparison.OuReading" xml:space="preserve">
+    <value>Porównywanie – odczytane obiekty z A: {0}, z B: {1}…</value>
+  </data>
+  <data name="Comparison.OuSummary" xml:space="preserve">
+    <value>Tylko w A: {0}; tylko w B: {1}; różne: {2}; takie same: {3}.</value>
+  </data>
+  <data name="Comparison.OuSummaryIncomplete" xml:space="preserve">
+    <value>Porównanie jest niepełne. Dotąd znalezione – tylko w B: {0}; różne: {1}; takie same: {2}.</value>
+  </data>
+  <data name="Comparison.OuStopped" xml:space="preserve">
+    <value>Porównywanie zatrzymano: porównanie jest niepełne, obiektów występujących tylko w A nie ma na liście.</value>
+  </data>
+  <data name="Comparison.OuFailed" xml:space="preserve">
+    <value>Nie udało się porównać jednostek organizacyjnych</value>
+  </data>
+  <data name="Comparison.OuIncomplete" xml:space="preserve">
+    <value>Porównanie jest niepełne: obiektów występujących tylko w A nie ma na liście. Kopiowanie i eksport są wyłączone do czasu pełnego porównania.</value>
+  </data>
+  <data name="Comparison.OuNotRead" xml:space="preserve">
+    <value>Wybierz dwie jednostki organizacyjne i wybierz „Porównaj”.</value>
+  </data>
+  <data name="Comparison.OuNothing" xml:space="preserve">
+    <value>W żadnej z tych jednostek nie ma użytkowników, komputerów, grup, kontaktów ani jednostek organizacyjnych.</value>
+  </data>
+  <data name="Comparison.OuAllHidden" xml:space="preserve">
+    <value>Nie widać żadnego wiersza: włącz inny stan nad listą.</value>
+  </data>
+  <data name="Comparison.OuDifferences" xml:space="preserve">
+    <value>Różnice: {0}</value>
+  </data>
+  <data name="Comparison.OuDifferencesOfSelection" xml:space="preserve">
+    <value>Różnice zaznaczonego obiektu</value>
+  </data>
+  <data name="Comparison.OuOpenPair" xml:space="preserve">
+    <value>Porównaj te dwa obiekty</value>
+  </data>
+  <data name="Comparison.OuFileName" xml:space="preserve">
+    <value>porownanie-OU</value>
+  </data>
+  <data name="Comparison.ColumnType" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="Comparison.ColumnPathA" xml:space="preserve">
+    <value>Ścieżka w A</value>
+  </data>
+  <data name="Comparison.ColumnPathB" xml:space="preserve">
+    <value>Ścieżka w B</value>
+  </data>
+  <data name="Comparison.ColumnDifferences" xml:space="preserve">
+    <value>Różnice</value>
+  </data>
+  <!-- Roadmap phase 4 – compare : end -->
 </root>

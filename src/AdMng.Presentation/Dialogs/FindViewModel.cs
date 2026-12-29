@@ -5,6 +5,7 @@ using AdMng.Core.Extraction;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.PasteList;
+using AdMng.Presentation.Comparison;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
 using AdMng.Presentation.Lists;
@@ -134,11 +135,14 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     private bool _showFilterChipsTold;
 
     private readonly BasketService? _basket;
+    private readonly IObjectComparisonLauncher? _comparison;
 
-    public FindViewModel(DialogServices services, string? startDn, BasketService? basket = null)
+    public FindViewModel(
+        DialogServices services, string? startDn, BasketService? basket = null, IObjectComparisonLauncher? comparison = null)
         : base(services)
     {
         _basket = basket;
+        _comparison = comparison;
         Kinds = [.. Enum.GetValues<FindKind>().Select(k => new Option<FindKind>(k, Localizer[DisplayNames.FindKindKey(k)]))];
         Kind = Kinds[0];
         Operators = [.. Enum.GetValues<FindOperator>().Select(o => new Option<FindOperator>(o, Localizer[DisplayNames.FindOperatorKey(o)]))];
@@ -147,7 +151,11 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
         SearchBaseDn = startDn;
         Results = services.Lists.CreateList(() => Session);
         Results.NothingLoadedText = Localizer[L.FindStatus.Hint];
-        Results.SelectionChanged += (_, _) => AddToBasketCommand.NotifyCanExecuteChanged();
+        Results.SelectionChanged += (_, _) =>
+        {
+            AddToBasketCommand.NotifyCanExecuteChanged();
+            NotifyCompare();
+        };
         Conditions.CollectionChanged += (_, _) => RegenerateFilter();
         RegenerateFilter();
         _showFilterChipsTold = ShowFilterChips;
@@ -308,6 +316,41 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
 
     private bool IsSessionActive(ObjectRowViewModel? row) => !IsSessionEnded;
 
+    /// <summary>"Compare…" is offered only when the host has the comparison window.</summary>
+    public bool IsCompareAvailable => _comparison is not null;
+
+    /// <summary>Why "Compare…" cannot run (the selection), or null when it can - the tool tip of the disabled entry.</summary>
+    public string? CompareDisabledReason => ComparablePair() is null ? Localizer[L.Comparison.DisabledSelectTwo] : null;
+
+    private bool CanCompare() => _comparison is not null && !IsSessionEnded && ComparablePair() is not null;
+
+    /// <summary>
+    /// "Compare…" of exactly two selected users, groups, computers or contacts; A is the first in the order of the list
+    /// (docs/dev/p4-compare.md 4).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanCompare))]
+    private Task CompareAsync() => _comparison is { } comparison && !IsSessionEnded && ComparablePair() is var (a, b)
+        ? comparison.ComparePairAsync(a, b)
+        : Task.CompletedTask;
+
+    private (string A, string B)? ComparablePair()
+    {
+        var selected = Results.Selection;
+        if (selected.Count != 2 || !selected.All(r => ObjectMatcher.CanCompare(r.Kind)))
+        {
+            return null;
+        }
+
+        var chosen = selected.ToHashSet();
+        return Results.Items.Where(chosen.Contains).ToList() is [var first, var second] ? (first.Dn, second.Dn) : null;
+    }
+
+    private void NotifyCompare()
+    {
+        CompareCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CompareDisabledReason));
+    }
+
     /// <summary>"Add to basket" is offered only when the host has a basket.</summary>
     public bool IsBasketAvailable => _basket is not null;
 
@@ -360,6 +403,7 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     {
         AddToBasketCommand.Cancel();
         AddToBasketCommand.NotifyCanExecuteChanged();
+        NotifyCompare();
         Results.CancelLoad();
         Results.Dispose();
         ShowSessionEnded();
@@ -411,6 +455,7 @@ public sealed partial class FindViewModel : WindowViewModelBase, IHasPageStatus
     {
         base.OnCultureChanged();
         OnPropertyChanged(nameof(SearchBaseText));
+        OnPropertyChanged(nameof(CompareDisabledReason));
         Results.NothingLoadedText = Localizer[L.FindStatus.Hint];
         ShowSessionEnded();
     }

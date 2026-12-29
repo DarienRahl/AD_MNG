@@ -80,6 +80,23 @@ obiektów, imporcie CSV, arkuszu i planie zmian okna PowerShell.
 Nie próbowano na serwerze DHCP Windows i nikt jeszcze nie widział tych kart na ekranie. Instrukcja:
 [DHCP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DHCP.md).
 
+## Nowe: porównywanie dwóch obiektów i dwóch jednostek organizacyjnych
+
+**Gdzie:** *Porównaj…* na dwóch zaznaczonych obiektach (menu *Akcja*, menu kontekstowe listy i wyników *Znajdź*, paleta
+poleceń) i *Porównaj OU…* (menu kontekstowe jednostki organizacyjnej w drzewie, paleta poleceń). Instrukcja:
+[COMPARE.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/COMPARE.md).
+
+- **Dwa obiekty** tej samej domeny (użytkownicy, inetOrgPerson, grupy, komputery, kontakty; rodzaje mogą się różnić):
+  atrybuty obok siebie z wyróżnionymi różnicami, *Członkostwo*, a dla dwóch grup *Członkowie* (dopasowani według nazwy
+  wyróżniającej), *Kopiuj* i *Eksportuj CSV…*. Dla dwóch kont można dodać grupy jednego do drugiego istniejącym
+  kreatorem *Kopiuj członkostwa* (podgląd i cofnięcie jak zwykle).
+- **Dwie jednostki organizacyjne**, na jednym poziomie albo z podrzędnymi: obiekty tylko w jednej, różniące się
+  wybranymi atrybutami (opcje kont, członkostwo, opis i podobne) i takie same, z licznikami, *Kopiuj* i eksportem CSV.
+  Odczyt można zatrzymać; niepełnego wyniku nie da się skopiować ani wyeksportować.
+- **Ograniczenia:** porównanie tylko czyta (poza kreatorem *Kopiuj członkostwa*, który uruchamia operator); sprawdzono
+  je na fałszywym katalogu, nie na domenie Windows Server. Nie porównuje drukarek i folderów udostępnionych ani łączy
+  zasad grupy.
+
 ## Inne zmiany
 
 - **Usuwanie bez Kosza usługi Active Directory.** Gdy Kosz nie jest włączony (albo nie udało się odczytać jego stanu),
@@ -138,3 +155,8 @@ DHCP servers, read only (*Tools → DHCP servers…*): authorised servers from A
 leases and reservations over CIM and WinRM, a search by host name, IP or MAC address, findings and CSV export; nothing is
 changed. No Windows DHCP server was tried. Guide:
 [DHCP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DHCP.md).
+
+*Compare…* on two selected users, groups, computers or contacts shows attributes, memberships and members side by side,
+with copy and CSV export; the existing *Copy memberships* wizard adds one account's groups to the other. *Compare OUs…*
+lists the objects only in one of two organizational units and those that differ in chosen attributes, with counts and CSV
+export. Read only apart from that wizard; not yet run against a Windows domain.

@@ -299,6 +299,7 @@
             <MenuItem b:CommandMenu.Id="object.containerCounts" />
             <MenuItem b:CommandMenu.Id="object.membershipReport" />
             <MenuItem b:CommandMenu.Id="object.watchdogHistory" />
+            <MenuItem b:CommandMenu.Id="object.compareTwo" />
             <MenuItem b:CommandMenu.Id="object.compareWithConnection" />
             <MenuItem b:CommandMenu.Id="view.pin" />
             <Separator />

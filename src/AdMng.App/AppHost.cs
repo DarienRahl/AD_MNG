@@ -285,9 +285,11 @@ public static class AppHost
         // (DialogService, scoped) and the windows. After AddAdMngPresentation. ----
         services.AddAdMngCorrespondenceApp();
 
-        // ---- Comparison of objects between connections (design note docs/dev/multi-window.md 8), opened by DialogService ----
+        // ---- Comparison of objects between connections (design note docs/dev/multi-window.md 8) and of two OUs, opened by DialogService ----
         services.AddScoped<IObjectComparisonLauncher>(sp => sp.GetRequiredService<DialogService>());
         services.AddWindow<ObjectComparisonViewModel, CompareObjectsWindow>();
+        // Two OUs of one domain (docs/dev/p4-compare.md 3); the two objects of a pair use the window above.
+        services.AddWindow<Presentation.Comparison.OuComparisonViewModel, CompareOusWindow>();
 
         // ---- Gotowość środowiska (stage S): the facts of this computer (registry, WebView2 probe); the tab is a document ----
         services.AddAdMngReadinessApp();

@@ -7,8 +7,10 @@ namespace AdMng.App.Views;
 
 /// <summary>
 /// "Porównaj z obiektem w innym połączeniu…" (<see cref="ObjectComparisonViewModel"/>): side-by-side, read-only comparison
-/// of an object of this connection with the matching object of another open connection. Modeless, one per launch, owned
-/// by this connection's main window and carrying this connection's chrome.
+/// of an object of this connection with the matching object of another open connection. "Compare…" on two selected objects
+/// (<see cref="ObjectComparisonViewModel.IsPair"/>) opens the same window over this connection alone; there two buttons
+/// open the "Copy memberships" wizard, the only change it can start. Modeless, one per launch, owned by this connection's
+/// main window and carrying this connection's chrome.
 /// </summary>
 public partial class CompareObjectsWindow : Window, IDialogResultWindow
 {

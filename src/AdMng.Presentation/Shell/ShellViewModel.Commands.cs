@@ -72,6 +72,7 @@ public sealed partial class ShellViewModel
         .. SavedQueryStateCommands,
         .. SheetStateCommands,
         .. InactiveAccountsStateCommands,
+        .. ComparisonStateCommands,
     ];
 
     /// <summary>Re-evaluates CanExecute of all selection dependent commands.</summary>

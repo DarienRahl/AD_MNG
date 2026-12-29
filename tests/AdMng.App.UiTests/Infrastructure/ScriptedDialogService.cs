@@ -86,7 +86,7 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowSurnameChangeAsync(string distinguishedName) => Task.CompletedTask;
 
-    public Task ShowCopyMembershipsAsync(string sourceDn) => Task.CompletedTask;
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null) => Task.CompletedTask;
 
     public Task ShowUpnSuffixChangeAsync(AdMng.Presentation.Wizards.UpnSuffixStart start) => Task.CompletedTask;
 

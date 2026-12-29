@@ -167,6 +167,13 @@ flowchart LR
   (bezpośrednie, podstawowe i zagnieżdżone; grupy wbudowane według RID lub SID, więc *Domain Users* = *Użytkownicy
   domeny*) i – dla grup – członków. Tylko do odczytu: każda strona czyta przez sesję swojego okna (z jej kontrolerem,
   kontem i formatowaniem), nic nie jest kopiowane ani zapisywane; CSV powstaje tylko na żądanie.
+- ⚖ **Porównanie dwóch obiektów i dwóch jednostek organizacyjnych** – *Porównaj…* na dwóch zaznaczonych użytkownikach,
+  grupach, komputerach lub kontaktach jednej domeny (atrybuty, członkostwo i – dla dwóch grup – członkowie obok siebie,
+  kopiowanie i CSV; dla dwóch kont kreator *Kopiuj członkostwa* może dodać grupy jednego do drugiego) oraz *Porównaj OU…*
+  (menu kontekstowe OU: dwie jednostki organizacyjne, na jednym poziomie albo z całym poddrzewem, obiekty dopasowane po
+  ścieżce, nazwie i typie – tylko w jednej, różniące się wybranymi atrybutami albo takie same, z licznikami i eksportem
+  CSV). Tylko do odczytu poza tym kreatorem; sprawdzone na symulowanym katalogu, jeszcze nie na domenie Windows
+  ([docs/COMPARE.md](docs/COMPARE.md)).
 - 🔎 **Przejrzystość** – dziennik sesji, historia równoważnych poleceń PowerShell, centrum aktywności z postępem i
   anulowaniem, komunikaty błędów AD zrozumiałym językiem (po polsku lub po angielsku).
 - 🎨 **Odnowiony interfejs** – kolorowe ikony każdego rodzaju obiektu (konta wyłączone i zablokowane mają własne; do
@@ -521,7 +528,7 @@ flowchart TB
 | 1 | MVP – codzienna praca zamiast ADUC | Logowanie (różne poświadczenia), drzewo, szybkie listy, wyszukiwanie, właściwości, akcje helpdesk, tworzenie/przenoszenie/usuwanie | 🟡 cały zakres zaimplementowany (także kopiowanie wartości, „Zmień kontroler domeny”, godziny logowania, WKGUID i VLV: ✅), czeka na pilotaż na Windows AD |
 | 2 | Edycja zbiorcza v1 (kluczowa) | Operacje zbiorcze z podglądem różnic, walidacją, raportem, eksportem PowerShell, cofaniem; import CSV (aktualizacja) | 🟡 zaimplementowane, czeka na testy obciążeniowe |
 | 3 | Edycja zbiorcza v2 i zakładanie kont | Import CSV (tworzenie), szablony per OU, edytor arkuszowy, koszyk, kreatory (nieaktywne konta, zmiana nazwiska), przypisywanie kart RFID użytkownikom, pełna obsługa poczty | ⬜ (zakładanie wielu kont – kreator z wklejaniem z Excela, CSV i `.xlsx`, regułami nazw, licznikami i profilami dla OU: 🟡 zaimplementowane, czeka na pilotaż na Windows Server AD; przypisywanie kart RFID czytnikiem w trybie klawiatury: 🟡 w 0.17.0, jeszcze nie wypróbowane z prawdziwym czytnikiem; wyszukiwanie właściciela karty: 🟡 w 1.0.0, jeszcze nie wypróbowane z prawdziwym czytnikiem (instrukcja: [KARTY.md](docs/KARTY.md)); kopiowanie konta (*Kopiuj…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server; zmiana nazwiska, zmiana sufiksu UPN i kopiowanie członkostw: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [WIZARDS.md](docs/WIZARDS.md)); nieaktywne konta i komputery – wyłączenie, notatka, przeniesienie do kwarantanny (*Nieaktywne konta…*) i późniejsze usunięcie (*Usuń konta z kwarantanny…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [WIZARDS.md, rozdział 5](docs/WIZARDS.md#5-nieaktywne-konta-i-komputery)); wklejona lista i koszyk obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [PASTE-LIST.md](docs/PASTE-LIST.md)); zmiana adresów wielu odbiorców (*Adresy e-mail…*): 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md](docs/E-MAIL.md)); synchronizacja członków grupy: 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [GROUP-SYNC.md](docs/GROUP-SYNC.md)); edytor arkuszowy (*Edytuj w arkuszu…*): 🟡, jeszcze nie na kontrolerze domeny Windows Server (instrukcja: [SHEET.md](docs/SHEET.md)); karta Adresy e-mail: ✅; jej alias, adres docelowy i atrybuty niestandardowe wraz ze sprawdzaniem unikalności: 🟡, jeszcze nie w domenie Windows Server z Exchange (instrukcja: [E-MAIL.md, rozdział 7](docs/E-MAIL.md#7-karta-adresy-e-mail-alias-adres-docelowy-i-atrybuty-niestandardowe))) |
-| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; zapisane zapytania w drzewie z plikami XML: 🟡, jeszcze nie sprawdzone z `dsa.msc` (instrukcja: [SAVED-QUERIES.md](docs/SAVED-QUERIES.md)); członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅) |
+| 4 | Kosz AD, widoki i raporty | Przeglądanie i przywracanie usuniętych obiektów, kreator zapytań, przestrzenie robocze dla działów, raporty, wyciąganie wartości z całego OU (z podfolderami) do schowka – np. dla Outlooka i Teams – albo do CSV, wiele domen | ⬜ (Kosz AD: 🟡; wyciąganie wartości z wielu obiektów: 🟡, jeszcze nie na kontrolerze domeny Windows Server; zapisane zapytania w drzewie z plikami XML: 🟡, jeszcze nie sprawdzone z `dsa.msc` (instrukcja: [SAVED-QUERIES.md](docs/SAVED-QUERIES.md)); członkostwo zagnieżdżone, eksport widoków, wiele domen w osobnych oknach i porównanie obiektów między nimi: ✅; porównanie dwóch obiektów i dwóch OU jednej domeny: 🟡, jeszcze nie na kontrolerze domeny Windows Server) |
 | 5 | Helpdesk+ i bezpieczeństwo | Poświadczenia bez hasła w pamięci, ochrona przed usunięciem, karta Zabezpieczenia, stan blokady na wszystkich DC, historia zmian, LAPS, BitLocker, odświeżanie na żywo | ⬜ (odświeżanie list na żywo: ✅; ostatnie logowanie i stan blokady na wszystkich DC: 🟡 – U2, E2; widoki historii zmian, LAPS, BitLocker i zasad haseł, opcje uprawnień oraz karta Zabezpieczenia tylko do odczytu: 🟡) |
 | 6 | Delegacja i zarządzanie | Edytor ACL, kreator delegowania i przegląd delegacji, polityki ADMX, dziennik zdarzeń operatora, rzadkie karty ADUC | ⬜ (rzadkie karty Telefonowanie, Atrybuty systemu UNIX i replikacja haseł RODC: 🟡) |
 | 7 | Wdrożenie i dodatki | Podpisany MSI, WDAC/AppLocker, zatwierdzanie „cztery oczy”, członkostwo czasowe (PAM) | ⬜ |
@@ -1000,8 +1007,9 @@ na żywo, wyciąganie wartości z całych OU i wiele domen.
   użytkowników*: macierz i lista ze ścieżkami dla najwyżej 200 użytkowników, [docs/REPORTS.md](docs/REPORTS.md); jeszcze
   nie na kontrolerze domeny Windows Server).
 - 🟡 Wiele domen i lasów (✅ wiele domen w osobnych oknach i ✅ porównanie obiektu z obiektem w innym połączeniu –
-  atrybuty, członkostwo i członkowie grup – [Wiele połączeń jednocześnie](#połączenie-i-sesja); ⬜ jedno drzewo z
-  kilkoma domenami, wyszukiwanie w katalogu globalnym, porównanie dwóch obiektów tego samego połączenia lub całych OU),
+  atrybuty, członkostwo i członkowie grup – [Wiele połączeń jednocześnie](#połączenie-i-sesja); 🟡 porównanie dwóch
+  obiektów jednej domeny i dwóch jednostek organizacyjnych – [docs/COMPARE.md](docs/COMPARE.md), jeszcze nie na
+  kontrolerze domeny Windows Server; ⬜ jedno drzewo z kilkoma domenami, wyszukiwanie w katalogu globalnym),
   paleta poleceń z prefiksami.
 
 </details>
@@ -3718,7 +3726,8 @@ działa.
 - **Wiele połączeń i porównanie obiektów** – okno modalne jednego połączenia (potwierdzenie, *Resetuj hasło*, *Nowy
   obiekt*, ustawienia) na chwilę blokuje wszystkie okna programu (jeden wątek interfejsu); dwa okna tej samej domeny
   nie widzą natychmiast swoich zmian (pomaga odświeżanie na żywo albo F5), jak dwie konsole ADUC. Porównanie jest tylko
-  do odczytu i zestawia dwa obiekty z **różnych** okien; brak wartości i brak prawa do jej odczytu wyglądają tak samo
+  do odczytu (poza kreatorem *Kopiuj członkostwa*, który uruchamia operator) i zestawia dwa obiekty z **różnych** okien
+  albo dwa z jednego (*Porównaj…*); brak wartości i brak prawa do jej odczytu wyglądają tak samo
   („brak wartości (lub brak prawa odczytu)”). Członkostwo obejmuje tylko grupy z domeny danej strony – bez grup innych
   domen lasu i bez członkostw przez obce podmioty zabezpieczeń (członkowie-FSP są tylko liczeni); listy grup i członków
   są obcinane do 5000 pozycji na stronę, a członkostwo zagnieżdżone (`LDAP_MATCHING_RULE_IN_CHAIN`) w dużych domenach
@@ -4016,6 +4025,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 👥 [Zakładanie wielu kont](docs/ZAKLADANIE-KONT.md) | kreator *Wiele kont…*: wklejanie z Excela, CSV i `.xlsx`, rozpoznawanie kolumn, reguły nazw i licznik (kd201…), UPN i adresy, hasła początkowe, sprawdzenie, plan zmian, wyniki, cofnięcie, prywatność, pilotaż; *Kopiuj…* dla jednego istniejącego konta |
 | 📤 [Wyciąganie wartości](docs/EXTRACT-VALUES.md) | okno *Wyciągnij wartości*: źródła, typy obiektów i warunki, kolumny, formaty z podglądem na żywo, kopiowanie i zapis do pliku, przepisy, prywatność, ograniczenia i pilotaż |
 | 📊 [Raporty](docs/REPORTS.md) | okna *Duże grupy*, *Liczba obiektów w OU* i *Członkostwo wielu użytkowników*: otwieranie, zakres, użytkownicy z zaznaczenia, koszyka lub wklejonej listy, filtry, liczenie członków zagnieżdżonych, macierz i ścieżki, przejście do edycji zbiorczej i koszyka, eksport CSV, prywatność, ograniczenia i pilotaż |
+| ⚖ [Porównywanie obiektów i OU](docs/COMPARE.md) | *Porównaj…* na dwóch obiektach (atrybuty, członkostwo, członkowie, kreator *Kopiuj członkostwa*) i *Porównaj OU…* (dopasowanie, porównywane atrybuty, stany, kopiowanie i eksport CSV, wynik niepełny), prywatność, ograniczenia i pilotaż |
 | 🗂 [Zapisane zapytania](docs/SAVED-QUERIES.md) | węzeł *Zapisane zapytania* w drzewie: foldery i zapytania, pliki JSON (widoki), import i eksport XML (formatu XML jeszcze nie sprawdzono z `dsa.msc`), prywatność, ograniczenia i pilotaż |
 | 📧 [Adresy e-mail](docs/E-MAIL.md) | okno *Adresy e-mail*: odbiorcy z zaznaczenia, jednostki organizacyjnej albo grupy z uwagami, działania dla wielu naraz, sprawdzenie w całym lesie, plan zmian i cofnięcie, Exchange i Microsoft 365, ograniczenia i pilotaż; atrybuty Exchange na karcie *Adresy e-mail* |
 | 🪄 [Operacje z przewodnikiem](docs/WIZARDS.md) | *Zmień nazwisko…* dla jednego użytkownika, *Zmień sufiks UPN…* dla kont z zaznaczenia, jednostki organizacyjnej lub grupy, *Kopiuj członkostwa…* z jednego konta na inne, *Nieaktywne konta…* (wyłączenie, notatka, przeniesienie do kwarantanny) i *Usuń konta z kwarantanny…*: co jest proponowane i pomijane, pola, konta i grupy, podgląd i cofnięcie, uprawnienia, ograniczenia i pilotaż |

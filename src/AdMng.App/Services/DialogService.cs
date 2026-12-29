@@ -308,12 +308,12 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
-    public Task ShowCopyMembershipsAsync(string sourceDn)
+    public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null)
     {
         ArgumentNullException.ThrowIfNull(sourceDn);
         return OnUiThreadAsync(() =>
         {
-            ShowWindowModal(Factory.CreateCopyMemberships(sourceDn));
+            ShowWindowModal(Factory.CreateCopyMemberships(sourceDn, targetDns));
             return true;
         });
     }
@@ -530,7 +530,7 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
-    // ---- Comparison of objects between connections (modeless, one window per launch) ----
+    // ---- Comparisons of objects and OUs (modeless, one window per launch) ----
 
     /// <summary>
     /// <see cref="IObjectComparisonLauncher"/>: "Porównaj z obiektem w innym połączeniu…" for the object - read-only, owned by
@@ -545,6 +545,25 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
             return true;
         });
     }
+
+    /// <summary><see cref="IObjectComparisonLauncher"/>: "Compare…" of two objects of this connection - read only.</summary>
+    public Task ComparePairAsync(string distinguishedNameA, string distinguishedNameB)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(distinguishedNameA);
+        ArgumentException.ThrowIfNullOrWhiteSpace(distinguishedNameB);
+        return OnUiThreadAsync(() =>
+        {
+            ShowWindowModeless(Factory.CreateObjectComparisonPair(distinguishedNameA, distinguishedNameB), singletonKey: null);
+            return true;
+        });
+    }
+
+    /// <summary><see cref="IObjectComparisonLauncher"/>: "Compare OUs…" - read only.</summary>
+    public Task CompareOusAsync(string? baseDnA) => OnUiThreadAsync(() =>
+    {
+        ShowWindowModeless(Factory.CreateOuComparison(baseDnA), singletonKey: null);
+        return true;
+    });
 
     // ---- Helpers ----------------------------------------------------------------------------------------------
 

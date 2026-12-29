@@ -230,10 +230,12 @@ internal sealed class B2Harness
     /// <param name="locator">The connection's <em>Show in the tree</em> (docs/dev/phase3-card-lookup.md L9); none by default.</param>
     /// <param name="connection">The window's connection (its lifetime); none by default.</param>
     /// <param name="basket">The window's basket ("Add to basket"); none by default, so those commands are off.</param>
+    /// <param name="comparison">The comparison windows; none by default, so those commands are off.</param>
     public ShellViewModel CreateShell(
         IObjectLocator? locator = null,
         Presentation.Connections.ConnectionContext? connection = null,
-        Presentation.PasteList.BasketService? basket = null) => new(
+        Presentation.PasteList.BasketService? basket = null,
+        Presentation.Comparison.IObjectComparisonLauncher? comparison = null) => new(
         Lists,
         new NavigationTreeViewModel(Sessions, Settings, Localizer, Dispatcher, Errors, Views, Changes),
         Activities,
@@ -247,7 +249,8 @@ internal sealed class B2Harness
         Regional,
         connection: connection,
         locator: locator,
-        basket: basket);
+        basket: basket,
+        comparison: comparison);
 
     /// <summary>
     /// The operator disconnects and connects again - to <paramref name="next"/>, a new session (e.g. another identity

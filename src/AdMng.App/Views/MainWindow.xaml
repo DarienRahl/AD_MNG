@@ -484,6 +484,7 @@
         <MenuItem b:CommandMenu.Id="object.containerCounts" />
         <MenuItem b:CommandMenu.Id="object.membershipReport" />
         <MenuItem b:CommandMenu.Id="object.watchdogHistory" />
+        <MenuItem b:CommandMenu.Id="object.compareTwo" />
         <MenuItem b:CommandMenu.Id="object.compareWithConnection" />
         <!-- Group Policy (K2): the container's Group Policy, links, block inheritance and the GPO documents. -->
         <MenuItem x:Name="GroupPolicyMenuItem" Header="{l:Tr GroupPolicy.ContainerPoliciesCommand}">

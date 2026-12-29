@@ -139,6 +139,18 @@ public interface IDialogViewModelFactory
     Comparison.ObjectComparisonViewModel CreateObjectComparison(string distinguishedName);
 
     /// <summary>
+    /// For <see cref="Comparison.IObjectComparisonLauncher.ComparePairAsync"/> (modeless, one per launch): two objects of
+    /// this connection, read only (docs/dev/p4-compare.md 2).
+    /// </summary>
+    Comparison.ObjectComparisonViewModel CreateObjectComparisonPair(string distinguishedNameA, string distinguishedNameB);
+
+    /// <summary>
+    /// For <see cref="Comparison.IObjectComparisonLauncher.CompareOusAsync"/> (modeless, one per launch): the comparison of
+    /// two OUs of the domain (docs/dev/p4-compare.md 3); <paramref name="baseDnA"/> presets the OU of side A.
+    /// </summary>
+    Comparison.OuComparisonViewModel CreateOuComparison(string? baseDnA = null);
+
+    /// <summary>
     /// "Copy user" of the account at <paramref name="sourceDn"/> (docs/dev/p3-copy-user.md 7; modal, one per call); the DN of
     /// the created account is <see cref="CopyUser.CopyUserViewModel.CreatedDn"/>.
     /// </summary>
@@ -274,7 +286,7 @@ public sealed class DialogViewModelFactory(
 
     public NewObjectViewModel CreateNewObject(ObjectKind kind, string parentDn) => new(services, engines.Templates, kind, parentDn);
 
-    public FindViewModel CreateFind(string? startDn) => new(services, startDn, basket);
+    public FindViewModel CreateFind(string? startDn) => new(services, startDn, basket, comparison);
 
     public ObjectPickerViewModel CreateObjectPicker(IDirectorySession session, IReadOnlyList<ObjectKind> kinds, bool multiSelect) =>
         new(services, session, kinds, multiSelect);
@@ -332,6 +344,11 @@ public sealed class DialogViewModelFactory(
 
     public Comparison.ObjectComparisonViewModel CreateObjectComparison(string distinguishedName) =>
         new(services, engines.Csv, distinguishedName, connections);
+
+    public Comparison.ObjectComparisonViewModel CreateObjectComparisonPair(string distinguishedNameA, string distinguishedNameB) =>
+        new(services, engines.Csv, distinguishedNameA, distinguishedNameB);
+
+    public Comparison.OuComparisonViewModel CreateOuComparison(string? baseDnA = null) => new(services, engines.Csv, comparison, baseDnA);
 
     public CopyUser.CopyUserViewModel CreateCopyUser(string sourceDn) =>
         new(services, engines, copyReader ?? new UserCopyReader(services.Time), copyPlanner ?? new UserCopyPlanner(engines.BulkCreate),

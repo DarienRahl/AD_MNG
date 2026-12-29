@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using AdMng.App.Behaviors;
 using AdMng.App.Infrastructure;
 using AdMng.App.Localization;
 using AdMng.Presentation.Dialogs;
@@ -46,6 +47,15 @@ public partial class FindWindow : Window
             var addToBasket = new MenuItem { Command = ViewModel.AddToBasketCommand };
             addToBasket.SetBinding(HeaderedItemsControl.HeaderProperty, new TrBinding(L.PasteList.AddToBasketCommand));
             menu.Items.Add(addToBasket);
+        }
+
+        if (ViewModel.IsCompareAvailable)
+        {
+            // Exactly two selected results (docs/dev/p4-compare.md 4); disabled, the entry says why.
+            var compare = new MenuItem { Command = ViewModel.CompareCommand };
+            compare.SetBinding(HeaderedItemsControl.HeaderProperty, new TrBinding(L.Comparison.CompareTwoCommand));
+            DisabledReasonToolTip.Apply(compare, L.Comparison.CompareTwoCommand, shortcut: null, () => ViewModel.CompareDisabledReason);
+            menu.Items.Add(compare);
         }
 
         ResultsView.ListControl.ContextMenu = menu;

@@ -76,10 +76,15 @@ public interface IDialogService
 
     /// <summary>
     /// "Copy memberships" (modal; docs/dev/p3-wizards.md 5, 9): adds other accounts to the groups of the user, inetOrgPerson
-    /// or computer at <paramref name="sourceDn"/>; the accounts are chosen in the window, which writes through its change
-    /// plan. Completes when the window closed.
+    /// or computer at <paramref name="sourceDn"/>; the window writes through its change plan. Completes when the window
+    /// closed.
     /// </summary>
-    Task ShowCopyMembershipsAsync(string sourceDn);
+    /// <param name="sourceDn">The account whose groups are copied.</param>
+    /// <param name="targetDns">
+    /// The accounts the window starts with (e.g. the other object of a comparison); null or empty: the operator chooses
+    /// them in the window, which can add more in either case.
+    /// </param>
+    Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null);
 
     /// <summary>
     /// "UPN suffix change" (modal; docs/dev/p3-wizards.md 4, 9): the logon name suffix of the users and inetOrgPerson of

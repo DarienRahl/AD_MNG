@@ -69,6 +69,7 @@ public sealed partial class ShellViewModel
             .. ExtractionCommandDescriptors(),
             .. ReportObjectCommandDescriptors(),
             new("object.watchdogHistory", L.Commands.WatchdogHistory, obj, string.Empty, ShowWatchdogHistoryCommand),
+            .. ComparisonCommandDescriptors(),
             new("object.compareWithConnection", L.Commands.CompareWithConnection, obj, string.Empty, CompareWithConnectionCommand)
             {
                 DisabledReason = _ => CompareBlockedReason(),

@@ -4,16 +4,26 @@ using AdMng.Core.Ldap;
 using AdMng.Core.Schema;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Localization;
+using AdMng.Presentation.Navigation;
 using AdMng.Presentation.Shell;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AdMng.Presentation.Comparison;
 
-/// <summary>Opens the comparison window for an object (implemented by the WPF dialog service; modeless, one per launch).</summary>
+/// <summary>Opens the comparison windows (implemented by the WPF dialog service; modeless, one per launch).</summary>
 public interface IObjectComparisonLauncher
 {
     /// <summary>"Porównaj z obiektem w innym połączeniu…" for the object with <paramref name="distinguishedName"/>.</summary>
     Task CompareAsync(string distinguishedName);
+
+    /// <summary>"Compare…": two objects of this connection, read only (docs/dev/p4-compare.md 2).</summary>
+    /// <param name="distinguishedNameA">Side A.</param>
+    /// <param name="distinguishedNameB">Side B.</param>
+    Task ComparePairAsync(string distinguishedNameA, string distinguishedNameB);
+
+    /// <summary>"Compare OUs…": two OUs of the domain of this connection (docs/dev/p4-compare.md 3).</summary>
+    /// <param name="baseDnA">The OU of side A, or null when the operator chooses it in the window.</param>
+    Task CompareOusAsync(string? baseDnA);
 }
 
 /// <summary>Localized texts of the comparison.</summary>
@@ -21,6 +31,25 @@ public static class ComparisonText
 {
     /// <summary>The key of a match rule's name ("Comparison.Rule.SamAccountName").</summary>
     public static string RuleKey(ObjectMatchRule rule) => $"Comparison.Rule.{rule}";
+
+    /// <summary>
+    /// The headers of the value columns of two objects of one domain: their names, or, when the names are the same, each
+    /// with the path of its parent ("Jan Kowalski (contoso.test/Firma/IT)").
+    /// </summary>
+    public static (string A, string B) ColumnHeaders(string nameA, string dnA, string nameB, string dnB)
+    {
+        ArgumentNullException.ThrowIfNull(nameA);
+        ArgumentNullException.ThrowIfNull(nameB);
+        return string.Equals(nameA, nameB, StringComparison.CurrentCultureIgnoreCase)
+            ? ($"{nameA} ({ParentPath(dnA)})", $"{nameB} ({ParentPath(dnB)})")
+            : (nameA, nameB);
+    }
+
+    /// <summary>The path of the container that holds the object ("contoso.test/Firma/IT"), empty for the domain.</summary>
+    public static string ParentPath(string distinguishedName) =>
+        DistinguishedName.TryParse(distinguishedName, out var dn) && dn.Parent is { IsRoot: false } parent
+            ? AddressResolver.ToDisplayPath(parent.ToString())
+            : string.Empty;
 
     public static string StateText(ILocalizer localizer, AttributeComparison row)
     {
@@ -175,6 +204,20 @@ public sealed class AttributeComparisonRowViewModel
 
     /// <summary>All values of both sides with their marks (of a large attribute only the differences), formatted on demand.</summary>
     public IReadOnlyList<ComparisonValueViewModel> Details => _details ??= BuildDetails();
+
+    /// <summary>
+    /// The cell of side A or B in a CSV file or a copied table: every value (also of a large attribute: the operator asked
+    /// for them), a secret only as set, empty without a value.
+    /// </summary>
+    internal string ExportCell(bool sideB)
+    {
+        if (!(sideB ? HasValueB : HasValueA))
+        {
+            return string.Empty;
+        }
+
+        return IsSecret ? $"{SecretAttributes.Mask} ({_localizer[L.Comparison.SecretSet]})" : sideB ? AllValuesTextB : AllValuesTextA;
+    }
 
     /// <summary>The values of side A as text, one per line (all of them: CSV, clipboard; a secret is masked).</summary>
     public string AllValuesTextA => string.Join('\n', Comparison.ValuesA.Select(v => Format(v, _formatterA)));

@@ -924,10 +924,14 @@ compared.
 
 * The comparison code reads only through `IDirectoryReader` (8.2).
 * `ObjectComparisonViewModel` never calls `Services.Coordinator`, the batch editor or any write path, and no command
-  in the window writes.
+  of the comparison with another connection writes.
 * `ObjectComparisonViewModelTests.ComparisonNeverWrites` asserts that both `FakeDirectorySession` operation logs
   contain no modify, add, delete, move, password or restore operation after a full run, refresh and export.
 * Rule 5 is not involved because there is nothing to plan.
+* **Exception – two objects of one connection** ([p4-compare.md 2.2](p4-compare.md#22-view-model)): the same window
+  then offers *Add A's groups to B…* and *Add B's groups to A…* for two accounts. They open the *Copy memberships*
+  wizard, which writes through its own change plan with preview and undo (rule 5). The comparison itself still only
+  reads.
 
 ## 9. Data handling
 

@@ -678,7 +678,8 @@ public class ChangePipelineTests
 
         public Task ShowSurnameChangeAsync(string distinguishedName) => inner.ShowSurnameChangeAsync(distinguishedName);
 
-        public Task ShowCopyMembershipsAsync(string sourceDn) => inner.ShowCopyMembershipsAsync(sourceDn);
+        public Task ShowCopyMembershipsAsync(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
+            inner.ShowCopyMembershipsAsync(sourceDn, targetDns);
 
         public Task ShowUpnSuffixChangeAsync(Presentation.Wizards.UpnSuffixStart start) => inner.ShowUpnSuffixChangeAsync(start);
 

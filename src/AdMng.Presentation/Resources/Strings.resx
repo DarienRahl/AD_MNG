@@ -36617,4 +36617,141 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>See the Windows event log of the server.</value>
   </data>
   <!-- Track N – DHCP : end -->
+  <!-- Roadmap phase 4 – compare : begin -->
+  <data name="Comparison.CompareTwoCommand" xml:space="preserve">
+    <value>Compare…</value>
+  </data>
+  <data name="Comparison.CompareTwoPaletteCommand" xml:space="preserve">
+    <value>Compare two objects…</value>
+  </data>
+  <data name="Comparison.DisabledSelectTwo" xml:space="preserve">
+    <value>Select two objects: users, groups, computers or contacts</value>
+  </data>
+  <data name="Comparison.PairWindowTitle" xml:space="preserve">
+    <value>Comparison: {0} and {1}</value>
+  </data>
+  <data name="Comparison.PairSummary" xml:space="preserve">
+    <value>Compared “{0}” and “{1}”.</value>
+  </data>
+  <data name="Comparison.PairNotFound" xml:space="preserve">
+    <value>“{0}” no longer exists in {1}.</value>
+  </data>
+  <data name="Comparison.PairMembershipFootnote" xml:space="preserve">
+    <value>Groups of other domains of the forest and memberships through foreign security principals are not listed.</value>
+  </data>
+  <data name="Comparison.CopyAll" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Comparison.AddGroupsAToB" xml:space="preserve">
+    <value>Add A's groups to B…</value>
+  </data>
+  <data name="Comparison.AddGroupsBToA" xml:space="preserve">
+    <value>Add B's groups to A…</value>
+  </data>
+  <data name="Comparison.Status.ComparingPair" xml:space="preserve">
+    <value>Comparing “{0}” and “{1}”…</value>
+  </data>
+  <data name="Comparison.CompareOusCommand" xml:space="preserve">
+    <value>Compare OUs…</value>
+  </data>
+  <data name="Comparison.CompareOusPaletteCommand" xml:space="preserve">
+    <value>Compare OUs…</value>
+  </data>
+  <data name="Comparison.OuTitle" xml:space="preserve">
+    <value>Comparison of OUs</value>
+  </data>
+  <data name="Comparison.OuWindowTitle" xml:space="preserve">
+    <value>Comparison of OUs: {0} and {1}</value>
+  </data>
+  <data name="Comparison.OuBaseA" xml:space="preserve">
+    <value>OU A</value>
+  </data>
+  <data name="Comparison.OuBaseB" xml:space="preserve">
+    <value>OU B</value>
+  </data>
+  <data name="Comparison.OuChoose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Comparison.OuNotChosen" xml:space="preserve">
+    <value>Not chosen</value>
+  </data>
+  <data name="Comparison.OuIncludeSubOus" xml:space="preserve">
+    <value>Include sub-OUs</value>
+  </data>
+  <data name="Comparison.OuAttributes" xml:space="preserve">
+    <value>Compared attributes</value>
+  </data>
+  <data name="Comparison.OuGroupAccount" xml:space="preserve">
+    <value>Account and group options</value>
+  </data>
+  <data name="Comparison.OuGroupMemberships" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="Comparison.OuGroupOrganization" xml:space="preserve">
+    <value>Description and organisation</value>
+  </data>
+  <data name="Comparison.OuGroupProfile" xml:space="preserve">
+    <value>Profile and logon script</value>
+  </data>
+  <data name="Comparison.OuSameBase" xml:space="preserve">
+    <value>Choose two different OUs.</value>
+  </data>
+  <data name="Comparison.OuNestedBases" xml:space="preserve">
+    <value>One OU is inside the other: with sub-OUs its objects would be on both sides. Clear “Include sub-OUs” or choose another OU.</value>
+  </data>
+  <data name="Comparison.OuOutsideDomain" xml:space="preserve">
+    <value>Both OUs must be in the domain of this connection.</value>
+  </data>
+  <data name="Comparison.OuReading" xml:space="preserve">
+    <value>Comparing – objects read from A: {0}, from B: {1}…</value>
+  </data>
+  <data name="Comparison.OuSummary" xml:space="preserve">
+    <value>Only in A: {0}; only in B: {1}; different: {2}; same: {3}.</value>
+  </data>
+  <data name="Comparison.OuSummaryIncomplete" xml:space="preserve">
+    <value>The comparison is not complete. Found so far – only in B: {0}; different: {1}; same: {2}.</value>
+  </data>
+  <data name="Comparison.OuStopped" xml:space="preserve">
+    <value>Comparing was stopped: the comparison is not complete, objects only in A are not listed.</value>
+  </data>
+  <data name="Comparison.OuFailed" xml:space="preserve">
+    <value>Could not compare the OUs</value>
+  </data>
+  <data name="Comparison.OuIncomplete" xml:space="preserve">
+    <value>The comparison is not complete: objects only in A are not listed. Copy and export are off until a complete comparison.</value>
+  </data>
+  <data name="Comparison.OuNotRead" xml:space="preserve">
+    <value>Choose two OUs and select “Compare”.</value>
+  </data>
+  <data name="Comparison.OuNothing" xml:space="preserve">
+    <value>Neither OU has users, computers, groups, contacts or OUs.</value>
+  </data>
+  <data name="Comparison.OuAllHidden" xml:space="preserve">
+    <value>No row is shown: turn on another state above the list.</value>
+  </data>
+  <data name="Comparison.OuDifferences" xml:space="preserve">
+    <value>Differences: {0}</value>
+  </data>
+  <data name="Comparison.OuDifferencesOfSelection" xml:space="preserve">
+    <value>Differences of the selected object</value>
+  </data>
+  <data name="Comparison.OuOpenPair" xml:space="preserve">
+    <value>Compare these two objects</value>
+  </data>
+  <data name="Comparison.OuFileName" xml:space="preserve">
+    <value>comparison-of-OUs</value>
+  </data>
+  <data name="Comparison.ColumnType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Comparison.ColumnPathA" xml:space="preserve">
+    <value>Path in A</value>
+  </data>
+  <data name="Comparison.ColumnPathB" xml:space="preserve">
+    <value>Path in B</value>
+  </data>
+  <data name="Comparison.ColumnDifferences" xml:space="preserve">
+    <value>Differences</value>
+  </data>
+  <!-- Roadmap phase 4 – compare : end -->
 </root>

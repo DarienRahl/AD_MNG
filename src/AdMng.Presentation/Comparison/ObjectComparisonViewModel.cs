@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Comparison;
 using AdMng.Core.Csv;
 using AdMng.Core.Directory;
@@ -7,6 +9,7 @@ using AdMng.Presentation.Connections;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Infrastructure;
+using AdMng.Presentation.Lists;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.Services;
 using AdMng.Presentation.Session;
@@ -19,14 +22,21 @@ namespace AdMng.Presentation.Comparison;
 /// <summary>
 /// "Porównaj z obiektem w innym połączeniu…" (design note docs/dev/multi-window.md 8): the selected user, group, computer
 /// or contact of this window (side A) against the matching object of another open connection (side B), read-only and
-/// side by side - attributes, membership and, for groups, members.
+/// side by side - attributes, membership and, for groups, members. In its second mode, the <b>pair</b> (<see cref="IsPair"/>,
+/// docs/dev/p4-compare.md 2), it compares two objects of this connection, "Compare…" on two selected objects.
 /// </summary>
 /// <remarks>
 /// Each side is read through a <see cref="ConnectionReadContext"/> of ONE session (reader, formatter, schema and policy
 /// captured together): this window's pinned session for A, the other window's current session for B (rule 4). The
-/// readers forward only reads (<see cref="ReadOnlyDirectoryReader"/>), so nothing here can write (rule 5 is not involved).
+/// readers forward only reads (<see cref="ReadOnlyDirectoryReader"/>), so the comparison cannot write (rule 5 is not
+/// involved; a pair can start a wizard, below).
 /// Results live in memory while the window is open; CSV is written only on "Eksportuj CSV…" (rule 1). Closing the window,
 /// Stop and a new run cancel every read; nested membership runs last, in the background.
+/// <para>A pair has no other connection, matching rule or candidates: both sides are read through this window's pinned
+/// session (rule 4), each through its own read context, at once. Its value columns are named after the two objects, groups
+/// and members are matched by DN, the members tab is shown for two groups only, and for two accounts the existing "Copy
+/// memberships" wizard can add the groups of one to the other - the only thing here that changes anything (through its
+/// own change plan, rule 5).</para>
 /// <para>The window has one status line (<see cref="Status"/>; track V, stage V2b, design note
 /// docs/dev/v-interface-renewal.md "V2b-1 as built"): the comparison is the operation of the window ("Porównaj" is its
 /// Cancel), the reads of nested membership and nested members that follow it are operations as well - one at a time -
@@ -37,9 +47,15 @@ namespace AdMng.Presentation.Comparison;
 /// </remarks>
 public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHasPageStatus
 {
+    // The key ComparisonReader gives Domain Users: "Copy memberships" never copies it.
+    private static readonly string DomainUsersKey = "rid:" + WellKnownRids.DomainUsers.ToString(CultureInfo.InvariantCulture);
+
     private readonly ConnectionRegistry? _registry;
     private readonly ICsvCodec _csv;
     private readonly string _sourceDn;
+
+    // Side B of a pair; null in the mode with another connection.
+    private readonly string? _pairDn;
     private readonly SerialCancellation _runs = new();
     private readonly SerialCancellation _nestedRuns = new();
     private readonly SerialCancellation _nestedMemberRuns = new();
@@ -76,16 +92,29 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     /// <summary>Why the last comparison shows no pair of objects (an attention), for as long as nothing else was compared.</summary>
     private PageStatus? _outcome;
 
+    /// <summary>The object of this window against the matching object of another connection.</summary>
     public ObjectComparisonViewModel(DialogServices services, ICsvCodec csv, string distinguishedName, ConnectionRegistry? registry = null)
+        : this(services, csv, distinguishedName, registry, pairDn: null)
+    {
+    }
+
+    /// <summary>A pair: two objects of this window's connection (A and B), compared at once.</summary>
+    public ObjectComparisonViewModel(DialogServices services, ICsvCodec csv, string distinguishedNameA, string distinguishedNameB)
+        : this(services, csv, distinguishedNameA, registry: null, pairDn: RequireDn(distinguishedNameB))
+    {
+    }
+
+    private ObjectComparisonViewModel(DialogServices services, ICsvCodec csv, string distinguishedName, ConnectionRegistry? registry, string? pairDn)
         : base(services)
     {
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         _csv = csv ?? throw new ArgumentNullException(nameof(csv));
-        ArgumentException.ThrowIfNullOrWhiteSpace(distinguishedName);
-        _sourceDn = distinguishedName;
+        _sourceDn = RequireDn(distinguishedName);
+        _pairDn = pairDn;
         _registry = registry;
         _ownId = services.Connection?.Id ?? Guid.Empty;
-        Name = Core.Ldap.DistinguishedName.TryParse(distinguishedName, out var dn) && !dn.IsRoot ? dn.Name : distinguishedName;
+        Name = NameOf(distinguishedName);
+        NameB = pairDn is null ? string.Empty : NameOf(pairDn);
 
         var settings = Services.Settings.Current.Comparison;
         OnlyDifferences = settings.OnlyDifferences;
@@ -97,6 +126,11 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         var identity = services.Connection?.Identity;
         var session = services.Sessions.Current;
         SideA.SetIdentity(identity?.Label ?? SessionLabel(session), identity?.Color);
+        if (IsPair)
+        {
+            SideB.SetIdentity(SideA.Label, SideA.Color);
+        }
+
         RebuildTargets();
         if (_registry is not null)
         {
@@ -108,13 +142,32 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
 
     /// <summary>The source object's name (its RDN value until the object was read).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(WindowTitle))]
+    [NotifyPropertyChangedFor(nameof(WindowTitle), nameof(ColumnHeaderA), nameof(ColumnHeaderB))]
     public partial string Name { get; private set; }
 
-    /// <summary>"Porównanie: Łukasz Wiśniewski – contoso.test ↔ fabrikam.test".</summary>
-    public override string WindowTitle => _targetDomain is { } target
-        ? Localizer.Format(L.Comparison.WindowTitle, Name, SourceDomain, target)
-        : Localizer.Format(L.Comparison.WindowTitleNoTarget, Name);
+    /// <summary>The name of side B's object of a pair (its RDN value until it was read); unused otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WindowTitle), nameof(ColumnHeaderA), nameof(ColumnHeaderB))]
+    public partial string NameB { get; private set; }
+
+    /// <summary>Two objects of this connection (no connection box, matching rule or candidates).</summary>
+    public bool IsPair => _pairDn is not null;
+
+    /// <summary>
+    /// The header of the value columns of side A (CSV and copied text too): the object's name in a pair (with its parent's
+    /// path when both objects have the same name), else the label of the connection.
+    /// </summary>
+    public string ColumnHeaderA => _pairDn is null ? SideA.Label : ComparisonText.ColumnHeaders(Name, _sourceDn, NameB, _pairDn).A;
+
+    /// <summary>The header of the value columns of side B.</summary>
+    public string ColumnHeaderB => _pairDn is null ? SideB.Label : ComparisonText.ColumnHeaders(Name, _sourceDn, NameB, _pairDn).B;
+
+    /// <summary>"Porównanie: Łukasz Wiśniewski – contoso.test ↔ fabrikam.test"; a pair: "Comparison: A and B".</summary>
+    public override string WindowTitle => IsPair
+        ? Localizer.Format(L.Comparison.PairWindowTitle, Name, NameB)
+        : _targetDomain is { } target
+            ? Localizer.Format(L.Comparison.WindowTitle, Name, SourceDomain, target)
+            : Localizer.Format(L.Comparison.WindowTitleNoTarget, Name);
 
     /// <summary>The DN of the source object.</summary>
     public string SourceDistinguishedName => _sourceDn;
@@ -128,11 +181,22 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
 
     /// <summary>The object kind of the source (after the first read; Unknown before).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGroup))]
+    [NotifyPropertyChangedFor(nameof(IsGroup), nameof(OffersMembershipCopy))]
     public partial ObjectKind Kind { get; private set; }
 
-    /// <summary>The source is a group: the "Członkowie" tab is shown.</summary>
-    public bool IsGroup => Kind == ObjectKind.Group;
+    /// <summary>The object kind of side B of a pair (Unknown until it was read, and outside a pair).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGroup), nameof(OffersMembershipCopy))]
+    public partial ObjectKind KindB { get; private set; }
+
+    /// <summary>The "Członkowie" tab is shown: the source is a group; in a pair, both objects are groups.</summary>
+    public bool IsGroup => Kind == ObjectKind.Group && (!IsPair || KindB == ObjectKind.Group);
+
+    /// <summary>
+    /// A pair of two accounts (user, inetOrgPerson or computer): "Add A's groups to B…" and "Add B's groups to A…" are
+    /// offered.
+    /// </summary>
+    public bool OffersMembershipCopy => IsPair && IsAccount(Kind) && IsAccount(KindB);
 
     /// <summary>Side A (this window).</summary>
     public ComparisonSideViewModel SideA { get; }
@@ -153,7 +217,7 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     public bool HasTargets => Targets.Count > 0;
 
     /// <summary>"Brak innego otwartego połączenia. Otwórz drugie połączenie (Ctrl+Shift+N)…" while none is open, else null.</summary>
-    public string? NoTargetsMessage => HasTargets ? null : Localizer[L.Comparison.NoOtherConnection];
+    public string? NoTargetsMessage => IsPair || HasTargets ? null : Localizer[L.Comparison.NoOtherConnection];
 
     /// <summary>"Dopasuj według": the rules of the object kind.</summary>
     public ObservableCollection<Option<ObjectMatchRule>> MatchRules { get; } = [];
@@ -184,7 +248,9 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     public partial string? ErrorText { get; private set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(ExportCsvCommand))]
+    [NotifyCanExecuteChangedFor(
+        nameof(RefreshCommand), nameof(ExportCsvCommand), nameof(CopyAllCommand),
+        nameof(CopyMembershipsToBCommand), nameof(CopyMembershipsToACommand))]
     public partial bool IsRunning { get; private set; }
 
     /// <summary>Nested membership (or nested members) is being read in the background.</summary>
@@ -193,7 +259,7 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
 
     /// <summary>Both objects are in (the tabs show a comparison).</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(CopyAllCommand))]
     public partial bool HasResult { get; private set; }
 
     /// <summary>Both sides read the same object (same objectGUID): differences come from read permissions.</summary>
@@ -288,7 +354,7 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     /// </summary>
     public override async Task InitializeAsync()
     {
-        if (SelectedTarget is null)
+        if (!IsPair && SelectedTarget is null)
         {
             StatusText = HasTargets ? Localizer[L.Comparison.StatusChooseTarget] : string.Empty;
             UpdateSummary();
@@ -335,9 +401,15 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         IsRunning = false;
         IsNestedLoading = false;
         SideA.MarkEnded(null);
+        if (IsPair)
+        {
+            SideB.MarkEnded(null);
+        }
+
         UpdateLasting();
         CompareCommand.NotifyCanExecuteChanged();
         RefreshCommand.NotifyCanExecuteChanged();
+        NotifyMembershipCommands();
     }
 
     protected override void OnCultureChanged()
@@ -355,43 +427,38 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
 
     // ---- Commands ---------------------------------------------------------------------------------------------
 
-    /// <summary>"Porównaj": match by the chosen rule and compare ("Przerwij" cancels).</summary>
+    /// <summary>"Porównaj": match by the chosen rule and compare ("Przerwij" cancels). Not in a pair.</summary>
     [RelayCommand(CanExecute = nameof(CanCompare), IncludeCancelCommand = true)]
     private Task CompareAsync(CancellationToken cancellationToken) => _lastRun = RunAsync(targetDn: null, cancellationToken);
 
-    private bool CanCompare() => SelectedTarget is not null && !IsSessionEnded;
+    private bool CanCompare() => !IsPair && SelectedTarget is not null && !IsSessionEnded;
 
     /// <summary>"Odśwież": reads both objects again (the matched object of the other connection, through its current session).</summary>
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private Task RefreshAsync() => _lastRun = RunAsync(_matchedDn, CancellationToken.None);
 
-    private bool CanRefresh() => SelectedTarget is not null && !IsSessionEnded && !IsRunning;
+    private bool CanRefresh() => (IsPair || SelectedTarget is not null) && !IsSessionEnded && !IsRunning;
 
     /// <summary>"Eksportuj CSV…": only now, and only into the file the operator chooses (rule 1).</summary>
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task ExportCsvAsync()
     {
-        if (_snapshotA is not { } a || _snapshotB is not { } b || _sideA is not { } sideA || _sideB is not { } sideB)
+        if (_sideA is not { } sideA || _sideB is not { } sideB)
         {
             return;
         }
 
         var title = Localizer[L.Comparison.ExportTitle];
-        var fileName = ComparisonCsv.SuggestedFileName(Localizer[L.Comparison.FileNamePrefix], Name, sideA.Info.DomainDnsName, sideB.Info.DomainDnsName);
+        var prefix = Localizer[L.Comparison.FileNamePrefix];
+        var fileName = IsPair
+            ? ComparisonCsv.SuggestedFileName(prefix, Name, NameB, sideA.Info.DomainDnsName)
+            : ComparisonCsv.SuggestedFileName(prefix, Name, sideA.Info.DomainDnsName, sideB.Info.DomainDnsName);
         var path = await Services.Files.SaveFileAsync(title, fileName, [new FileFilter(Localizer[L.Files.CsvFilter], "*.csv")]).ConfigureAwait(true);
-        if (path is null)
+        if (path is null || Table() is not { } export)
         {
             return;
         }
 
-        var export = new ComparisonCsv(Localizer, sideA.Label, sideB.Label)
-        {
-            DistinguishedNameA = a.DistinguishedName,
-            DistinguishedNameB = b.DistinguishedName,
-            Attributes = [.. AttributeRows],
-            Membership = [.. MembershipRows],
-            Members = IsGroup ? [.. MemberRows] : [],
-        };
         try
         {
             var format = Services.CsvExport;
@@ -404,6 +471,36 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
             await Services.Dialogs.ShowErrorAsync(title, Errors.Translate(ex)).ConfigureAwait(true);
         }
     }
+
+    /// <summary>
+    /// "Copy": the table of the export (what the tabs show with their filters) as tab-separated text on the clipboard,
+    /// with the formula protection of a CSV file; secrets stay masked.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private void CopyAll()
+    {
+        if (Table() is not { } export)
+        {
+            return;
+        }
+
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        export.Write(_csv, writer, '\t');
+        ClipboardCopy.Text(
+            Services.Clipboard, Services.Notifications, writer.ToString(), Localizer.Format(L.Copy.CopiedRows, export.RowCount));
+    }
+
+    /// <summary>What "Copy" and "Export CSV…" take: the rows the tabs show now, or null without a result.</summary>
+    private ComparisonCsv? Table() => _snapshotA is { } a && _snapshotB is { } b && CanExport()
+        ? new ComparisonCsv(Localizer, ColumnHeaderA, ColumnHeaderB)
+        {
+            DistinguishedNameA = a.DistinguishedName,
+            DistinguishedNameB = b.DistinguishedName,
+            Attributes = [.. AttributeRows],
+            Membership = [.. MembershipRows],
+            Members = IsGroup ? [.. MemberRows] : [],
+        }
+        : null;
 
     private bool CanExport() => HasResult && !IsRunning;
 
@@ -419,13 +516,59 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         var text = string.Join(
             Environment.NewLine,
             $"{Localizer[L.Comparison.ColumnAttribute]}: {target.DisplayName} ({target.LdapName})",
-            $"{SideA.Label}: {target.AllValuesTextA}",
-            $"{SideB.Label}: {target.AllValuesTextB}",
+            $"{ColumnHeaderA}: {target.AllValuesTextA}",
+            $"{ColumnHeaderB}: {target.AllValuesTextB}",
             $"{Localizer[L.Comparison.ColumnState]}: {target.StateText}");
         ClipboardCopy.Value(Services.Clipboard, Services.Notifications, Localizer, text, Localizer[L.Comparison.CopiedRow]);
     }
 
     private bool CanCopyRow(AttributeComparisonRowViewModel? row) => (row ?? SelectedAttributeRow) is not null;
+
+    /// <summary>
+    /// "Add A's groups to B…": the "Copy memberships" wizard with A as the source and B as the target; the comparison is
+    /// read again when it closed. Offered when A is a direct member of a group (not its primary group, not Domain Users:
+    /// the wizard does not copy those) that B is not a member of directly.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanCopyMembershipsToB))]
+    private Task CopyMembershipsToBAsync() => CanCopyMembershipsToB() ? CopyMembershipsAsync(_snapshotA!, _snapshotB!) : Task.CompletedTask;
+
+    private bool CanCopyMembershipsToB() => CanCopyMemberships(_directA, _directB);
+
+    /// <summary>"Add B's groups to A…": the same wizard with B as the source and A as the target.</summary>
+    [RelayCommand(CanExecute = nameof(CanCopyMembershipsToA))]
+    private Task CopyMembershipsToAAsync() => CanCopyMembershipsToA() ? CopyMembershipsAsync(_snapshotB!, _snapshotA!) : Task.CompletedTask;
+
+    private bool CanCopyMembershipsToA() => CanCopyMemberships(_directB, _directA);
+
+    private bool CanCopyMemberships(MembershipRead source, MembershipRead target)
+    {
+        if (!OffersMembershipCopy || !HasResult || !_membershipComplete || IsRunning || IsSessionEnded)
+        {
+            return false;
+        }
+
+        var held = target.Entries
+            .Where(e => e.Kind != MembershipKind.Nested)
+            .Select(e => DnKey.For(e.DistinguishedName))
+            .ToHashSet(StringComparer.Ordinal);
+        return source.Entries.Any(e => e.Kind == MembershipKind.Direct
+            && e.Key != DomainUsersKey && !held.Contains(DnKey.For(e.DistinguishedName)));
+    }
+
+    private async Task CopyMembershipsAsync(ObjectSnapshot source, ObjectSnapshot target)
+    {
+        await Services.Dialogs.ShowCopyMembershipsAsync(source.DistinguishedName, [target.DistinguishedName]).ConfigureAwait(true);
+        if (!IsDisposed && !IsSessionEnded)
+        {
+            await (_lastRun = RunAsync(targetDn: null, CancellationToken.None)).ConfigureAwait(true);
+        }
+    }
+
+    private void NotifyMembershipCommands()
+    {
+        CopyMembershipsToBCommand.NotifyCanExecuteChanged();
+        CopyMembershipsToACommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>"Zamknij": the window closes; every read still running is cancelled.</summary>
     [RelayCommand]
@@ -526,7 +669,7 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     /// is compared and no connection is chosen - what to choose.
     /// </summary>
     private void UpdateSummary() => Status.SetIdle(
-        HasResult && _snapshotB is { } found ? Localizer.Format(L.Comparison.StatusFound, found.DistinguishedName)
+        HasResult && _snapshotB is { } found ? FoundText(found)
         : SelectedTarget is null && HasTargets ? Localizer[L.Comparison.StatusChooseTarget]
         : null);
 
@@ -566,7 +709,8 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     /// </summary>
     private async Task RunAsync(string? targetDn, CancellationToken cancellationToken)
     {
-        if (IsDisposed || SelectedTarget is not { } target)
+        var target = SelectedTarget;
+        if (IsDisposed || (!IsPair && target is null))
         {
             return;
         }
@@ -579,8 +723,11 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         // "Porównaj" as its Cancel - ends it as "stopped", and however this method is left the window does not stay in
         // "working". A newer run, the end of a session and closing the window that owns this comparison (its lifetime)
         // cancel it without a word. The cancel of the command (CompareCancelCommand) is the operator's Stop as well.
-        using var comparing = Status.Begin(
-            Localizer.Format(L.ComparisonStatus.Comparing, Name, target.Label), new PageStatusLog(L.ComparisonStatus.Comparing));
+        using var comparing = IsPair
+            ? Status.Begin(
+                Localizer.Format(L.ComparisonStatus.ComparingPair, Name, NameB), new PageStatusLog(L.ComparisonStatus.ComparingPair))
+            : Status.Begin(
+                Localizer.Format(L.ComparisonStatus.Comparing, Name, target!.Label), new PageStatusLog(L.ComparisonStatus.Comparing));
         using var stop = cancellationToken.Register(comparing.Cancel);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(run, comparing.Token, Services.Connection?.Lifetime ?? CancellationToken.None);
         var ct = linked.Token;
@@ -605,9 +752,11 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
             SideA.ClearEnded();
             SideB.ClearEnded();
             SideA.SetIdentity(sideA.Label, sideA.Color ?? SideA.Color);
-            SideB.SetIdentity(sideB.Label, sideB.Color);
+            SideB.SetIdentity(sideB.Label, IsPair ? sideB.Color ?? SideA.Color : sideB.Color);
             _targetDomain = sideB.Info.DomainDnsName;
             OnPropertyChanged(nameof(WindowTitle));
+            OnPropertyChanged(nameof(ColumnHeaderA));
+            OnPropertyChanged(nameof(ColumnHeaderB));
 
             var readerA = sideA.Reader;
             var readerB = sideB.Reader;
@@ -619,12 +768,24 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
 
             if (snapshotA is null)
             {
-                SayOutcome(L.Comparison.SourceNotFound, Localizer.Format(L.Comparison.SourceNotFound, sideA.Info.DomainDnsName));
+                if (IsPair)
+                {
+                    ShowGone(Name, sideA);
+                }
+                else
+                {
+                    SayOutcome(L.Comparison.SourceNotFound, Localizer.Format(L.Comparison.SourceNotFound, sideA.Info.DomainDnsName));
+                }
+
                 return;
             }
 
             Name = snapshotA.Name;
-            if (Kind != snapshotA.Kind || MatchRules.Count == 0)
+            if (IsPair)
+            {
+                Kind = snapshotA.Kind;
+            }
+            else if (Kind != snapshotA.Kind || MatchRules.Count == 0)
             {
                 Kind = snapshotA.Kind;
                 RebuildRules(Services.Settings.Current.Comparison.RuleFor(Kind));
@@ -642,6 +803,8 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
                 targetDn = null;
             }
 
+            // A pair names side B itself: nothing is matched.
+            targetDn = _pairDn ?? targetDn;
             if (targetDn is null)
             {
                 var rule = SelectedRule?.Value ?? ObjectMatchRule.Automatic;
@@ -671,8 +834,27 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
 
             if (snapshotB is null)
             {
-                SayOutcome(L.Comparison.TargetNotFound, Localizer.Format(L.Comparison.TargetNotFound, sideB.Info.DomainDnsName));
+                if (IsPair)
+                {
+                    ShowGone(NameB, sideB);
+                }
+                else
+                {
+                    SayOutcome(L.Comparison.TargetNotFound, Localizer.Format(L.Comparison.TargetNotFound, sideB.Info.DomainDnsName));
+                }
+
                 return;
+            }
+
+            if (IsPair)
+            {
+                NameB = snapshotB.Name;
+                KindB = snapshotB.Kind;
+                if (!ObjectMatcher.CanCompare(snapshotB.Kind))
+                {
+                    SayOutcome(L.Comparison.NotComparable, Localizer[L.Comparison.NotComparable]);
+                    return;
+                }
             }
 
             _matchedDn = snapshotB.DistinguishedName;
@@ -683,8 +865,8 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
             _snapshotB = snapshotB;
             SideA.Summary = Summary(snapshotA, sideA, policyA, now);
             SideB.Summary = Summary(snapshotB, sideB, policyB, now);
-            IsSameObject = snapshotA.ObjectGuid is { } guid && guid == snapshotB.ObjectGuid;
-            StatusText = Localizer.Format(L.Comparison.StatusFound, snapshotB.DistinguishedName);
+            IsSameObject = !IsPair && snapshotA.ObjectGuid is { } guid && guid == snapshotB.ObjectGuid;
+            StatusText = FoundText(snapshotB);
             UpdateSummary();
             RebuildAttributeRows();
 
@@ -710,6 +892,7 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
             _directB = directB.Result;
             _membershipComplete = true;
             RebuildMembershipRows();
+            NotifyMembershipCommands();
             if (snapshotA.Kind == ObjectKind.Group && snapshotB.Kind == ObjectKind.Group)
             {
                 var membersA = Task.Run(() => ComparisonReader.ReadMembersAsync(readerA, snapshotA, ct), ct);
@@ -747,11 +930,11 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
             // compares again.
             if (comparing.IsCancelling)
             {
-                var again = Localizer[L.Comparison.Compare];
+                var again = Localizer[IsPair ? L.Comparison.Refresh : L.Comparison.Compare];
                 comparing.CompleteAttention(
                     Localizer.Format(L.ComparisonStatus.Stopped, Name, again),
                     new PageStatusLog(L.ComparisonStatus.Stopped),
-                    new PageStatusAction(again, CompareCommand));
+                    new PageStatusAction(again, IsPair ? RefreshCommand : CompareCommand));
             }
         }
         catch (Exception ex) when (ex is ObjectDisposedException or SessionEndedException or InvalidOperationException)
@@ -996,22 +1179,15 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     /// The read contexts of the run: A from this window's pinned session, B from the other window's current session. The
     /// contexts of a previous run are released.
     /// </summary>
-    private (ConnectionReadContext A, ConnectionReadContext? B) PinSides(IDirectorySession session, ComparisonTargetViewModel target)
+    private (ConnectionReadContext A, ConnectionReadContext? B) PinSides(IDirectorySession session, ComparisonTargetViewModel? target)
     {
         var previousA = _sideA;
         var previousB = _sideB;
 
-        // Side A reads through the window's pinned session only; pinned through the window's context it ends with it.
-        var own = Services.Connection?.Pin();
-        if (own is not null && !own.IsPinnedTo(session))
-        {
-            own.Dispose();
-            own = null;
-        }
-
-        own ??= ConnectionReadContext.Create(_ownId, Services.Connection?.Identity, session, Services.Sessions.Formatter, Services.Sessions.GetDomainPolicyAsync(CancellationToken.None));
-        var handle = _registry?.Find(target.Id);
-        var other = handle?.Pin();
+        // Side A reads through the window's pinned session only; so does side B of a pair (rule 4).
+        var own = PinOwn(session);
+        var handle = target is null ? null : _registry?.Find(target.Id);
+        var other = IsPair ? PinOwn(session) : handle?.Pin();
 
         // The results on screen were read through the previous side B: they stay (with their label, formatter, readers
         // and export names) only while the new side B reads the same session; another connection, another session of
@@ -1028,6 +1204,20 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         }
 
         return (own, other);
+    }
+
+    /// <summary>A read context of this window's own session; pinned through the window's context it ends with it.</summary>
+    private ConnectionReadContext PinOwn(IDirectorySession session)
+    {
+        var pinned = Services.Connection?.Pin();
+        if (pinned is not null && !pinned.IsPinnedTo(session))
+        {
+            pinned.Dispose();
+            pinned = null;
+        }
+
+        return pinned ?? ConnectionReadContext.Create(
+            _ownId, Services.Connection?.Identity, session, Services.Sessions.Formatter, Services.Sessions.GetDomainPolicyAsync(CancellationToken.None));
     }
 
     /// <summary>
@@ -1110,6 +1300,20 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         MembershipNotes = string.Empty;
         MemberNotes = string.Empty;
         RaiseTabHeaders();
+        NotifyMembershipCommands();
+    }
+
+    /// <summary>"Found: CN=…" of the other connection; a pair says which two objects were compared.</summary>
+    private string FoundText(ObjectSnapshot found) => IsPair
+        ? Localizer.Format(L.Comparison.PairSummary, Name, NameB)
+        : Localizer.Format(L.Comparison.StatusFound, found.DistinguishedName);
+
+    /// <summary>One object of a pair no longer exists: the tabs stay empty, and the line says which one.</summary>
+    private void ShowGone(string name, ConnectionReadContext side)
+    {
+        ClearResult();
+        SideA.Summary = null;
+        SayOutcome(L.Comparison.PairNotFound, Localizer.Format(L.Comparison.PairNotFound, name, side.Info.DomainDnsName));
     }
 
     private async Task SetSourceSummaryAsync(ObjectSnapshot a, ConnectionReadContext sideA, CancellationToken cancellationToken)
@@ -1131,7 +1335,7 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     /// <summary>A read failed because a session ended: side B's (window closed, reconnected), else this window's.</summary>
     private void MarkEndedSide()
     {
-        if (_sideB is { IsEnded: true } sideB)
+        if (!IsPair && _sideB is { IsEnded: true } sideB)
         {
             var closed = _registry?.Find(sideB.ConnectionId) is null;
             SideB.MarkEnded(Localizer.Format(closed ? L.Comparison.SideClosed : L.Comparison.SideChanged, SideB.Label));
@@ -1172,7 +1376,20 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
             return;
         }
 
-        _attributeComparisons = ObjectDiffer.Compare(a, b, new ComparisonOptions { CompareAddressesWithoutDomain = CompareAddressesWithoutDomain });
+        var options = new ComparisonOptions { CompareAddressesWithoutDomain = CompareAddressesWithoutDomain };
+        _attributeComparisons = ObjectDiffer.Compare(a, b, options);
+
+        // A pair of a group and another object has no members tab: the members of the group stay with the attributes.
+        if (IsPair && !IsGroup && (a.Kind == ObjectKind.Group || b.Kind == ObjectKind.Group)
+            && (a.Attributes.ContainsKey(Attr.Member) || b.Attributes.ContainsKey(Attr.Member)))
+        {
+            _attributeComparisons =
+            [
+                .. _attributeComparisons.Concat(ObjectDiffer.CompareAttributes(a, b, [Attr.Member], options))
+                    .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase),
+            ];
+        }
+
         _attributeRows = [.. _attributeComparisons.Select(c => new AttributeComparisonRowViewModel(c, Localizer, a.Schema, b.Schema, sideA.Formatter, sideB.Formatter))];
         ApplyAttributeFilter();
     }
@@ -1195,12 +1412,12 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     private void RebuildMembershipRows()
     {
         IEnumerable<MembershipEntry> Side(MembershipRead direct, MembershipRead? nested) =>
-            ShowNested && nested is not null ? direct.Entries.Concat(nested.Entries) : direct.Entries;
+            Keyed(ShowNested && nested is not null ? direct.Entries.Concat(nested.Entries) : direct.Entries);
 
         _membershipRows = HasResult
             ? [.. MembershipComparer.Compare(Side(_directA, _nestedA), Side(_directB, _nestedB)).Select(c => new MembershipComparisonRowViewModel(c, Localizer))]
             : [];
-        var notes = new List<string> { Localizer[L.Comparison.MembershipFootnote] };
+        var notes = new List<string> { Localizer[IsPair ? L.Comparison.PairMembershipFootnote : L.Comparison.MembershipFootnote] };
         if (_directA.IsTruncated || _directB.IsTruncated || _nestedA?.IsTruncated == true || _nestedB?.IsTruncated == true)
         {
             notes.Add(Localizer.Format(L.Comparison.ListTruncated, ComparisonReader.MaxMembership));
@@ -1219,7 +1436,7 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
     private void RebuildMemberRows()
     {
         IEnumerable<MembershipEntry> Side(MembershipRead direct, MembershipRead? nested) =>
-            ShowNestedMembers && nested is not null ? direct.Entries.Concat(nested.Entries) : direct.Entries;
+            Keyed(ShowNestedMembers && nested is not null ? direct.Entries.Concat(nested.Entries) : direct.Entries);
 
         _memberRows = HasResult && IsGroup
             ? [.. MembershipComparer.Compare(Side(_membersA, _nestedMembersA), Side(_membersB, _nestedMembersB)).Select(c => new MembershipComparisonRowViewModel(c, Localizer))]
@@ -1239,6 +1456,13 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
         MemberNotes = string.Join('\n', notes);
         ApplyMemberFilter();
     }
+
+    /// <summary>
+    /// One domain (a pair) matches groups and members by DN, not by the keys that cross domains: two contacts with the same
+    /// mail, or two groups of one name in different OUs, are two rows.
+    /// </summary>
+    private IEnumerable<MembershipEntry> Keyed(IEnumerable<MembershipEntry> entries) =>
+        IsPair ? entries.Select(e => e with { Key = DnKey.For(e.DistinguishedName) }) : entries;
 
     private void ApplyMemberFilter()
     {
@@ -1378,6 +1602,17 @@ public sealed partial class ObjectComparisonViewModel : WindowViewModelBase, IHa
             _ = Services.Settings.UpdateAsync(change);
         }
     }
+
+    private static string RequireDn(string distinguishedName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(distinguishedName);
+        return distinguishedName;
+    }
+
+    private static string NameOf(string distinguishedName) =>
+        Core.Ldap.DistinguishedName.TryParse(distinguishedName, out var dn) && !dn.IsRoot ? dn.Name : distinguishedName;
+
+    private static bool IsAccount(ObjectKind kind) => kind is ObjectKind.User or ObjectKind.InetOrgPerson or ObjectKind.Computer;
 
     private static string SessionLabel(IDirectorySession? session) => session is null
         ? string.Empty

@@ -42,6 +42,7 @@ internal static class TreeMenu
                 items.Add(Item(L.MailAddresses.Command, shell.ShowMailAddressesCommand, container.Dn));
                 items.Add(Item(L.Wizards.UpnCommand, shell.ChangeUpnSuffixCommand, container.Dn));
                 items.Add(Item(L.Quarantine.Command, shell.ShowInactiveAccountsCommand, container.Dn));
+                AddComparisonItems(items, shell, container);
                 AddGroupPolicyItems(items, shell, container);
                 AddCertificateItems(items, shell, container);
                 AddHelpdeskItems(items, shell, container);
@@ -208,6 +209,18 @@ internal static class TreeMenu
         items.Add(Item(L.GroupPolicy.NewLinkedCommand, shell.NewLinkedGpoCommand, container.Dn));
         items.Add(Item(L.GroupPolicy.LinkExistingCommand, shell.LinkExistingGpoCommand, container.Dn));
         items.Add(Item(L.GroupPolicy.BlockInheritanceCommand, shell.ToggleBlockInheritanceCommand, container.Dn));
+    }
+
+    /// <summary>
+    /// <i>Compare OUs…</i> of an OU (docs/dev/p4-compare.md 4): the window opens with this OU as side A - when the window can
+    /// be shown.
+    /// </summary>
+    private static void AddComparisonItems(List<Control> items, ShellViewModel shell, ContainerNodeViewModel container)
+    {
+        if (shell.CanCompareWithConnections && container.Kind == ObjectKind.OrganizationalUnit)
+        {
+            items.Add(Item(L.Comparison.CompareOusCommand, shell.CompareOusCommand, container.Dn));
+        }
     }
 
     /// <summary>

@@ -259,6 +259,7 @@ internal static partial class SmokeTest
         await RenderPasteListAsync(main, services).ConfigureAwait(true);
         await RenderGroupSyncAsync(main, services).ConfigureAwait(true);
         await RenderReportsAsync(main, services).ConfigureAwait(true);
+        await RenderComparisonsAsync(services, windows).ConfigureAwait(true);
         RenderRareTabs(services, windows);
         RenderExchangeAttributes(services, windows);
 

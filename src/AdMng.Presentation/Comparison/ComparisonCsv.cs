@@ -6,10 +6,11 @@ using AdMng.Presentation.Localization;
 namespace AdMng.Presentation.Comparison;
 
 /// <summary>
-/// The CSV of "Eksportuj CSV…" (design note docs/dev/multi-window.md 8.10): <c>Sekcja; Atrybut; Nazwa LDAP; Stan; &lt;A&gt;;
-/// &lt;B&gt;</c> with the connection labels as the value headers. The first data row is the DN of each object, then the rows
-/// the tabs show with their current filters. Multi-values are one per line inside the cell; secrets are masked (the rows
-/// never carry them). Formula protection as every export of the application.
+/// The table of "Eksportuj CSV…" and of "Copy" (design note docs/dev/multi-window.md 8.10): <c>Sekcja; Atrybut; Nazwa LDAP;
+/// Stan; &lt;A&gt;; &lt;B&gt;</c> with the column headers of the window as the value headers (the connection labels, or the
+/// object names of a pair). The first data row is the DN of each object, then the rows the tabs show with their current
+/// filters. Multi-values are one per line inside the cell; secrets are masked (the rows never carry them). Formula
+/// protection as every export of the application.
 /// </summary>
 internal sealed class ComparisonCsv(ILocalizer localizer, string labelA, string labelB)
 {
@@ -61,7 +62,7 @@ internal sealed class ComparisonCsv(ILocalizer localizer, string labelA, string 
         yield return [attributes, localizer[L.Comparison.RowDistinguishedName], Attr.DistinguishedName, string.Empty, DistinguishedNameA, DistinguishedNameB];
         foreach (var row in Attributes)
         {
-            yield return [attributes, row.DisplayName, row.LdapName, row.StateText, Cell(row, row.HasValueA, row.AllValuesTextA), Cell(row, row.HasValueB, row.AllValuesTextB)];
+            yield return [attributes, row.DisplayName, row.LdapName, row.StateText, row.ExportCell(sideB: false), row.ExportCell(sideB: true)];
         }
 
         var membership = localizer[L.Comparison.TabMembership];
@@ -76,9 +77,4 @@ internal sealed class ComparisonCsv(ILocalizer localizer, string labelA, string 
             yield return [members, row.Name, string.Empty, row.StateText, row.KindTextA, row.KindTextB];
         }
     }
-
-    /// <summary>All values (a large attribute too: the operator asked for the file); a secret is only "set".</summary>
-    private string Cell(AttributeComparisonRowViewModel row, bool hasValue, string values) => !hasValue
-        ? string.Empty
-        : row.IsSecret ? $"{Core.Schema.SecretAttributes.Mask} ({localizer[L.Comparison.SecretSet]})" : values;
 }

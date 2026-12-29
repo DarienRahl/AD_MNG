@@ -118,6 +118,7 @@ public sealed partial class XamlSourceTests
         "Views/ChangeDomainControllerWindow.xaml",
         "Views/ChangePlanPreviewWindow.xaml",
         "Views/CompareObjectsWindow.xaml",
+        "Views/CompareOusWindow.xaml",
         "Views/ConnectWindow.xaml",
         "Views/ContainerPickerWindow.xaml",
         "Views/CopyMembershipsWindow.xaml",
