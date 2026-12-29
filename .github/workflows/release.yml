@@ -195,9 +195,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'full'
     runs-on: windows-latest
-    # As the CI job: the three test steps have their own limits (15, 10 and 90 minutes; the UI tests take about 38 minutes
-    # and on a slow runner more than 60), and 130 minutes leave room for all three at their limits and the rest of the job.
-    timeout-minutes: 130
+    # As the CI job: the two test steps have their own limits (15 and 10 minutes); the UI tests are the job "ui-tests".
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -220,9 +219,9 @@ jobs:
       - name: Build
         id: build
         run: dotnet build AdMng.slnx -c Release --no-restore -p:Version=${{ needs.plan.outputs.version }}
-      # The tests in three steps as in CI: the solution but the PowerShell engine tests and the UI tests, then the PowerShell
-      # engine tests with the detailed console logger, then the UI tests, each with its own limit. Any red test step fails
-      # this job, and the release job needs this job to succeed.
+      # The tests in two steps as in CI: the solution but the PowerShell engine tests and the UI tests, then the PowerShell
+      # engine tests with the detailed console logger, each with its own limit (the UI tests run in the job "ui-tests"). Any
+      # red test step fails this job, and the release job needs this job and "ui-tests" to succeed.
       - name: Unit tests
         timeout-minutes: 15
         run: dotnet test AdMng.slnx -c Release --no-build -p:AdMngSkipPowerShellTests=true -p:AdMngSkipUiTests=true
@@ -233,13 +232,6 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 10
         run: dotnet test tests/AdMng.PowerShell.Tests -c Release --no-build --logger "console;verbosity=detailed"
-        env:
-          ADMNG_UI_TESTS: "1"
-      - name: UI tests
-        # Also after a red test step before it, as when all ran in one call. The limit is the one of the CI step.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 90
-        run: dotnet test tests/AdMng.App.UiTests -c Release --no-build
         env:
           ADMNG_UI_TESTS: "1"
       # Publish and smoke test also after a red test step, when the build succeeded, so the log says whether the program
@@ -341,6 +333,35 @@ jobs:
           name: release-files
           path: dist/
           retention-days: 7
+
+  ui-tests:
+    # As the CI job of the same name: the WPF UI tests in two shards (tools/ci/run-ui-tests.ps1), of the release's commit.
+    name: UI tests (Windows, ${{ matrix.shard }}/2)
+    needs: plan
+    if: needs.plan.outputs.mode == 'full'
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore AdMng.slnx
+      - name: Build
+        run: dotnet build tests/AdMng.App.UiTests -c Release --no-restore -p:Version=${{ needs.plan.outputs.version }}
+      - name: UI tests
+        timeout-minutes: 60
+        shell: pwsh
+        run: tools/ci/run-ui-tests.ps1 -Shard ${{ matrix.shard }}
+        env:
+          ADMNG_UI_TESTS: "1"
 
   openwec-package:
     # As the CI job "openwec-package": OpenWEC from the pinned upstream commit, built in the release's Rust image so that
@@ -471,7 +492,7 @@ jobs:
 
   release:
     name: Create the GitHub release
-    needs: [plan, build, linux-package]
+    needs: [plan, build, ui-tests, linux-package]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

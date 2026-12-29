@@ -55,20 +55,18 @@ jobs:
         run: python3 tools/icon/build-icon-set.py --check
 
   windows:
-    name: Build, unit & UI smoke tests (Windows)
+    name: Build, unit & smoke tests (Windows)
     runs-on: windows-latest
     outputs:
       # Set when the publish folder was uploaded: the job "msix" packs it.
       program-artifact: ${{ steps.program.outputs.artifact-id }}
-    # The three test steps have their own limits (15, 10 and 90 minutes). A test step that runs out of time fails, and the
-    # steps marked to run after a failure still run (PowerShell engine tests, UI tests, Slowest tests, publish, smoke test,
-    # layout check, test results); the other steps after it are skipped. When the job's own limit runs out, the job is
-    # cancelled: the step that runs is stopped, and of the steps after it only those marked always() run (Slowest tests and
-    # test results, or test results alone once Slowest tests is behind; run 45698130022, cut off by the old 40-minute limit
-    # in the UI tests, ran exactly those two); the steps marked !cancelled() are skipped with all the others. 130 minutes:
-    # restore and build about 4, the three test steps at their limits 115, publish, smoke tests, Watchdog steps and
-    # artifacts about 6, and a few minutes to spare.
-    timeout-minutes: 130
+    # The two test steps have their own limits (15 and 10 minutes; the UI tests are the job "ui-tests"). A test step that
+    # runs out of time fails, and the steps marked to run after a failure still run (PowerShell engine tests, Slowest tests,
+    # publish, smoke test, layout check, test results); the other steps after it are skipped. When the job's own limit runs
+    # out, the job is cancelled: the step that runs is stopped, and of the steps after it only those marked always() run.
+    # 75 minutes: restore and build about 4, the two test steps at their limits 25, publish, smoke tests, Watchdog steps
+    # and artifacts about 6, screenshots on request (30) and a few minutes to spare.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -82,7 +80,7 @@ jobs:
         id: build
         run: dotnet build AdMng.slnx -c Release --no-restore
       - name: Unit tests
-        # The whole solution but the PowerShell engine tests and the UI tests (the next two steps), including the watchdog
+        # The whole solution but the PowerShell engine tests (the next step) and the UI tests (job "ui-tests"), including the watchdog
         # test projects (Windows-only tests such as the local Security-log reader and DPAPI-NG run here; the Samba-based
         # watchdog integration tests skip without ADMNG_TEST_LDAP_*). AdMngSkipPowerShellTests=true and AdMngSkipUiTests=true
         # make AdMng.PowerShell.Tests and AdMng.App.UiTests no test projects for this call. About 3 minutes.
@@ -109,46 +107,12 @@ jobs:
           # The 40 s proof that the PowerShell engine never writes its module analysis cache: on Windows its path is NUL\ModuleAnalysisCache,
           # which only a Windows run can show to be unwritable (docs/dev/r1-powershell-window.md 4.2).
           ADMNG_POWERSHELL_SLOW_TESTS: "1"
-      - name: UI tests
-        # A step of its own, with its own limit: the job's longest part, 14 to more than 36 minutes on unchanged code (run
-        # 45698130022 on 7ff2e6c3, a docs-only commit after 260c4d4d, hit the old 40-minute job limit with the UI tests
-        # still running, about 2.6 times slower than the 14 minutes of 260c4d4d). With about 1070 tests they take about
-        # 38 minutes, and on a slow runner more than 60 (run 52469711785, the old limit, no test failed): 90 minutes.
-        # Also after a red test step before it, as when all ran in one call. The environment is the one of the unit tests step.
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 90
-        run: dotnet test tests/AdMng.App.UiTests -c Release --no-build --logger "trx" --results-directory TestResults
-        env:
-          ADMNG_UI_TESTS: "1"
-          ADMNG_WINDOWS_EVENTLOG_TESTS: "1"
-      # The UI tests grew from 11 to 27 minutes within a day of new tests: the thirty slowest of the three test steps, from the trx
-      # files, say where the time goes (a test that waits for its own timeout shows up here), and one line per test assembly
-      # says how long its run took from start to end. A test step that ran out of time may have written no trx file, and its
-      # tests are then missing from the count.
       - name: Slowest tests
         if: always()
         # A diagnostic: whatever goes wrong in it must never turn a green test run red.
         continue-on-error: true
         shell: pwsh
-        run: |
-          $runs = foreach ($file in Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue) {
-            # -LiteralPath: a second run of one assembly is named "...net10.0[1].trx", and in -Path the brackets are a wildcard.
-            [xml]$trx = Get-Content -LiteralPath $file.FullName
-            $tests = @(foreach ($result in $trx.GetElementsByTagName('UnitTestResult')) {
-              [pscustomobject]@{ Seconds = [TimeSpan]::Parse($result.duration).TotalSeconds; Outcome = $result.outcome; Test = $result.testName }
-            })
-            $method = @($trx.GetElementsByTagName('TestMethod'))[0]
-            $times = @($trx.GetElementsByTagName('Times'))[0]
-            [pscustomobject]@{
-              Assembly = if ($method) { [IO.Path]::GetFileNameWithoutExtension($method.codeBase) } else { $file.Name }
-              Seconds = if ($times) { ([DateTimeOffset]::Parse($times.finish) - [DateTimeOffset]::Parse($times.start)).TotalSeconds } else { $null }
-              Tests = $tests
-            }
-          }
-          $rows = @($runs | ForEach-Object { $_.Tests })
-          "{0} tests, {1:N0} s in all" -f $rows.Count, (($rows | Measure-Object Seconds -Sum).Sum)
-          $runs | Sort-Object Seconds -Descending | ForEach-Object { '{0,8:N0} s  {1,6} tests  {2}' -f $_.Seconds, $_.Tests.Count, $_.Assembly }
-          $rows | Sort-Object Seconds -Descending | Select-Object -First 30 | ForEach-Object { '{0,8:N1} s  {1,-9} {2}' -f $_.Seconds, $_.Outcome, $_.Test }
+        run: tools/ci/slowest-tests.ps1
       # Publish and smoke test also after a red test step, when the build succeeded: a failed test must not hide whether
       # the published program starts. The failed test step still fails the job.
       - name: Publish (self-contained single file)
@@ -216,7 +180,7 @@ jobs:
         # PNG files and manifest.json. Only on request (Run workflow with "screenshots" or "update_readme_screenshots"),
         # not on every push: the pictures are large. Releases render their own for major versions (release.yml).
         # Also after a red test step, when the build succeeded: the job "readme-screenshots" needs these pictures. Its own
-        # limit keeps a manual run whose test steps used their limits inside the job's 100 minutes as far as possible.
+        # limit keeps a manual run whose test steps used their limits inside the job's limit.
         if: ${{ !cancelled() && steps.build.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.screenshots || inputs.update_readme_screenshots) }}
         timeout-minutes: 30
         shell: pwsh
@@ -244,6 +208,46 @@ jobs:
         if: always()
         with:
           name: test-results-windows
+          path: TestResults/
+          retention-days: 7
+
+  ui-tests:
+    # The WPF UI tests (about 1070; 23 to 87 minutes on one runner) in two shards on two runners, each with its own desktop
+    # (tools/ci/run-ui-tests.ps1 splits them and leaves no test out). One shard's failure does not stop the other.
+    name: UI tests (Windows, ${{ matrix.shard }}/2)
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore AdMng.slnx
+      - name: Build
+        run: dotnet build tests/AdMng.App.UiTests -c Release --no-restore
+      - name: UI tests
+        timeout-minutes: 60
+        shell: pwsh
+        run: tools/ci/run-ui-tests.ps1 -Shard ${{ matrix.shard }}
+        env:
+          ADMNG_UI_TESTS: "1"
+          ADMNG_WINDOWS_EVENTLOG_TESTS: "1"
+      - name: Slowest tests
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: tools/ci/slowest-tests.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-windows-ui-${{ matrix.shard }}
           path: TestResults/
           retention-days: 7
 
