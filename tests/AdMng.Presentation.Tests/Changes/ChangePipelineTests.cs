@@ -684,6 +684,8 @@ public class ChangePipelineTests
 
         public Task ShowInactiveAccountsAsync(Presentation.Wizards.InactiveAccountsStart start) => inner.ShowInactiveAccountsAsync(start);
 
+        public Task ShowQuarantineDeleteAsync() => inner.ShowQuarantineDeleteAsync();
+
         public Task ShowExtractValuesAsync(Presentation.Extraction.ExtractValuesStart start) => inner.ShowExtractValuesAsync(start);
 
         public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start) => inner.ShowMailAddressesAsync(start);

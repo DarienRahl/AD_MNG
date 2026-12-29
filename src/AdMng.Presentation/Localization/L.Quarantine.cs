@@ -140,5 +140,94 @@ public static partial class L
 
         /// <summary>– {0} the account's name (the name of its box for screen readers).</summary>
         public const string ViewIncludeName = "Quarantine.View.IncludeName";
+
+        /// <summary>
+        /// The delete after quarantine (docs/dev/p3-inactive-delete.md), stage 2 of the wizard, and the warning of the delete
+        /// confirmations when the AD Recycle Bin is off (chapter 6).
+        /// </summary>
+        public static class Delete
+        {
+            /// <summary>The command of the Tools menu and the palette.</summary>
+            public const string Command = "Quarantine.Delete.Command";
+
+            public const string Title = "Quarantine.Delete.Title";
+
+            /// <summary>The status line before a search.</summary>
+            public const string Idle = "Quarantine.Delete.Idle";
+
+            public const string Reading = "Quarantine.Delete.Reading";
+
+            /// <summary>– {0} the accounts listed so far.</summary>
+            public const string ReadingCount = "Quarantine.Delete.ReadingCount";
+
+            public const string NoAccounts = "Quarantine.Delete.NoAccounts";
+
+            /// <summary>– {0} the accounts without a box.</summary>
+            public const string BlockedCount = "Quarantine.Delete.BlockedCount";
+
+            /// <summary>– {0} the accounts noted too recently.</summary>
+            public const string TooRecentCount = "Quarantine.Delete.TooRecentCount";
+
+            /// <summary>– {0} the accounts that are not in the quarantine as listed any more.</summary>
+            public const string GoneCount = "Quarantine.Delete.GoneCount";
+
+            /// <summary>– {0} the smallest, {1} the largest number of days.</summary>
+            public const string DaysInvalid = "Quarantine.Delete.DaysInvalid";
+
+            // The rows: why there is no box, or why it is not checked by Select all eligible.
+            public const string Gone = "Quarantine.Delete.Gone";
+
+            public const string RemarkServiceAccount = "Quarantine.Delete.Remark.ServiceAccount";
+            public const string RemarkChildren = "Quarantine.Delete.Remark.Children";
+            public const string RemarkChildrenSwitch = "Quarantine.Delete.Remark.ChildrenSwitch";
+
+            /// <summary>Why an account is listed without a box.</summary>
+            public static string BlockKey(QuarantineDeleteBlocks block) => $"Quarantine.Delete.Block.{block}";
+
+            // Next and the preview.
+
+            /// <summary>– {0} the accounts in the plan.</summary>
+            public const string ChangeTitle = "Quarantine.Delete.ChangeTitle";
+
+            public const string NoteNoUndo = "Quarantine.Delete.Note.NoUndo";
+
+            /// <summary>– {0} the days the Recycle Bin keeps a deleted object.</summary>
+            public const string NoteNoUndoDays = "Quarantine.Delete.Note.NoUndoDays";
+
+            /// <summary>– {0} the BitLocker recovery objects deleted with the computers.</summary>
+            public const string NoteBitLocker = "Quarantine.Delete.Note.BitLocker";
+
+            /// <summary>– {0} the domain controllers that answered, {1} those asked.</summary>
+            public const string NoteDomainControllers = "Quarantine.Delete.Note.DomainControllers";
+
+            public const string NoteDomainControllersNotListed = "Quarantine.Delete.Note.DomainControllersNotListed";
+
+            /// <summary>The warning of every delete confirmation when the AD Recycle Bin is off.</summary>
+            public const string RecycleBinOff = "Quarantine.Delete.RecycleBinOff";
+
+            /// <summary>The second question: – {0} the accounts, {1} the domain.</summary>
+            public const string ConfirmWithoutRecycleBin = "Quarantine.Delete.ConfirmWithoutRecycleBin";
+
+            public const string ReadingAgain = "Quarantine.Delete.ReadingAgain";
+
+            /// <summary>– {0} the accounts that changed after the plan was made.</summary>
+            public const string ChangedSincePlanned = "Quarantine.Delete.ChangedSincePlanned";
+
+            public const string ReadAgainStopped = "Quarantine.Delete.ReadAgainStopped";
+            public const string ReadAgainFailed = "Quarantine.Delete.ReadAgainFailed";
+
+            // The labels of the window (used by its view); name, type, logon name and the others are those of stage 1.
+            public const string ViewDays = "Quarantine.Delete.View.Days";
+            public const string ViewDeleteChildren = "Quarantine.Delete.View.DeleteChildren";
+            public const string ViewSectionAccounts = "Quarantine.Delete.View.SectionAccounts";
+            public const string ViewSelectEligible = "Quarantine.Delete.View.SelectEligible";
+            public const string ViewColumnDelete = "Quarantine.Delete.View.ColumnDelete";
+            public const string ViewColumnNotedOn = "Quarantine.Delete.View.ColumnNotedOn";
+            public const string ViewColumnChildren = "Quarantine.Delete.View.ColumnChildren";
+            public const string ViewColumnWhy = "Quarantine.Delete.View.ColumnWhy";
+
+            /// <summary>– {0} the account's name (the name of its box for screen readers).</summary>
+            public const string ViewIncludeName = "Quarantine.Delete.View.IncludeName";
+        }
     }
 }

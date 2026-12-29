@@ -92,6 +92,8 @@ internal sealed class ScriptedDialogService : IDialogService
 
     public Task ShowInactiveAccountsAsync(AdMng.Presentation.Wizards.InactiveAccountsStart start) => Task.CompletedTask;
 
+    public Task ShowQuarantineDeleteAsync() => Task.CompletedTask;
+
     public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Task.CompletedTask;
 
     public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Task.CompletedTask;

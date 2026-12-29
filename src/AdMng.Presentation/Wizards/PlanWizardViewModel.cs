@@ -30,6 +30,12 @@ internal sealed record WizardPlan(ChangePlan Plan, string Title, IReadOnlyList<s
     /// <summary>The message of the typed confirmation (names the domain).</summary>
     public string? ConfirmationMessage { get; init; }
 
+    /// <summary><see cref="ChangePlanPreviewRequest.OfferUndo"/>.</summary>
+    public bool OfferUndo { get; init; } = true;
+
+    /// <summary><see cref="ChangePlanPreviewRequest.BeforeExecute"/>.</summary>
+    public Func<Task<bool>>? BeforeExecute { get; init; }
+
     public override string ToString() => $"Wizard plan ({Plan.Objects.Count} objects, {Notes.Count} notes)";
 }
 
@@ -448,6 +454,8 @@ public abstract partial class PlanWizardViewModel : WindowViewModelBase, IHasPag
             ExecuteByEnter = false,
             ConfirmationText = built.ConfirmationText,
             ConfirmationMessage = built.ConfirmationMessage,
+            OfferUndo = built.OfferUndo,
+            BeforeExecute = built.BeforeExecute,
         });
         preview.PropertyChanged += OnPreviewPropertyChanged;
         preview.CloseRequested += OnPreviewCloseRequested;

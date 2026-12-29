@@ -336,6 +336,12 @@ internal sealed partial class ScriptedDialogService : IDialogService
         return Task.CompletedTask;
     }
 
+    public Task ShowQuarantineDeleteAsync()
+    {
+        Shown.Add("quarantineDelete");
+        return Task.CompletedTask;
+    }
+
     /// <summary>What the mail addresses window was opened with, in the order of the calls.</summary>
     public List<Presentation.MailAddresses.MailAddressesStart> MailStarts { get; } = [];
 

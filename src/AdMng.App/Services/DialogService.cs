@@ -339,6 +339,13 @@ public sealed partial class DialogService : IDialogService, IUserMessageLauncher
         });
     }
 
+    /// <summary>"Delete quarantined accounts" (modal; docs/dev/p3-inactive-delete.md 8): the window plans and executes its own delete.</summary>
+    public Task ShowQuarantineDeleteAsync() => OnUiThreadAsync(() =>
+    {
+        ShowWindowModal(Factory.CreateQuarantineDelete());
+        return true;
+    });
+
     /// <summary>"Mail addresses" (modal; docs/dev/p3-mail-addresses.md 9): the window plans and executes its own change.</summary>
     public Task ShowMailAddressesAsync(Presentation.MailAddresses.MailAddressesStart start)
     {

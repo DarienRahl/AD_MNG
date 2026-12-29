@@ -120,7 +120,7 @@ public sealed class QuarantinePlanner : IQuarantinePlanner
     {
         var request = new BatchRequest([.. accounts.Select(a => a.DistinguishedName)], operations) { Title = title };
         return _planner.PlanAsync(
-            session, request, options, progress is null ? null : new Offset(progress, before), cancellationToken);
+            session, request, options, progress is null ? null : new OffsetProgress(progress, before), cancellationToken);
     }
 
     private static List<QuarantineAccount> Distinct(IReadOnlyList<QuarantineAccount> accounts)
@@ -157,10 +157,10 @@ public sealed class QuarantinePlanner : IQuarantinePlanner
 
         return issues.Count == plan.Issues.Count ? plan : plan with { Issues = issues };
     }
+}
 
-    /// <summary>Counts of the second run follow those of the first.</summary>
-    private sealed class Offset(IProgress<int> progress, int before) : IProgress<int>
-    {
-        public void Report(int value) => progress.Report(before + value);
-    }
+/// <summary>The counts of a second planning run follow those of the first.</summary>
+internal sealed class OffsetProgress(IProgress<int> progress, int before) : IProgress<int>
+{
+    public void Report(int value) => progress.Report(before + value);
 }

@@ -3,10 +3,11 @@
 # Guided operations in Sternik AD (phase 3)
 
 The guided operations: the **surname change** of one user, the **UPN suffix change** of many accounts, **copying
-memberships** from one account to others, and **inactive accounts and computers** (disable, note, move). Each works in two
-steps – the data and the choices, then the change plan with a preview – and writes nothing before *Execute*. Technical
-design: [docs/dev/p3-wizards.md](../dev/p3-wizards.md) (chapters 1–3) and
-[docs/dev/p3-inactive-wizard.md](../dev/p3-inactive-wizard.md) (chapter 5).
+memberships** from one account to others, and **inactive accounts and computers** (disable, note, move, and delete later).
+Each works in two steps – the data and the choices, then the change plan with a preview – and writes nothing before
+*Execute*. Technical design: [docs/dev/p3-wizards.md](../dev/p3-wizards.md) (chapters 1–3),
+[docs/dev/p3-inactive-wizard.md](../dev/p3-inactive-wizard.md) (chapter 5) and
+[docs/dev/p3-inactive-delete.md](../dev/p3-inactive-delete.md) (chapter 5.7).
 
 ## 1. Surname change
 
@@ -166,8 +167,8 @@ work as in every plan; undo removes only what was added.
 ## 5. Inactive accounts and computers
 
 The window finds inactive user and computer accounts, and for the ones you check it **disables** them, **adds a dated
-note** to the description and **moves** them to a quarantine OU that you choose. Nothing is deleted – deleting after a
-while is a separate stage that is not built yet.
+note** to the description and **moves** them to a quarantine OU that you choose. Nothing is deleted here – what stayed
+in the quarantine is deleted later, by hand, in a window of its own ([5.7](#57-deleting-after-quarantine)).
 
 ### 5.1 How to open the window
 
@@ -248,9 +249,67 @@ open. Later the note in the description is what you have: the date and the conta
   note text and the numbers of days go to disk.
 - You need the permissions to disable accounts, write the description and move objects; without them the object gets an
   error in the results.
-- Not there yet: deleting after time in quarantine, removing group memberships, contacts and groups, handing accounts over
-  from the *Account review*, exporting the list.
+- Not there yet: removing group memberships, contacts and groups, handing accounts over from the *Account review*,
+  exporting the list.
 - In a child domain the window does not see membership of groups of the forest root domain (`adminCount` still counts).
 - Not confirmed on a Windows Server domain: how `lastLogonTimestamp` behaves, the nested membership queries and the reading
   of permissions with many objects, delegated permissions, the domain controller refusing to move protected objects and
   the effect of the move on group policies. The interface tests pass on Windows.
+
+### 5.7 Deleting after quarantine
+
+*Tools → Delete quarantined accounts…* or the command palette (Ctrl+K): **Delete quarantined accounts…** (command
+`tools.quarantineDelete`; there is no item in the tree). The window lists the accounts that have stayed in the quarantine OU
+for a long time and deletes the ones you check. Nothing is deleted on its own, and there is no schedule.
+
+**The list.** Choose the **quarantine OU** (*Choose OU…*; remembered together with the one of the wizard) and **In
+quarantine for more than (days)** (90 by default, from 30 to 3650), then press **Find** (F5). Listed are the disabled
+users and computers of the OU and of the OUs below it whose description holds a note of the wizard (5.4) older than that
+number of days; the day is that of the newest note. The accounts that are never listed (5.3) are not listed here either.
+The status line says how many were noted too recently.
+
+**Which have a box.** Nothing is checked after *Find*. These accounts are listed **without a box**, with the reason in the
+column *Why not*:
+
+- privileged (`adminCount = 1` or a member of a protected group);
+- protected from accidental deletion, or the protection cannot be read (to delete it, first clear *Protect object from
+  accidental deletion* in its properties);
+- a child object is protected, its protection cannot be read, or it is a user, computer, group or managed service account;
+- a logon on or after the day of the note (`lastLogonTimestamp`; after *Next* also the exact `lastLogon`);
+- a password set on or after the day of the note;
+- created after the day of the note (the note cannot be its own).
+
+**Select all eligible** checks the rows without a remark. Two kinds need a tick of your own: **service accounts** (a
+service principal name, a password that never expires, a failover cluster object) and **accounts with child objects**. The
+column *Child objects* shows their number and kinds, for example the BitLocker recovery information below a computer. Such
+a box is off until **Also delete child objects** is switched on (off every time the window opens); deleting the computer
+then deletes its recovery keys. The program never reads a recovery password. **Clear** unchecks all rows.
+
+**Next and Execute.** *Next* reads the OU and the checked accounts once more (the same object at the same place, still
+disabled, the same description, the same child objects, no new reason) and the last logon from all domain controllers. If
+anything differs, the rows show it, their boxes are cleared and nothing is planned. A domain controller that does not
+answer does not block; the preview says how many answered. *Execute* (Enter does not press it) always asks you to type the
+number of objects. Without the AD Recycle Bin it then asks once more (Enter answers *No*). Then the accounts are read once
+again: a change deletes nothing (go *Back* to the list, which shows it), and a read that fails or is stopped deletes
+nothing either, after which *Execute* can be pressed again.
+
+**There is no undo.** The program cannot undo a delete, and the window has no *Undo* button. Only the **AD Recycle Bin**
+brings objects back (*Tools → AD Recycle Bin…*, Ctrl+Shift+R), for as long as it keeps them (the preview says the number of days when it can
+be read), child objects together with their parent. **When the AD Recycle Bin is off** (or its state cannot be read), the
+window shows a warning bar: a deleted object cannot be restored in full – group memberships, most attributes and the
+password are lost. Every other delete confirmation of the program warns the same.
+
+**Data and limitations.**
+
+- The list lives only in the window's memory; only the quarantine OU (stored relative to the domain) and the number of days
+  go to disk.
+- You need the right to delete the objects (and their child objects); without it the object gets an error in the results.
+- The change engine does not compare values before a delete. The reads above are the last checks: a change or a logon in the
+  moment between the last read and the delete is not seen. A child object added in that moment to an account that is deleted
+  with its child objects goes with it.
+- Not there yet: scheduled or automatic deletion, removing group memberships first, contacts and groups, the DNS records and
+  DHCP leases of deleted computers, exporting the list.
+- Not confirmed on a Windows Server domain: how the last logon looks after months in quarantine, whether delegated operators
+  can read the protection of BitLocker recovery objects (if not, the computer has no box), the rights for deleting an object
+  with its child objects, reading how long the Recycle Bin keeps objects, and restoring a deleted computer with its child
+  objects. The interface tests of this window are written but have not run on Windows yet.

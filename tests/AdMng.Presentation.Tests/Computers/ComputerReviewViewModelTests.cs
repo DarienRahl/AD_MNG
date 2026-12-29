@@ -5,6 +5,7 @@ using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
 using AdMng.Presentation.Computers;
 using AdMng.Presentation.Feedback;
+using AdMng.Presentation.Localization;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Tests.AccountReview;
 using AdMng.Testing;
@@ -487,6 +488,22 @@ public class ComputerReviewViewModelTests
         Assert.False(harness.Session.Exists(scenario.Sample.Windows7));
         Assert.False(harness.Session.Exists(recovery));
         Assert.Equal(["WAW-PC108"], Names(review, ComputerReport.Inactive));
+    }
+
+    [Fact]
+    public async Task Delete_WithoutTheRecycleBin_WarnsBeforeTheDomainIsTyped()
+    {
+        var scenario = await CreateAsync();
+        var harness = scenario.Harness;
+        harness.Session.Info = harness.Session.Info with { RecycleBinEnabled = false };
+        using var review = await scenario.RunAsync();
+        review.SelectedItem = Row(review, ComputerReport.Inactive, "LOD-PC107");
+        harness.Dialogs.TypedConfirmAnswers.Enqueue(false);
+
+        await review.DeleteCommand.ExecuteAsync(null);
+
+        var (_, message, _) = Assert.Single(harness.Dialogs.TypedConfirmations);
+        Assert.StartsWith(harness.Localizer[L.Quarantine.Delete.RecycleBinOff] + Environment.NewLine, message, StringComparison.Ordinal);
     }
 
     [Fact]

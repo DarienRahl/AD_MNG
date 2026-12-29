@@ -14,9 +14,9 @@ namespace AdMng.Core.Batch.Quarantine;
 /// The reads of the inactive accounts wizard (docs/dev/p3-inactive-wizard.md 3): the privileged accounts of the scope, the
 /// inactive accounts (one paged search, streamed) and their protection from accidental deletion, all on the window's DC.
 /// Never offered accounts (<see cref="QuarantineRules.ExclusionOf"/>) and objects in the quarantine OU are not returned.
-/// Nothing is kept after the read.
+/// Nothing is kept after the read. The reads of the delete after quarantine are in <c>QuarantineReader.Delete.cs</c>.
 /// </summary>
-public sealed class QuarantineReader
+public sealed partial class QuarantineReader
 {
     /// <summary>Candidates whose protection is read together.</summary>
     public const int ProtectionBatchSize = 100;

@@ -35492,4 +35492,144 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Read-only: the account has a mailbox, and a target address would redirect its mail.</value>
   </data>
   <!-- Roadmap phase 3 – Exchange attributes : end -->
+  <!-- Roadmap phase 3 – quarantine deletion : begin -->
+  <data name="Issue.QuarantineNotDeletable" xml:space="preserve">
+    <value>This account is not deleted here: it is enabled, outside the quarantine, noted too recently, or it has a reason in the list that keeps it.</value>
+  </data>
+  <data name="Issue.QuarantineDeletesChildren" xml:space="preserve">
+    <value>Child objects deleted together with this account: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.Command" xml:space="preserve">
+    <value>Delete quarantined accounts…</value>
+  </data>
+  <data name="Quarantine.Delete.Title" xml:space="preserve">
+    <value>Delete quarantined accounts</value>
+  </data>
+  <data name="Quarantine.Delete.Idle" xml:space="preserve">
+    <value>Choose the quarantine OU and press Find.</value>
+  </data>
+  <data name="Quarantine.Delete.Reading" xml:space="preserve">
+    <value>Searching the quarantine…</value>
+  </data>
+  <data name="Quarantine.Delete.ReadingCount" xml:space="preserve">
+    <value>Accounts listed: {0}…</value>
+  </data>
+  <data name="Quarantine.Delete.NoAccounts" xml:space="preserve">
+    <value>No account in the quarantine has a note old enough to be listed.</value>
+  </data>
+  <data name="Quarantine.Delete.BlockedCount" xml:space="preserve">
+    <value>Not deleted here: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.TooRecentCount" xml:space="preserve">
+    <value>Noted too recently (not listed): {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.GoneCount" xml:space="preserve">
+    <value>No longer as listed: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.DaysInvalid" xml:space="preserve">
+    <value>“In quarantine for more than (days)” must be from {0} to {1}.</value>
+  </data>
+  <data name="Quarantine.Delete.Gone" xml:space="preserve">
+    <value>Deleted, moved, enabled or its note removed since it was listed</value>
+  </data>
+  <data name="Quarantine.Delete.Remark.ServiceAccount" xml:space="preserve">
+    <value>Service account: check it by hand</value>
+  </data>
+  <data name="Quarantine.Delete.Remark.Children" xml:space="preserve">
+    <value>Has child objects: check it by hand</value>
+  </data>
+  <data name="Quarantine.Delete.Remark.ChildrenSwitch" xml:space="preserve">
+    <value>Has child objects: switch on “Also delete child objects”</value>
+  </data>
+  <data name="Quarantine.Delete.Block.Privileged" xml:space="preserve">
+    <value>Privileged account</value>
+  </data>
+  <data name="Quarantine.Delete.Block.Protected" xml:space="preserve">
+    <value>Protected from accidental deletion</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ProtectionUnreadable" xml:space="preserve">
+    <value>Protection from deletion cannot be read</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ChildProtected" xml:space="preserve">
+    <value>A child object is protected from accidental deletion</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ChildProtectionUnreadable" xml:space="preserve">
+    <value>The protection of a child object cannot be read</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ChildAccount" xml:space="preserve">
+    <value>Has a user, computer, group or service account below it</value>
+  </data>
+  <data name="Quarantine.Delete.Block.LogonSinceNote" xml:space="preserve">
+    <value>Logged on since the note</value>
+  </data>
+  <data name="Quarantine.Delete.Block.PasswordSetSinceNote" xml:space="preserve">
+    <value>Password set since the note</value>
+  </data>
+  <data name="Quarantine.Delete.Block.CreatedAfterNote" xml:space="preserve">
+    <value>Created after the note</value>
+  </data>
+  <data name="Quarantine.Delete.ChangeTitle" xml:space="preserve">
+    <value>Delete quarantined accounts ({0})</value>
+  </data>
+  <data name="Quarantine.Delete.Note.NoUndo" xml:space="preserve">
+    <value>The program cannot undo a delete. Only the AD Recycle Bin can bring the objects back, child objects together with their parent.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.NoUndoDays" xml:space="preserve">
+    <value>The program cannot undo a delete. Only the AD Recycle Bin can bring the objects back, for {0} days, child objects together with their parent.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.BitLocker" xml:space="preserve">
+    <value>BitLocker recovery information objects deleted together with the computers: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.DomainControllers" xml:space="preserve">
+    <value>The exact last logon was read on {0} of {1} domain controllers: an account that signed in only on one of the others may still be in use.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.DomainControllersNotListed" xml:space="preserve">
+    <value>The list of domain controllers could not be read: only the domain controller of this window was asked about the last logon.</value>
+  </data>
+  <data name="Quarantine.Delete.RecycleBinOff" xml:space="preserve">
+    <value>Warning: the AD Recycle Bin is not enabled (or its state could not be read). A deleted object cannot be restored in full: group memberships, most attributes and the password are lost.</value>
+  </data>
+  <data name="Quarantine.Delete.ConfirmWithoutRecycleBin" xml:space="preserve">
+    <value>The AD Recycle Bin is not enabled. The accounts ({0}) of the domain {1} will be deleted and cannot be restored in full. Delete them anyway?</value>
+  </data>
+  <data name="Quarantine.Delete.ReadingAgain" xml:space="preserve">
+    <value>Reading the accounts again…</value>
+  </data>
+  <data name="Quarantine.Delete.ChangedSincePlanned" xml:space="preserve">
+    <value>Changed since the plan was made: {0}. Nothing was deleted. Choose Back and check the list.</value>
+  </data>
+  <data name="Quarantine.Delete.ReadAgainStopped" xml:space="preserve">
+    <value>Reading the accounts again was stopped: nothing was deleted.</value>
+  </data>
+  <data name="Quarantine.Delete.ReadAgainFailed" xml:space="preserve">
+    <value>The accounts could not be read again, so nothing was deleted</value>
+  </data>
+  <data name="Quarantine.Delete.View.Days" xml:space="preserve">
+    <value>In quarantine for more than (days)</value>
+  </data>
+  <data name="Quarantine.Delete.View.DeleteChildren" xml:space="preserve">
+    <value>Also delete child objects</value>
+  </data>
+  <data name="Quarantine.Delete.View.SectionAccounts" xml:space="preserve">
+    <value>Accounts in the quarantine</value>
+  </data>
+  <data name="Quarantine.Delete.View.SelectEligible" xml:space="preserve">
+    <value>Select all eligible</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnNotedOn" xml:space="preserve">
+    <value>Noted on</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnChildren" xml:space="preserve">
+    <value>Child objects</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnWhy" xml:space="preserve">
+    <value>Why not</value>
+  </data>
+  <data name="Quarantine.Delete.View.IncludeName" xml:space="preserve">
+    <value>Delete {0}</value>
+  </data>
+  <!-- Roadmap phase 3 – quarantine deletion : end -->
 </root>

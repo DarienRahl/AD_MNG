@@ -43,6 +43,7 @@ internal sealed class InMemoryDirectorySession : IDirectorySession
         BoundUserDn = "CN=Helpdesk,CN=Users,DC=contoso,DC=test",
         Authentication = AuthenticationMode.Credentials,
         Security = TransportSecurity.SignAndSeal,
+        RecycleBinEnabled = true,
     };
 
     public SessionInfo Info { get; }

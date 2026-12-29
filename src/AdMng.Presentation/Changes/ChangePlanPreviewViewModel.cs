@@ -44,6 +44,20 @@ public sealed record ChangePlanPreviewRequest(ChangePlan Plan, string Title)
     /// language (setting, before, after), shown above the rows. Empty for every other plan.
     /// </summary>
     public IReadOnlyList<GroupPolicySettingChange> SettingChanges { get; init; } = [];
+
+    /// <summary>
+    /// False when the change cannot be undone by the program (deleting quarantined accounts): no <i>Undo</i> is offered
+    /// after the execution. The AD Recycle Bin is then the only way back.
+    /// </summary>
+    public bool OfferUndo { get; init; } = true;
+
+    /// <summary>
+    /// Asked after the typed confirmation of the plan given here and before it runs: false = nothing runs. It can ask the
+    /// operator again and read the directory once more; the preview then checks that it is still open and on its preview
+    /// step (and that <see cref="ChangePlanPreviewViewModel.Invalidate"/> was not called). Not asked for an undo plan. It
+    /// must not throw.
+    /// </summary>
+    public Func<Task<bool>>? BeforeExecute { get; init; }
 }
 
 /// <summary>A typed confirmation before a plan runs.</summary>
@@ -90,8 +104,12 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     private readonly BatchEngines _engines;
     private readonly ChangePlanPreviewRequest _request;
     private readonly SerialCancellation _diff = new();
+
+    // The AD Recycle Bin of the session is off: every plan that deletes says so (docs/dev/p3-inactive-delete.md 6).
+    private readonly bool _recycleBinOff;
     private ChangePlan _plan;
     private bool _executedAny;
+    private bool _outdated;
 
     public ChangePlanPreviewViewModel(DialogServices services, BatchEngines engines, ChangePlanPreviewRequest request)
         : base(services)
@@ -100,7 +118,7 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         _request = request ?? throw new ArgumentNullException(nameof(request));
         _plan = request.Plan ?? throw new ArgumentException("The request has no plan.", nameof(request));
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
-        Notes = request.Notes;
+        _recycleBinOff = RecycleBinWarning.Applies(Session?.Info);
         SettingChanges = request.SettingChanges;
         Rebuild();
     }
@@ -116,7 +134,13 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     /// <summary>The plan shown (after Undo: the rollback plan).</summary>
     public ChangePlan Plan => _plan;
 
-    public IReadOnlyList<string> Notes { get; }
+    /// <summary>
+    /// The notes of the request; when the plan shown deletes (an undo plan too) and the AD Recycle Bin is off, the warning
+    /// of that comes first.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    public partial IReadOnlyList<string> Notes { get; private set; } = [];
 
     public bool HasNotes => Notes.Count > 0;
 
@@ -257,10 +281,25 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         var confirmation = IsRollbackPreview
             ? _request.UndoConfirmation?.Invoke(plan)
             : _request.ConfirmationText is { Length: > 0 } expected ? new PlanConfirmation(expected, _request.ConfirmationMessage ?? ChangeTitle) : null;
+        if (confirmation is not null && _recycleBinOff && RecycleBinWarning.Deletes(plan))
+        {
+            confirmation = confirmation with { Message = RecycleBinWarning.Before(Localizer, Session?.Info, confirmation.Message) };
+        }
+
         if (confirmation is not null
             && !await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, confirmation.Message, confirmation.Text).ConfigureAwait(true))
         {
             return;
+        }
+
+        // The caller's last check. It may take long and ask again: the window can be closed or gone back from meanwhile.
+        if (!IsRollbackPreview && _request.BeforeExecute is { } before)
+        {
+            if (!await before().ConfigureAwait(true) || IsDisposed || _outdated || Step != PlanPreviewStep.Preview
+                || !ReferenceEquals(_plan, plan))
+            {
+                return;
+            }
         }
 
         // Executing is the operation of the window: the status line says how far the activity is, Stop - in the line
@@ -330,7 +369,17 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         execution.Complete(result, next, undo);
     }
 
-    private bool CanExecute() => Step == PlanPreviewStep.Preview && !IsSessionEnded && _plan.ExecutableCount > 0;
+    private bool CanExecute() => Step == PlanPreviewStep.Preview && !IsSessionEnded && !_outdated && _plan.ExecutableCount > 0;
+
+    /// <summary>
+    /// What the plan was made from changed (a check of <see cref="ChangePlanPreviewRequest.BeforeExecute"/> found it):
+    /// Execute is off, the operator goes back and makes the plan again.
+    /// </summary>
+    internal void Invalidate()
+    {
+        _outdated = true;
+        ExecuteCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand(CanExecute = nameof(CanCancelExecution))]
     private void CancelExecution()
@@ -371,7 +420,8 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
         ExecuteCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanUndo() => Step == PlanPreviewStep.Results && !IsSessionEnded && Result is { } result && result.Objects.Any(o => o.Changes.Any(c => c.Succeeded));
+    private bool CanUndo() => _request.OfferUndo && Step == PlanPreviewStep.Results && !IsSessionEnded
+        && Result is { } result && result.Objects.Any(o => o.Changes.Any(c => c.Succeeded));
 
     [RelayCommand]
     private void CopyPowerShell() =>
@@ -423,6 +473,7 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
 
     private void Rebuild()
     {
+        Notes = _recycleBinOff && RecycleBinWarning.Deletes(_plan) ? [RecycleBinWarning.Text(Localizer), .. _request.Notes] : _request.Notes;
         var session = Session;
         var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time);
         Rows = [.. builder.Build(_plan).SelectMany(o => o.Rows)];

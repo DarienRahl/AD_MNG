@@ -673,7 +673,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         {
             var expected = executable.ToString(CultureInfo.InvariantCulture);
             var message = Localizer.Format(L.Batch.ConfirmExecute, executable, ChangeTitle, expected, ConfirmationDomain);
-            if (!await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, message, expected).ConfigureAwait(true))
+            if (!await Services.Dialogs.ConfirmTypedAsync(ChangeTitle, WithRecycleBinWarning(plan, message), expected).ConfigureAwait(true))
             {
                 return;
             }
@@ -707,6 +707,10 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         }
     }
 
+    // Deleting without the AD Recycle Bin (also the undo of a bulk creation): the confirmation says so first.
+    private string WithRecycleBinWarning(ChangePlan plan, string message) =>
+        RecycleBinWarning.Deletes(plan) ? RecycleBinWarning.Before(Localizer, Session?.Info, message) : message;
+
     /// <summary>
     /// Create mode (docs/dev/phase3-bulk-create.md 2.7): every execution is merged into the wizard's accumulated results, so
     /// nothing is replaced and the <c>ReplacePasswords</c> prompt never appears; a new create plan is confirmed by typing with
@@ -719,7 +723,7 @@ public sealed partial class BatchEditorViewModel : WindowViewModelBase, IHasPage
         var expected = executable.ToString(CultureInfo.InvariantCulture);
         var fresh = _planSource == PlanSource.Create && bulk.UsesCanary && !IsRollbackPreview;
         var message = Localizer.Format(fresh ? bulk.ConfirmationKey : L.Batch.ConfirmExecute, executable, title, expected, ConfirmationDomain);
-        if (!await Services.Dialogs.ConfirmTypedAsync(title, message, expected).ConfigureAwait(true))
+        if (!await Services.Dialogs.ConfirmTypedAsync(title, WithRecycleBinWarning(plan, message), expected).ConfigureAwait(true))
         {
             return;
         }

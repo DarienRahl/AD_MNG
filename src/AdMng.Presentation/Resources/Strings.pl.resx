@@ -35492,4 +35492,144 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Tylko do odczytu: to konto ma skrzynkę pocztową, a adres docelowy przekierowałby jego pocztę.</value>
   </data>
   <!-- Roadmap phase 3 – Exchange attributes : end -->
+  <!-- Roadmap phase 3 – quarantine deletion : begin -->
+  <data name="Issue.QuarantineNotDeletable" xml:space="preserve">
+    <value>To konto nie zostanie tu usunięte: jest włączone, jest poza kwarantanną, ma zbyt świeżą notatkę albo powód na liście, który je zatrzymuje.</value>
+  </data>
+  <data name="Issue.QuarantineDeletesChildren" xml:space="preserve">
+    <value>Obiekty podrzędne usuwane razem z tym kontem: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.Command" xml:space="preserve">
+    <value>Usuń konta z kwarantanny…</value>
+  </data>
+  <data name="Quarantine.Delete.Title" xml:space="preserve">
+    <value>Usuwanie kont z kwarantanny</value>
+  </data>
+  <data name="Quarantine.Delete.Idle" xml:space="preserve">
+    <value>Wybierz jednostkę kwarantanny i naciśnij przycisk Znajdź.</value>
+  </data>
+  <data name="Quarantine.Delete.Reading" xml:space="preserve">
+    <value>Przeszukiwanie kwarantanny…</value>
+  </data>
+  <data name="Quarantine.Delete.ReadingCount" xml:space="preserve">
+    <value>Konta na liście: {0}…</value>
+  </data>
+  <data name="Quarantine.Delete.NoAccounts" xml:space="preserve">
+    <value>Żadne konto w kwarantannie nie ma na tyle starej notatki, aby trafić na listę.</value>
+  </data>
+  <data name="Quarantine.Delete.BlockedCount" xml:space="preserve">
+    <value>Nieusuwane w tym oknie: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.TooRecentCount" xml:space="preserve">
+    <value>Zbyt świeża notatka (poza listą): {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.GoneCount" xml:space="preserve">
+    <value>Zmienione od czasu odczytu listy: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.DaysInvalid" xml:space="preserve">
+    <value>Wartość „W kwarantannie dłużej niż (dni)” musi być z zakresu od {0} do {1}.</value>
+  </data>
+  <data name="Quarantine.Delete.Gone" xml:space="preserve">
+    <value>Po odczycie listy konto usunięto, przeniesiono lub włączono albo usunięto jego notatkę</value>
+  </data>
+  <data name="Quarantine.Delete.Remark.ServiceAccount" xml:space="preserve">
+    <value>Konto usługi: zaznacz ręcznie</value>
+  </data>
+  <data name="Quarantine.Delete.Remark.Children" xml:space="preserve">
+    <value>Ma obiekty podrzędne: zaznacz ręcznie</value>
+  </data>
+  <data name="Quarantine.Delete.Remark.ChildrenSwitch" xml:space="preserve">
+    <value>Ma obiekty podrzędne: włącz „Usuń też obiekty podrzędne”</value>
+  </data>
+  <data name="Quarantine.Delete.Block.Privileged" xml:space="preserve">
+    <value>Konto uprzywilejowane</value>
+  </data>
+  <data name="Quarantine.Delete.Block.Protected" xml:space="preserve">
+    <value>Chronione przed przypadkowym usunięciem</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ProtectionUnreadable" xml:space="preserve">
+    <value>Nie można odczytać ochrony przed usunięciem</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ChildProtected" xml:space="preserve">
+    <value>Obiekt podrzędny jest chroniony przed przypadkowym usunięciem</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ChildProtectionUnreadable" xml:space="preserve">
+    <value>Nie można odczytać ochrony obiektu podrzędnego</value>
+  </data>
+  <data name="Quarantine.Delete.Block.ChildAccount" xml:space="preserve">
+    <value>Ma pod sobą konto użytkownika, komputer, grupę lub konto usługi</value>
+  </data>
+  <data name="Quarantine.Delete.Block.LogonSinceNote" xml:space="preserve">
+    <value>Po dacie notatki było logowanie</value>
+  </data>
+  <data name="Quarantine.Delete.Block.PasswordSetSinceNote" xml:space="preserve">
+    <value>Po dacie notatki zmieniono hasło</value>
+  </data>
+  <data name="Quarantine.Delete.Block.CreatedAfterNote" xml:space="preserve">
+    <value>Utworzone po dacie notatki</value>
+  </data>
+  <data name="Quarantine.Delete.ChangeTitle" xml:space="preserve">
+    <value>Usuwanie kont z kwarantanny ({0})</value>
+  </data>
+  <data name="Quarantine.Delete.Note.NoUndo" xml:space="preserve">
+    <value>Program nie może cofnąć usunięcia. Obiekty przywróci tylko Kosz usługi Active Directory, a obiekty podrzędne razem z obiektem nadrzędnym.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.NoUndoDays" xml:space="preserve">
+    <value>Program nie może cofnąć usunięcia. Obiekty przywróci tylko Kosz usługi Active Directory (liczba dni na przywrócenie: {0}), a obiekty podrzędne razem z obiektem nadrzędnym.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.BitLocker" xml:space="preserve">
+    <value>Obiekty z informacjami odzyskiwania funkcji BitLocker usuwane razem z komputerami: {0}.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.DomainControllers" xml:space="preserve">
+    <value>Dokładne ostatnie logowanie odczytano z kontrolerów domeny: {0} z {1}. Konto, którym logowano się tylko na pozostałych, może być nadal używane.</value>
+  </data>
+  <data name="Quarantine.Delete.Note.DomainControllersNotListed" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny: o ostatnie logowanie zapytano tylko kontroler tego okna.</value>
+  </data>
+  <data name="Quarantine.Delete.RecycleBinOff" xml:space="preserve">
+    <value>Uwaga: Kosz usługi Active Directory nie jest włączony (albo nie udało się odczytać jego stanu). Usuniętego obiektu nie da się w pełni przywrócić: przepadają członkostwa w grupach, większość atrybutów i hasło.</value>
+  </data>
+  <data name="Quarantine.Delete.ConfirmWithoutRecycleBin" xml:space="preserve">
+    <value>Kosz usługi Active Directory nie jest włączony. Konta w domenie {1} ({0}) zostaną usunięte i nie da się ich w pełni przywrócić. Usunąć je mimo to?</value>
+  </data>
+  <data name="Quarantine.Delete.ReadingAgain" xml:space="preserve">
+    <value>Ponowne odczytywanie kont…</value>
+  </data>
+  <data name="Quarantine.Delete.ChangedSincePlanned" xml:space="preserve">
+    <value>Konta zmienione od czasu przygotowania planu: {0}. Niczego nie usunięto. Wybierz Wstecz i sprawdź listę.</value>
+  </data>
+  <data name="Quarantine.Delete.ReadAgainStopped" xml:space="preserve">
+    <value>Zatrzymano ponowne odczytywanie kont: niczego nie usunięto.</value>
+  </data>
+  <data name="Quarantine.Delete.ReadAgainFailed" xml:space="preserve">
+    <value>Nie udało się ponownie odczytać kont, więc niczego nie usunięto</value>
+  </data>
+  <data name="Quarantine.Delete.View.Days" xml:space="preserve">
+    <value>W kwarantannie dłużej niż (dni)</value>
+  </data>
+  <data name="Quarantine.Delete.View.DeleteChildren" xml:space="preserve">
+    <value>Usuń też obiekty podrzędne</value>
+  </data>
+  <data name="Quarantine.Delete.View.SectionAccounts" xml:space="preserve">
+    <value>Konta w kwarantannie</value>
+  </data>
+  <data name="Quarantine.Delete.View.SelectEligible" xml:space="preserve">
+    <value>Zaznacz wszystkie kwalifikujące się</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnDelete" xml:space="preserve">
+    <value>Usuń</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnNotedOn" xml:space="preserve">
+    <value>Data notatki</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnChildren" xml:space="preserve">
+    <value>Obiekty podrzędne</value>
+  </data>
+  <data name="Quarantine.Delete.View.ColumnWhy" xml:space="preserve">
+    <value>Dlaczego nie</value>
+  </data>
+  <data name="Quarantine.Delete.View.IncludeName" xml:space="preserve">
+    <value>Usuń {0}</value>
+  </data>
+  <!-- Roadmap phase 3 – quarantine deletion : end -->
 </root>

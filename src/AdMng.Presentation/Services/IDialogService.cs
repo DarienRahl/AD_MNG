@@ -96,6 +96,13 @@ public interface IDialogService
     Task ShowInactiveAccountsAsync(Wizards.InactiveAccountsStart start);
 
     /// <summary>
+    /// "Delete quarantined accounts" (modal; docs/dev/p3-inactive-delete.md 8): the accounts of the quarantine OU whose note
+    /// is old enough, deleted through a change plan in the window. Completes when the window closed; the lists follow the
+    /// change notification of what was deleted.
+    /// </summary>
+    Task ShowQuarantineDeleteAsync();
+
+    /// <summary>
     /// "Extract values" (modeless, one window per call; docs/dev/p4-extract-values.md): values from many objects, with the
     /// source of <paramref name="start"/> preset.
     /// </summary>

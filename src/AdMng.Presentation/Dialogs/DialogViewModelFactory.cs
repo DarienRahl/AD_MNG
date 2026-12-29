@@ -195,6 +195,12 @@ public interface IDialogViewModelFactory
 
     /// <summary>"Inactive accounts…" (docs/dev/p3-inactive-wizard.md): find, disable, note and move to quarantine.</summary>
     Wizards.InactiveAccountsViewModel CreateInactiveAccounts(Wizards.InactiveAccountsStart start);
+
+    /// <summary>
+    /// "Delete quarantined accounts…" (docs/dev/p3-inactive-delete.md, modal): the second stage of the inactive accounts
+    /// wizard.
+    /// </summary>
+    Wizards.QuarantineDeleteViewModel CreateQuarantineDelete();
 }
 
 /// <summary>Default <see cref="IDialogViewModelFactory"/> (one per connection window: it creates the window's dialogs).</summary>
@@ -355,6 +361,8 @@ public sealed class DialogViewModelFactory(
 
     public Wizards.InactiveAccountsViewModel CreateInactiveAccounts(Wizards.InactiveAccountsStart start) =>
         new(services, engines, _domainControllers, start);
+
+    public Wizards.QuarantineDeleteViewModel CreateQuarantineDelete() => new(services, engines, _domainControllers);
 
     public Wizards.CopyMembershipsViewModel CreateCopyMemberships(string sourceDn, IReadOnlyList<string>? targetDns = null) =>
         new(services, engines, membershipReader ?? new MembershipCopyReader(),

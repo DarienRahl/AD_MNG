@@ -69,6 +69,9 @@ public partial class LocalizationTests
         keys.AddRange(Enum.GetValues<Core.Batch.Quarantine.QuarantineReasons>()
             .Where(r => r != Core.Batch.Quarantine.QuarantineReasons.None)
             .Select(L.Quarantine.ReasonKey));
+        keys.AddRange(Enum.GetValues<Core.Batch.Quarantine.QuarantineDeleteBlocks>()
+            .Where(b => b != Core.Batch.Quarantine.QuarantineDeleteBlocks.None)
+            .Select(L.Quarantine.Delete.BlockKey));
         keys.AddRange(Enum.GetValues<Core.Batch.UpnSuffixes.UpnAccountState>().Select(L.Wizards.UpnStateKey));
         keys.AddRange(Enum.GetValues<Core.Batch.Renaming.NameChangeMode>().Select(L.Wizards.ModeKey));
         keys.AddRange(Enum.GetValues<IssueSeverity>().Select(DisplayNames.IssueSeverityKey));

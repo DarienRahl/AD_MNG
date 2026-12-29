@@ -523,6 +523,7 @@ public static class SettingsCatalog
         new("inactiveAccounts.noteText", SettingKind.State, "Inactive accounts wizard"),
         new("inactiveAccounts.inactiveDays", SettingKind.State, "Inactive accounts wizard"),
         new("inactiveAccounts.recentlyCreatedDays", SettingKind.State, "Inactive accounts wizard"),
+        new("inactiveAccounts.deleteAfterDays", SettingKind.State, "delete after quarantine"),
         new("comparison", SettingKind.State, "comparison window (view toggles)"),
         new("groupPolicy.lastBackupFolder", SettingKind.State, "GPO backup windows"),
         new("correspondence.subject", SettingKind.State, "Correspondence window"),

@@ -216,7 +216,8 @@ flowchart LR
   extraction, messages or the clipboard – see [docs/en/PASTE-LIST.md](docs/en/PASTE-LIST.md).
 - 🪄 **Guided operations** – *Change surname…*, *Change UPN suffix…*, *Copy memberships…* and *Inactive accounts…* (find
   inactive users and computers, disable them, note it in the description and move them to quarantine), each with a preview
-  and undo – see [docs/en/WIZARDS.md](docs/en/WIZARDS.md).
+  and undo; *Delete quarantined accounts…* later deletes what stayed in the quarantine, with a preview, a typed count and
+  no undo – see [docs/en/WIZARDS.md](docs/en/WIZARDS.md).
 - 🔁 **Group membership synchronization** – *Synchronise members…* compares a group with a pasted list, a file or a query
   and adds (and, only if chosen, removes) the difference through a change plan – see
   [docs/en/GROUP-SYNC.md](docs/en/GROUP-SYNC.md).
@@ -512,7 +513,7 @@ flowchart TB
 | 0 | Foundations | Solution, CI, Samba AD lab, LDAP core, contracts, performance prototype | ✅ |
 | 1 | MVP – everyday work instead of ADUC | Sign-in (various credentials), tree, fast lists, search, properties, helpdesk actions, create/move/delete | 🟡 full scope implemented (including copying values, "Change Domain Controller", logon hours, WKGUID and VLV: ✅), awaiting a pilot on Windows AD |
 | 2 | Bulk editing v1 (key) | Bulk operations with a diff preview, validation, report, PowerShell export, rollback; CSV import (update) | 🟡 implemented, awaiting load tests |
-| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); inactive accounts and computers – disable, note, move to quarantine (*Inactive accounts…*): 🟡, not yet tried on a Windows Server domain controller, deleting after quarantine: ⬜ (guide: [WIZARDS.md, chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); spreadsheet editor (*Edit in sheet…*): 🟡, not yet tried on a Windows Server domain controller (guide: [SHEET.md](docs/en/SHEET.md)); E-mail Addresses tab: ✅; its alias, target address and custom attributes with the uniqueness checks: 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md, chapter 7](docs/en/E-MAIL.md#7-the-e-mail-addresses-page-alias-target-address-and-custom-attributes))) |
+| 3 | Bulk editing v2 and account creation | CSV import (creation), per-OU templates, spreadsheet editor, basket, wizards (inactive accounts, surname change), assigning RFID cards to users, full mail support | ⬜ (creating multiple accounts – a wizard with pasting from Excel, CSV and `.xlsx`, naming rules, counters and profiles for OUs: 🟡 implemented, awaiting a pilot on Windows Server AD; assigning RFID cards with a reader in keyboard mode: 🟡 in 0.17.0, not yet tried with a real reader; finding the owner of a card: 🟡 in 1.0.0, not yet tried with a real reader (guide: [CARDS.md](docs/en/CARDS.md)); copying an account (*Copy…*): 🟡, not yet tried on a Windows Server domain controller; surname change, UPN suffix change and copying memberships: 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md](docs/en/WIZARDS.md)); inactive accounts and computers – disable, note, move to quarantine (*Inactive accounts…*) and delete later (*Delete quarantined accounts…*): 🟡, not yet tried on a Windows Server domain controller (guide: [WIZARDS.md, chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers)); pasting a list and the basket of objects: 🟡, not yet tried on a Windows Server domain controller (guide: [PASTE-LIST.md](docs/en/PASTE-LIST.md)); changing the addresses of many recipients (*E-mail addresses…*): 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md](docs/en/E-MAIL.md)); group membership synchronization: 🟡, not yet tried on a Windows Server domain controller (guide: [GROUP-SYNC.md](docs/en/GROUP-SYNC.md)); spreadsheet editor (*Edit in sheet…*): 🟡, not yet tried on a Windows Server domain controller (guide: [SHEET.md](docs/en/SHEET.md)); E-mail Addresses tab: ✅; its alias, target address and custom attributes with the uniqueness checks: 🟡, not yet tried on a Windows Server domain with Exchange (guide: [E-MAIL.md, chapter 7](docs/en/E-MAIL.md#7-the-e-mail-addresses-page-alias-target-address-and-custom-attributes))) |
 | 4 | AD Recycle Bin, views and reports | Browsing and restoring deleted objects, query builder, workspaces for departments, reports, extracting values from an entire OU (with its subfolders) to the clipboard – e.g. for Outlook and Teams – or to CSV, multiple domains | ⬜ (AD Recycle Bin: 🟡; extracting values from many objects: 🟡, not yet tried on a Windows Server domain controller; saved queries in the tree with XML files: 🟡, not checked with `dsa.msc` yet (guide: [SAVED-QUERIES.md](docs/en/SAVED-QUERIES.md)); nested membership, view export, multiple domains in separate windows and comparing objects between them: ✅) |
 | 5 | Helpdesk+ and security | Credentials without the password in memory, protection from deletion, Security tab, lockout status on all DCs, change history, LAPS, BitLocker, live refresh | ⬜ (live list refresh: ✅; last logon and lockout status on all DCs: 🟡 – U2, E2; change history, LAPS, BitLocker, password policy views, the permission options and the read-only Security tab: 🟡) |
 | 6 | Delegation and governance | ACL editor, delegation wizard and delegation review, ADMX policies, operator event log, rare ADUC tabs | ⬜ (rare tabs Dial-in, UNIX Attributes and RODC password replication: 🟡) |
@@ -880,10 +881,14 @@ addresses and group membership synchronization have first versions too.
   domain, organizational unit or container in the tree): finds inactive user and computer accounts (on request checked
   on all domain controllers), disables the checked ones, adds a dated note to the description and moves them to a
   quarantine OU, through a change plan with preview, a typed object count and *Undo*; built-in accounts, domain
-  controllers and managed service accounts are never listed. Deleting after the quarantine is not built. Verified with
-  tests on a fake directory; not yet on a Windows Server domain controller. Guide: [docs/en/WIZARDS.md, chapter
-  5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers), design:
-  [docs/dev/p3-inactive-wizard.md](docs/dev/p3-inactive-wizard.md).
+  controllers and managed service accounts are never listed. *Tools → Delete quarantined accounts…* later deletes what
+  stayed in the quarantine for more than a chosen number of days (90 by default): nothing is checked beforehand,
+  privileged and protected accounts are never deleted, the accounts are read again before the delete, the count is typed,
+  child objects need an explicit choice, and there is no undo but the AD Recycle Bin (with a warning when it is off).
+  Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide: [docs/en/WIZARDS.md,
+  chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers), design:
+  [docs/dev/p3-inactive-wizard.md](docs/dev/p3-inactive-wizard.md) and
+  [docs/dev/p3-inactive-delete.md](docs/dev/p3-inactive-delete.md).
 - ⬜ The rest of the phase (scope below): the other wizards, full mail support.
 
 #### Phase scope
@@ -904,8 +909,8 @@ addresses and group membership synchronization have first versions too.
   *Implementation status*.
 - 🟡 Surname change (sn, displayName, cn, UPN, mail, primary SMTP address), UPN suffix change of many accounts and
   copying memberships A → B – see *Implementation status*.
-- 🟡 Wizards: inactive accounts and computers (disable → describe → move → delete later) – the first three steps
-  (*Inactive accounts…*, see *Implementation status*); deleting later is not built.
+- 🟡 Wizards: inactive accounts and computers (disable → describe → move → delete later) – *Inactive accounts…* and
+  *Delete quarantined accounts…* (see *Implementation status*).
 - **Mail / Exchange (priority):** full `proxyAddresses` support (exactly one primary `SMTP:`, uniqueness across the whole
   forest via the GC), `mailNickname`, `targetAddress`, `extensionAttribute1–15`, hiding from the GAL – 🟡 on the *E-mail
   Addresses* page, with the uniqueness checks of new values; 🟡 bulk operations
@@ -938,7 +943,7 @@ values from entire OUs and multiple domains.
   attributes) after an extra confirmation. Verified with unit tests, UI tests and in the Samba lab (reanimating a subtree
   from tombstones).
   Still to do: verification on Windows Server with the Recycle Bin enabled and with permissions delegated on
-  `CN=Deleted Objects`, a warning in the delete dialog when the Recycle Bin is disabled, restoring in the Configuration
+  `CN=Deleted Objects`, restoring in the Configuration
   partition and in the DNS zone partitions (zones and `dnsNode` nodes – see [Track N](#track-n--dns-and-dhcp-)).
 - 🟡 **Views for departments:** ✅ pinning OUs, saved views (LDAP query + container + columns), ready-made built-in views
   and view export/import for the team; ⬜ workspaces (e.g. *Pracownicy*, *Komputery*, *Kontrahenci*) combining views
@@ -4078,7 +4083,7 @@ Every document is available in English (`docs/en/`) and Polish (`docs/`).
 | 📊 [Reports](docs/en/REPORTS.md) | the *Large groups*, *Object counts per OU* and *Membership of several users* windows: how to open them, scope, users from a selection, the basket or a pasted list, filters, counting nested members, matrix and paths, hand-off to the batch editor and the basket, CSV export, privacy, limitations and pilot |
 | 🗂 [Saved queries](docs/en/SAVED-QUERIES.md) | the *Saved queries* node of the tree: folders and queries, JSON files (views), XML import and export (the XML format is not checked with `dsa.msc` yet), privacy, limits and pilot |
 | 📧 [E-mail addresses](docs/en/E-MAIL.md) | the *E-mail addresses* window: recipients of a selection, an OU or a group with their findings, the actions on many at once, checks across the forest, the change plan and undo, Exchange and Microsoft 365, limitations and pilot; the Exchange attributes of the *E-mail Addresses* page |
-| 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, *Copy memberships…* from one account to others and *Inactive accounts…* (disable, note, move to quarantine): what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
+| 🪄 [Guided operations](docs/en/WIZARDS.md) | *Change surname…* for one user, *Change UPN suffix…* for the accounts of a selection, an OU or a group, *Copy memberships…* from one account to others, *Inactive accounts…* (disable, note, move to quarantine) and *Delete quarantined accounts…*: what is proposed and skipped, the fields, accounts and groups, the preview and undo, permissions, limitations and pilot |
 | 🧺 [Pasting a list and the basket](docs/en/PASTE-LIST.md) | the *Paste a list* window and the basket of objects: what a list can hold, looking it up, choosing among several matches, the basket with its actions, *Add to basket* on lists and search results, privacy, limitations and pilot |
 | 📋 [Spreadsheet editor](docs/en/SHEET.md) | the *Edit in a sheet* window: rows and columns, editing in the grid, pasting from Excel, marks and conflicts, preview and undo, privacy, limits and pilot |
 | 🔁 [Synchronising group members](docs/en/GROUP-SYNC.md) | the *Synchronise group members* window: the group and the source (a list, a container or a saved view), the comparison and why members are left alone, removing and privileged groups, preview and undo, privacy, limits and pilot |

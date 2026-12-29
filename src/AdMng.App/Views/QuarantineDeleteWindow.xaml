@@ -1,0 +1,385 @@
+<!--
+  "Delete quarantined accounts" (QuarantineDeleteViewModel, modal; docs/dev/p3-inactive-delete.md 8): the accounts of the
+  quarantine OU that were disabled and noted long ago, and the delete of the checked ones. Two steps in one window.
+  Details: a warning bar while the AD Recycle Bin is off; on the left the quarantine OU, the days, "Also delete child
+  objects" and "Find"; on the right one row per account - a box (only where nothing keeps the account; nothing is checked
+  after "Find"), the noted day, the last logon, the child objects, why it has no box, where it is - with "Select all
+  eligible" and "Clear". Nothing is read before "Find".
+  Preview: the change plan in the body of the change plan preview (ChangePlanPreviewBody). "Execute" asks for the number of
+  objects and reads the accounts once more; it is never the default button, and no "Undo" is offered.
+  Feedback (track V): one status line at the top (PageStatus). "Find", "Next" and "Execute" are action buttons: while what
+  they started runs they are its Cancel ("Execute": the last read of the accounts and the delete). Nothing that was read is
+  kept when the window closes.
+-->
+<Window x:Class="AdMng.App.Views.QuarantineDeleteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:views="clr-namespace:AdMng.App.Views"
+        xmlns:wizards="clr-namespace:AdMng.Presentation.Wizards;assembly=AdMng.Presentation"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1340"
+        Height="840"
+        MinWidth="1000"
+        MinHeight="600"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReadAgainCommand}" />
+  </Window.InputBindings>
+
+  <Window.Resources>
+    <!-- Commands for the context menu of the list, independent of its DataContext. -->
+    <c:BindingProxy x:Key="WizardProxy" Data="{Binding}" />
+
+    <sys:Double x:Key="TextControlThemeMinHeight">30</sys:Double>
+    <Thickness x:Key="TextControlThemePadding">10,4,6,5</Thickness>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Ad.FieldLabel}">
+      <Setter Property="Margin" Value="0,8,0,3" />
+    </Style>
+
+    <Style x:Key="DaysBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="Width" Value="80" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+
+    <Style x:Key="AccountRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+      <EventSetter Event="MouseDoubleClick" Handler="OnRowDoubleClick" />
+    </Style>
+
+    <!-- "Find" is what Enter does until the accounts are listed (while it reads, Enter must not stop it). -->
+    <Style x:Key="FindButtonStyle" TargetType="{x:Type c:ActionButton}" BasedOn="{StaticResource Ad.DialogActionButton}">
+      <Setter Property="IsDefault" Value="True" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsComplete, Mode=OneWay}" Value="True">
+          <Setter Property="IsDefault" Value="False" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsLoading, Mode=OneWay}" Value="True">
+          <Setter Property="IsDefault" Value="False" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- "Next" is what Enter does once they are (only on the Details step; "Execute" is never the default). -->
+    <Style x:Key="NextButtonStyle" TargetType="{x:Type c:ActionButton}" BasedOn="{StaticResource Ad.AccentDialogActionButton}">
+      <Style.Triggers>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsComplete, Mode=OneWay}" Value="True" />
+            <Condition Binding="{Binding IsDetailsStep, Mode=OneWay}" Value="True" />
+          </MultiDataTrigger.Conditions>
+          <Setter Property="IsDefault" Value="True" />
+        </MultiDataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- "Cancel" while the fields are shown, "Close" while the plan is shown. -->
+    <Style x:Key="CancelOrCloseButton" TargetType="Button" BasedOn="{StaticResource Ad.DialogButton}">
+      <Setter Property="Content" Value="{l:Tr Common.Cancel}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsPreviewStep, Mode=OneWay}" Value="True">
+          <Setter Property="Content" Value="{l:Tr Common.Close}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- The mark of the column the rows are sorted by (chosen by a click on its header; see the code-behind). -->
+    <DataTemplate x:Key="AscendingHeader">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{Binding Mode=OneWay}" />
+        <TextBlock Margin="6,0,0,0" FontSize="10" Style="{StaticResource Ad.GlyphText}" Text="{x:Static c:Glyphs.ChevronUp}" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="DescendingHeader">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{Binding Mode=OneWay}" />
+        <TextBlock Margin="6,0,0,0" FontSize="10" Style="{StaticResource Ad.GlyphText}" Text="{x:Static c:Glyphs.ChevronDown}" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
+
+  <DockPanel>
+    <!--
+      Footer. "Next" (the second read and the plan) and "Execute" are action buttons: while what they started runs, the same
+      button is its Cancel. "Execute" follows the preview's status line, not the Executing step: the accounts are read once
+      more while the preview is still shown. There is no Undo: a delete cannot be undone by the program.
+    -->
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="BackButton"
+                Command="{Binding BackCommand}"
+                Content="{l:Tr Common.Back}"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <c:ActionButton x:Name="NextButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding NextCommand}"
+                        Content="{l:Tr Common.Next}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsRunning="{Binding IsBusy, Mode=OneWay}"
+                        Style="{StaticResource NextButtonStyle}"
+                        Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <StackPanel DataContext="{Binding Preview}" Orientation="Horizontal">
+            <c:ActionButton x:Name="ExecuteButton"
+                            CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                            Command="{Binding ExecuteCommand}"
+                            Content="{l:Tr PlanPreview.Execute}"
+                            IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                            IsRunning="{Binding Status.IsWorking, Mode=OneWay}"
+                            Style="{StaticResource Ad.AccentDialogActionButton}"
+                            Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+        <Button x:Name="CloseButton"
+                Command="{Binding CancelCommand}"
+                IsCancel="True"
+                Style="{StaticResource CancelOrCloseButton}" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      Status line (design note 6.1): at the top, declared after the footer, so Tab goes from the button that started the
+      operation to what the line offers.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="16,8,16,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid>
+      <!-- ===== Details ===== -->
+      <DockPanel x:Name="DetailsPanel" Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <!-- The AD Recycle Bin is off (or could not be read): a delete cannot be taken back. -->
+        <ContentControl x:Name="RecycleBinNote"
+                        Margin="24,8,16,0"
+                        DockPanel.Dock="Top"
+                        Style="{StaticResource Ad.Note.Error}"
+                        Visibility="{Binding IsRecycleBinOff, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <TextBlock x:Name="RecycleBinText"
+                     AutomationProperties.LiveSetting="Polite"
+                     Text="{Binding RecycleBinText, Mode=OneWay}"
+                     TextWrapping="Wrap" />
+        </ContentControl>
+
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340" MinWidth="300" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <DockPanel>
+            <!-- What is missing or wrong, always in sight (also when the fields are scrolled). -->
+            <ContentControl x:Name="ErrorNote"
+                            Margin="24,0,16,12"
+                            DockPanel.Dock="Bottom"
+                            Style="{StaticResource Ad.Note.Error}"
+                            Visibility="{Binding Error, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+              <TextBlock x:Name="ErrorText" AutomationProperties.LiveSetting="Assertive" Text="{Binding Error, Mode=OneWay}" TextWrapping="Wrap" />
+            </ContentControl>
+
+            <ScrollViewer x:Name="FieldsScroll" Focusable="False" VerticalScrollBarVisibility="Auto">
+              <!-- "Find" stands below the fields: while it reads, the fields are locked and it is its own Cancel. -->
+              <StackPanel Margin="24,8,16,16">
+                <StackPanel x:Name="SearchFields" IsEnabled="{Binding CanEditCriteria, Mode=OneWay}">
+                  <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Quarantine.View.SectionQuarantine}" />
+                  <TextBlock Style="{StaticResource Label}" Text="{l:Tr Quarantine.View.Quarantine}" />
+                  <TextBlock x:Name="QuarantineText" Text="{Binding QuarantineText, Mode=OneWay}" TextWrapping="Wrap" />
+                  <Button x:Name="ChooseQuarantineButton"
+                          Margin="0,6,0,0"
+                          HorizontalAlignment="Left"
+                          Command="{Binding ChooseQuarantineCommand}"
+                          Content="{l:Tr Quarantine.View.ChooseQuarantine}" />
+                  <TextBlock Style="{StaticResource Label}" Text="{l:Tr Quarantine.Delete.View.Days}" />
+                  <TextBox x:Name="DaysBox"
+                           AutomationProperties.Name="{l:Tr Quarantine.Delete.View.Days}"
+                           Style="{StaticResource DaysBox}"
+                           Text="{Binding Days, UpdateSourceTrigger=PropertyChanged}" />
+                  <CheckBox x:Name="DeleteChildrenBox"
+                            Margin="0,8,0,0"
+                            Content="{l:Tr Quarantine.Delete.View.DeleteChildren}"
+                            IsChecked="{Binding DeleteChildren}" />
+                </StackPanel>
+                <c:ActionButton x:Name="FindButton"
+                                Margin="0,8,0,0"
+                                HorizontalAlignment="Left"
+                                CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                                Command="{Binding ReadAgainCommand}"
+                                Content="{l:Tr Quarantine.View.Find}"
+                                IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                                IsRunning="{Binding IsLoading, Mode=OneWay}"
+                                Style="{StaticResource FindButtonStyle}" />
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+
+          <!-- The accounts of the quarantine -->
+          <DockPanel Grid.Column="1" Margin="0,8,16,16">
+            <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+              <c:ProgressRing x:Name="ReadingRing"
+                              VerticalAlignment="Center"
+                              DockPanel.Dock="Right"
+                              IsActive="{Binding IsLoading, Mode=OneWay}"
+                              Size="14"
+                              Visibility="{Binding IsLoading, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+              <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Quarantine.Delete.View.SectionAccounts}" />
+            </DockPanel>
+            <WrapPanel x:Name="ListActions" Margin="0,0,0,6" DockPanel.Dock="Top">
+              <Button x:Name="SelectEligibleButton"
+                      Margin="0,0,8,0"
+                      Command="{Binding SelectEligibleCommand}"
+                      Content="{l:Tr Quarantine.Delete.View.SelectEligible}" />
+              <Button x:Name="ClearButton"
+                      Margin="0,0,8,0"
+                      Command="{Binding ClearCommand}"
+                      Content="{l:Tr Quarantine.View.Clear}" />
+              <Button x:Name="PropertiesButton" Command="{Binding PropertiesCommand}" Content="{l:Tr Commands.Properties}" />
+            </WrapPanel>
+            <Grid>
+              <ListView x:Name="AccountsList"
+                        AutomationProperties.Name="{l:Tr Quarantine.Delete.View.SectionAccounts}"
+                        GridViewColumnHeader.Click="OnColumnHeaderClick"
+                        ItemContainerStyle="{StaticResource AccountRow}"
+                        ItemsSource="{Binding Rows, Mode=OneWay}"
+                        SelectedItem="{Binding SelectedRow}"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListView.InputBindings>
+                  <KeyBinding Key="Enter" Command="{Binding PropertiesCommand}" />
+                </ListView.InputBindings>
+                <ListView.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Command="{Binding Data.PropertiesCommand, Source={StaticResource WizardProxy}}"
+                              FontWeight="SemiBold"
+                              Header="{l:Tr Commands.Properties}"
+                              InputGestureText="Enter" />
+                  </ContextMenu>
+                </ListView.ContextMenu>
+                <ListView.View>
+                  <GridView AllowsColumnReorder="False">
+                    <GridViewColumn x:Name="IncludeColumn" Width="62" Header="{l:Tr Quarantine.Delete.View.ColumnDelete}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <CheckBox x:Name="IncludeBox" MinWidth="0" IsChecked="{Binding IsIncluded}">
+                            <CheckBox.Style>
+                              <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                <Setter Property="IsEnabled" Value="{Binding CanInclude, Mode=OneWay}" />
+                                <Style.Triggers>
+                                  <!-- No box changes while the accounts are read again or the changes are checked. -->
+                                  <DataTrigger Binding="{Binding Data.CanEdit, Mode=OneWay, Source={StaticResource WizardProxy}}" Value="False">
+                                    <Setter Property="IsEnabled" Value="False" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </CheckBox.Style>
+                            <AutomationProperties.Name>
+                              <MultiBinding Converter="{StaticResource Ad.Format}">
+                                <l:TrBinding Key="Quarantine.Delete.View.IncludeName" />
+                                <Binding Mode="OneWay" Path="Name" />
+                              </MultiBinding>
+                            </AutomationProperties.Name>
+                          </CheckBox>
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="NameColumn" Width="160" Header="{l:Tr Quarantine.View.ColumnName}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DistinguishedName, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="TypeColumn" Width="90" Header="{l:Tr Quarantine.View.ColumnType}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Text="{Binding TypeText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="LogonNameColumn" Width="130" Header="{l:Tr Quarantine.View.ColumnLogonName}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Text="{Binding SamAccountName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="NotedOnColumn" Width="90" Header="{l:Tr Quarantine.Delete.View.ColumnNotedOn}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Text="{Binding NotedOnText, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="LastLogonColumn" Width="100" Header="{l:Tr Quarantine.View.ColumnLastLogon}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Text="{Binding LastLogonText, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="ExactLastLogonColumn" Width="130" Header="{l:Tr Quarantine.View.ColumnExactLastLogon}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Text="{Binding ExactLastLogonText, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="ChildrenColumn" Width="170" Header="{l:Tr Quarantine.Delete.View.ColumnChildren}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Width="155" Text="{Binding ChildrenText, Mode=OneWay}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="ReasonsColumn" Width="240" Header="{l:Tr Quarantine.Delete.View.ColumnWhy}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Width="225" Text="{Binding ReasonsText, Mode=OneWay}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn x:Name="LocationColumn" Width="220" Header="{l:Tr Quarantine.View.ColumnLocation}">
+                      <GridViewColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type wizards:QuarantineDeleteRow}">
+                          <TextBlock Text="{Binding Path, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path, Mode=OneWay}" />
+                        </DataTemplate>
+                      </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                  </GridView>
+                </ListView.View>
+              </ListView>
+              <!-- A search that was read whole and found nothing. -->
+              <c:EmptyState x:Name="NoAccounts"
+                            FocusTarget="{Binding ElementName=AccountsList}"
+                            Icon="{x:Static icons:ObjectIcon.User}"
+                            Message="{Binding EmptyText, Mode=OneWay}" />
+            </Grid>
+          </DockPanel>
+        </Grid>
+      </DockPanel>
+
+      <!-- ===== Preview: the delete plan, executed here ===== -->
+      <DockPanel x:Name="PreviewPanel" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock x:Name="ChangeTitleText"
+                   Margin="16,12,16,0"
+                   DataContext="{Binding Preview}"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{Binding ChangeTitle, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis" />
+        <views:ChangePlanPreviewBody x:Name="PreviewBody" Margin="16,8,16,8" DataContext="{Binding Preview}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

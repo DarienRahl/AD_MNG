@@ -270,4 +270,5 @@ both languages; a "## Nowe: nieaktywne konta i komputery" section in `docs/relea
 - The smoke test renders the window of the domain and of an OU without a connection; the Windows UI tests
   (`InactiveAccountsWindowTests`) run the search, the boxes, the sorting, the plan with its execution and undo, and the
   entry points over the fake directory. They are written and build, but have not run (no Windows here).
-- Not built (chapter 2): stage 2, group memberships, contacts and groups, the hand-over from the review lists.
+- Not built (chapter 2): group memberships, contacts and groups, the hand-over from the review lists. Stage 2 came later:
+  [p3-inactive-delete.md](p3-inactive-delete.md).

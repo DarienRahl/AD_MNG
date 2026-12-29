@@ -31,6 +31,30 @@ obiektów, imporcie CSV, arkuszu i planie zmian okna PowerShell.
 - **Ograniczenia:** nie sprawdzono tego na domenie z Exchange, a karty nikt jeszcze nie oglądał na ekranie.
 - Instrukcja: [E-MAIL.md, rozdział 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/E-MAIL.md#7-karta-adresy-e-mail-alias-adres-docelowy-i-atrybuty-niestandardowe).
 
+## Nowe: usuwanie kont z kwarantanny (*Usuń konta z kwarantanny…*)
+
+**Gdzie:** *Narzędzia → Usuń konta z kwarantanny…* i paleta poleceń (`tools.quarantineDelete`).
+
+- **Lista** wyłączonych kont z wybranej jednostki kwarantanny, których notatka kreatora jest starsza niż podana liczba dni
+  (domyślnie 90, od 30 do 3650). Nic nie jest z góry zaznaczone. Kont uprzywilejowanych, chronionych przed usunięciem,
+  takich, które od daty notatki logowały się lub miały zmienione hasło, i takich z kontem pod sobą nie da się zaznaczyć
+  (powód jest przy wierszu); kont systemowych, kontrolerów domeny i zarządzanych kont usług okno nie pokazuje.
+- **Obiekty podrzędne** (na przykład informacje odzyskiwania funkcji BitLocker pod komputerem) są pokazane i usuwane
+  tylko po włączeniu *Usuń też obiekty podrzędne* i ręcznym zaznaczeniu wiersza.
+- **Przez plan zmian** z podglądem i wpisaniem liczby obiektów; przed planem i jeszcze raz przed wykonaniem konta są
+  czytane ponownie, a zmiana zatrzymuje usuwanie. Program nie może cofnąć usunięcia – obiekty przywróci tylko Kosz usługi
+  Active Directory; gdy Kosz jest wyłączony, okno ostrzega i pyta jeszcze raz.
+- Instrukcja: [WIZARDS.md, rozdział
+  5.7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md#57-usuwanie-po-kwarantannie).
+- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows; testy interfejsu tego okna nie zostały jeszcze
+  uruchomione.
+
+## Inne zmiany
+
+- **Usuwanie bez Kosza usługi Active Directory.** Gdy Kosz nie jest włączony (albo nie udało się odczytać jego stanu),
+  każde potwierdzenie usunięcia i podgląd planu, który usuwa, ostrzegają najpierw, że obiektu nie da się w pełni
+  przywrócić: przepadają członkostwa w grupach, większość atrybutów i hasło. Z włączonym Koszem teksty się nie zmieniają.
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -61,3 +85,12 @@ taken alias or target address now stops the change, like a taken e-mail address,
 editor, CSV import, sheet editor and the PowerShell window's change plan, searched through the global catalog in a
 multi-domain forest (the PowerShell commands themselves search their own domain; *Preview* searches the forest). Not yet
 run against a domain with Exchange.
+
+*Tools → Delete quarantined accounts…* deletes the disabled accounts that stayed in the quarantine OU for more than a
+chosen number of days (90 by default): nothing is checked beforehand, privileged and protected accounts and accounts used
+since the note cannot be checked, child objects need an explicit choice, the count is typed, the accounts are read again
+before the delete, and there is no undo but the AD Recycle Bin
+([chapter 5.7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WIZARDS.md#57-deleting-after-quarantine)).
+
+With the AD Recycle Bin off (or its state unreadable), every delete confirmation and the preview of a plan that deletes
+now warn first that the object cannot be restored in full.

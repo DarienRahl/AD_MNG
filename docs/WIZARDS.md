@@ -3,10 +3,11 @@
 # Operacje z przewodnikiem w programie Sternik AD (faza 3)
 
 Operacje z przewodnikiem: **zmiana nazwiska** jednego użytkownika, **zmiana sufiksu UPN** wielu kont, **kopiowanie
-członkostw** z jednego konta na inne oraz **nieaktywne konta i komputery** (wyłącz, opisz, przenieś). Każda działa w
-dwóch krokach – dane i wybór, potem plan zmian z podglądem – i przed *Wykonaj* niczego nie zapisuje. Projekt techniczny:
-[docs/dev/p3-wizards.md](dev/p3-wizards.md) (rozdziały 1–3) i
-[docs/dev/p3-inactive-wizard.md](dev/p3-inactive-wizard.md) (rozdział 5).
+członkostw** z jednego konta na inne oraz **nieaktywne konta i komputery** (wyłącz, opisz, przenieś, a później usuń).
+Każda działa w dwóch krokach – dane i wybór, potem plan zmian z podglądem – i przed *Wykonaj* niczego nie zapisuje.
+Projekt techniczny: [docs/dev/p3-wizards.md](dev/p3-wizards.md) (rozdziały 1–3),
+[docs/dev/p3-inactive-wizard.md](dev/p3-inactive-wizard.md) (rozdział 5) i
+[docs/dev/p3-inactive-delete.md](dev/p3-inactive-delete.md) (rozdział 5.7).
 
 ## 1. Zmiana nazwiska
 
@@ -167,8 +168,8 @@ Entera), wyniki i *Cofnij* działają jak w każdym planie; cofnięcie usuwa tyl
 ## 5. Nieaktywne konta i komputery
 
 Okno wyszukuje nieaktywne konta użytkowników i komputerów, a zaznaczone **wyłącza**, **dopisuje im datowaną notatkę** w
-opisie i **przenosi** je do wybranej jednostki organizacyjnej kwarantanny. Niczego nie usuwa – usuwanie po czasie to
-osobny, jeszcze niezbudowany etap.
+opisie i **przenosi** je do wybranej jednostki organizacyjnej kwarantanny. To okno niczego nie usuwa – to, co zostało
+w kwarantannie, usuwa się później, ręcznie, w osobnym oknie ([5.7](#57-usuwanie-po-kwarantannie)).
 
 ### 5.1 Jak otworzyć okno
 
@@ -250,9 +251,69 @@ notatka w opisie: data i kontener, z którego obiekt przyszedł.
   względem domeny), treść notatki i liczby dni.
 - Potrzebne są uprawnienia do wyłączania kont, zapisu opisu i przenoszenia obiektów; bez nich obiekt dostaje błąd w
   wynikach.
-- Nie ma jeszcze usuwania po czasie spędzonym w kwarantannie, usuwania członkostw w grupach, kontaktów i grup, przekazania
-  z *Przeglądu kont* ani eksportu listy.
+- Nie ma jeszcze usuwania członkostw w grupach, kontaktów i grup, przekazania z *Przeglądu kont* ani eksportu listy.
 - W domenie podrzędnej okno nie widzi członkostwa w grupach domeny głównej lasu (`adminCount` nadal się liczy).
 - Nie sprawdzono w domenie Windows Server: zachowania `lastLogonTimestamp`, zapytań o członkostwo zagnieżdżone i odczytu
   uprawnień przy dużej liczbie obiektów, uprawnień delegowanych, odmowy kontrolera domeny dla obiektów chronionych ani
   skutków przeniesienia dla zasad grupy. Testy interfejsu przechodzą na Windows.
+
+### 5.7 Usuwanie po kwarantannie
+
+*Narzędzia → Usuń konta z kwarantanny…* albo paleta poleceń (Ctrl+K): **Usuń konta z kwarantanny…** (polecenie
+`tools.quarantineDelete`; w drzewie nie ma takiej pozycji). Okno pokazuje konta, które od dawna są w jednostce
+kwarantanny, i usuwa zaznaczone. Samo niczego nie usuwa i nie ma żadnego harmonogramu.
+
+**Lista.** Wybierzcie **jednostkę organizacyjną kwarantanny** (*Wybierz jednostkę…*; zapamiętywana razem z jednostką
+kreatora) i wartość **W kwarantannie dłużej niż (dni)** (domyślnie 90, od 30 do 3650), a potem **Znajdź** (F5). Na liście
+są wyłączeni użytkownicy i komputery z jednostki i z jednostek pod nią, których opis zawiera notatkę kreatora (5.4)
+starszą niż ta liczba dni; liczy się data najnowszej notatki. Konta, które nigdy nie trafiają na listę (5.3), nie trafiają
+i tutaj. Wiersz stanu podaje, ile kont ma zbyt świeżą notatkę.
+
+**Które mają pole wyboru.** Po *Znajdź* nic nie jest zaznaczone. Te konta są na liście **bez pola**, z powodem w kolumnie
+*Dlaczego nie*:
+
+- konto uprzywilejowane (`adminCount = 1` lub członek grupy chronionej);
+- chronione przed przypadkowym usunięciem albo ochrony nie da się odczytać (żeby je usunąć, najpierw wyłączcie we
+  właściwościach *Chroń obiekt przed przypadkowym usunięciem*);
+- obiekt podrzędny jest chroniony, jego ochrony nie da się odczytać albo jest to użytkownik, komputer, grupa lub
+  zarządzane konto usługi;
+- logowanie w dniu notatki lub później (`lastLogonTimestamp`; po *Dalej* także dokładne `lastLogon`);
+- hasło ustawione w dniu notatki lub później;
+- konto utworzone po dacie notatki (notatka nie może być jego).
+
+**Zaznacz wszystkie kwalifikujące się** zaznacza wiersze bez uwag. Dwa rodzaje wymagają ręcznego zaznaczenia: **konta
+usług** (nazwa główna usługi, hasło, które nigdy nie wygasa, obiekt klastra pracy awaryjnej) i **konta z obiektami
+podrzędnymi**. Kolumna *Obiekty podrzędne* pokazuje ich liczbę i rodzaje, na przykład informacje odzyskiwania funkcji
+BitLocker pod komputerem. Takie pole jest niedostępne, dopóki nie włączycie **Usuń też obiekty podrzędne** (po każdym
+otwarciu okna wyłączone); usunięcie komputera usuwa wtedy jego klucze odzyskiwania. Program nigdy nie czyta hasła
+odzyskiwania. **Wyczyść** odznacza wszystko.
+
+**Dalej i Wykonaj.** *Dalej* czyta jeszcze raz jednostkę i zaznaczone konta (ten sam obiekt w tym samym miejscu, nadal
+wyłączony, ten sam opis, te same obiekty podrzędne, brak nowego powodu) oraz ostatnie logowanie ze wszystkich kontrolerów
+domeny. Jeśli coś się różni, wiersze to pokazują, ich pola są odznaczane i nic nie jest planowane. Kontroler domeny, który
+nie odpowiada, nie blokuje; podgląd podaje, ile odpowiedziało. *Wykonaj* (Enter go nie naciska) zawsze prosi o wpisanie
+liczby obiektów. Bez Kosza usługi Active Directory pyta potem jeszcze raz (Enter odpowiada *Nie*). Następnie konta są
+czytane ostatni raz: przy zmianie nic nie jest usuwane (wróćcie przyciskiem *Wstecz* do listy, która ją pokazuje), a gdy
+odczyt się nie uda albo zostanie zatrzymany, też nic nie jest usuwane i *Wykonaj* można nacisnąć ponownie.
+
+**Nie ma cofania.** Program nie może cofnąć usunięcia i w oknie nie ma przycisku *Cofnij*. Obiekty przywróci tylko **Kosz
+usługi Active Directory** (*Narzędzia → Kosz Active Directory…*, Ctrl+Shift+R), dopóki je przechowuje (podgląd podaje liczbę dni,
+gdy da się ją odczytać), a obiekty podrzędne razem z obiektem nadrzędnym. **Gdy Kosz jest wyłączony** (albo nie da się
+odczytać jego stanu), okno pokazuje pasek z ostrzeżeniem: usuniętego obiektu nie da się w pełni przywrócić – przepadają
+członkostwa w grupach, większość atrybutów i hasło. Tak samo ostrzegają wszystkie inne potwierdzenia usunięcia w
+programie.
+
+**Dane i ograniczenia.**
+
+- Lista istnieje tylko w pamięci okna; na dysk trafiają wyłącznie jednostka kwarantanny (zapisana względem domeny) i liczba
+  dni.
+- Potrzebne jest uprawnienie do usuwania obiektów (i ich obiektów podrzędnych); bez niego obiekt dostaje błąd w wynikach.
+- Mechanizm zmian nie porównuje wartości przed usunięciem. Opisane odczyty są ostatnimi sprawdzeniami: zmiana albo
+  logowanie w chwili między ostatnim odczytem a usunięciem nie jest widziane. Obiekt podrzędny dodany w tej chwili do
+  konta usuwanego razem z obiektami podrzędnymi znika razem z nim.
+- Nie ma jeszcze usuwania według harmonogramu ani automatycznego, wcześniejszego usuwania członkostw w grupach, kontaktów i
+  grup, rekordów DNS i dzierżaw DHCP usuniętych komputerów ani eksportu listy.
+- Nie sprawdzono w domenie Windows Server: jak wygląda ostatnie logowanie po miesiącach w kwarantannie, czy delegowani
+  operatorzy mogą odczytać ochronę obiektów odzyskiwania BitLocker (jeśli nie, komputer nie ma pola), uprawnień do
+  usuwania obiektu z obiektami podrzędnymi, odczytu czasu przechowywania w Koszu ani przywrócenia usuniętego komputera z
+  obiektami podrzędnymi. Testy interfejsu tego okna są napisane, ale nie zostały jeszcze uruchomione na Windows.

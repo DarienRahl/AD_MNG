@@ -285,11 +285,13 @@ public sealed partial class ShellViewModel
             var expected = selection.Count == 1 ? selection[0].Name : selection.Count.ToString(CultureInfo.InvariantCulture);
             message = $"{message}{Environment.NewLine}{Environment.NewLine}{Localizer[L.Delete.SubtreeWarning]}{Environment.NewLine}"
                 + Localizer.Format(L.Delete.TypeToConfirm, expected);
-            confirmed = await _dialogs.ConfirmTypedAsync(title, message, expected).ConfigureAwait(true);
+            confirmed = await _dialogs.ConfirmTypedAsync(title, RecycleBinWarning.Before(Localizer, session.Info, message), expected)
+                .ConfigureAwait(true);
         }
         else
         {
-            confirmed = await _dialogs.ConfirmAsync(title, message, destructive: true).ConfigureAwait(true);
+            confirmed = await _dialogs.ConfirmAsync(title, RecycleBinWarning.Before(Localizer, session.Info, message), destructive: true)
+                .ConfigureAwait(true);
         }
 
         if (confirmed)

@@ -102,6 +102,8 @@ internal sealed class TestDialogService(DialogService inner) : IDialogService
 
     public Task ShowInactiveAccountsAsync(AdMng.Presentation.Wizards.InactiveAccountsStart start) => Inner.ShowInactiveAccountsAsync(start);
 
+    public Task ShowQuarantineDeleteAsync() => Inner.ShowQuarantineDeleteAsync();
+
     public Task ShowExtractValuesAsync(AdMng.Presentation.Extraction.ExtractValuesStart start) => Inner.ShowExtractValuesAsync(start);
 
     public Task ShowMailAddressesAsync(AdMng.Presentation.MailAddresses.MailAddressesStart start) => Inner.ShowMailAddressesAsync(start);

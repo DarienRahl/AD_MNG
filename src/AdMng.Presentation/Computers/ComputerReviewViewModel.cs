@@ -674,6 +674,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         }
 
         message += Environment.NewLine + Localizer.Format(L.Computers.TypeDomainToConfirm, domain);
+        message = RecycleBinWarning.Before(Localizer, session.Info, message);
         if (await Services.Dialogs.ConfirmTypedAsync(title, message, domain).ConfigureAwait(true))
         {
             await Services.Coordinator.ApplyAsync(new ChangeRequest(Dns(rows), [new DeleteOperation(IncludeSubtree: withChildren)], title)).ConfigureAwait(true);
