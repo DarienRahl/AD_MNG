@@ -151,6 +151,27 @@ public partial class MainWindow : Window
     /// </summary>
     private object?[] WorkViewModels() => [Shell, .. OwnedWindows.OfType<Window>().Select(window => window.DataContext)];
 
+    /// <summary>
+    /// The certificate windows this one owns that hold a <c>.pfx</c> they could not write: the only copy of a private key, and
+    /// closing this window closes them without asking.
+    /// </summary>
+    private CertificatesViewModel[] UnwrittenPfxWindows() =>
+        [.. OwnedWindows.OfType<Window>().Select(window => window.DataContext).OfType<CertificatesViewModel>().Where(c => c.HasUnwrittenPfx)];
+
+    /// <summary>Asks for each unwritten <c>.pfx</c> whether to give it up; false at the first No.</summary>
+    private async Task<bool> ConfirmDiscardUnwrittenPfxAsync()
+    {
+        foreach (var certificates in UnwrittenPfxWindows())
+        {
+            if (!await certificates.ConfirmDiscardUnwrittenPfxAsync().ConfigureAwait(true))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>The domain this window works in, for the questions before it closes.</summary>
     private string Domain => Shell.Connection?.Identity?.DomainDnsName ?? string.Empty;
 
@@ -161,6 +182,7 @@ public partial class MainWindow : Window
         if (e.Cancel || _closeConfirmed
             || (!Shell.Activities.HasRunning && !_tools.HasUnsavedGeneratedPasswords && !Shell.HasUnsavedDocuments
                 && Shell.Issuance is not { NeedsCloseConfirmation: true }
+                && UnwrittenPfxWindows().Length == 0
                 && !RunningWork.HasRunningWrites(WorkViewModels())))
         {
             return;
@@ -168,8 +190,9 @@ public partial class MainWindow : Window
 
         // Running batches would be cut off, a send, a save or an update that runs in a tab or in a window of this one would be
         // cut off, generated passwords that were not exported would be lost with the batch editors (owned windows close without
-        // asking), the passwords and keys of issued certificates would be lost with the connection, and a tab's unsaved changes
-        // (the Watchdog configuration) would be discarded: cancel this close and ask first.
+        // asking), the passwords and keys of issued certificates would be lost with the connection, an unwritten .pfx with the
+        // Certificates window, and a tab's unsaved changes (the Watchdog configuration) would be discarded: cancel this close and
+        // ask first.
         // The question (a modal dialog) and the second Close() must run after this event: WPF throws when Close() is called
         // while the window is closing.
         e.Cancel = true;
@@ -232,6 +255,10 @@ public partial class MainWindow : Window
                 && await RunningWork.ConfirmCloseAsync(_localizer, _dialogs, title, RunningWork.HoldersOf(WorkViewModels()), Shell.Activities).ConfigureAwait(true)
                 && (!_tools.HasUnsavedGeneratedPasswords
                     || await _dialogs.ConfirmAsync(title, _localizer[L.Batch.DiscardPasswords], destructive: true).ConfigureAwait(true))
+                && !_closed
+                // P2b: a server .pfx that could not be written lives in the Certificates window only. Asked after the running
+                // work ended, as a run just stopped may be the one that could not write it.
+                && await ConfirmDiscardUnwrittenPfxAsync().ConfigureAwait(true)
                 && !_closed
                 // P2a (docs/dev/p-certificate-services.md 3.4): the certificate passwords and keys of the connection - one question,
                 // with "Odrzuć te żądania" for the held requests; it first waits for a run that was just stopped to hand over.

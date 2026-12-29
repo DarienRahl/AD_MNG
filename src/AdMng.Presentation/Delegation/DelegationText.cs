@@ -87,6 +87,11 @@ internal static class DelegationText
             return localizer[L.Delegation.BlockedOwner];
         }
 
+        if (entry.ObjectKind == ObjectKind.GroupPolicyContainer && entry.Class == DelegationEntryClass.Delegation)
+        {
+            return localizer[L.Delegation.BlockedGroupPolicy];
+        }
+
         return localizer[entry.Class switch
         {
             DelegationEntryClass.InheritedFromAbove => L.Delegation.BlockedInherited,

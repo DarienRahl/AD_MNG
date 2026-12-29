@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
+using AdMng.Core.GroupPolicy;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.PrivilegedAccess;
@@ -241,6 +242,13 @@ public sealed class DelegationReviewReader
         }
     }
 
+    /// <summary>
+    /// The object is a Group Policy object. Its permissions are also those of its folder in SYSVOL, which only the GPO's own
+    /// permission tabs keep in step, so its entries are listed but never removed here.
+    /// </summary>
+    internal static bool IsGroupPolicy(DirectoryObject obj) =>
+        obj.GetStrings(Attr.ObjectClass).Contains(GroupPolicyAttributes.ContainerClass, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The sources of the root's inherited entries by their position in its DACL.</summary>
     private async Task<IReadOnlyDictionary<int, InheritanceSource>?> RootSourcesAsync(DirectoryObject root, CancellationToken cancellationToken)
     {
@@ -416,6 +424,9 @@ public sealed class DelegationReviewReader
             var dn = obj.DistinguishedName;
             var name = obj.Name;
             var kind = obj.Kind;
+            // A GPO is a subclass of container: only its objectClass tells it apart.
+            var gpo = IsGroupPolicy(obj);
+            var rowKind = gpo ? ObjectKind.GroupPolicyContainer : kind;
             var own = obj.ObjectSid;
             var head = PermissionOptionRules.IsPartitionHead(_owner._reader.Info, dn, kind);
             var tier0 = DelegationTier0.IsTier0Object(obj, _domain);
@@ -462,7 +473,8 @@ public sealed class DelegationReviewReader
                 rows.Add(Row(ace.Sid, ace, entryClass) with
                 {
                     Settings = settings,
-                    Removable = entryClass == DelegationEntryClass.Delegation && IsRemovable(ace),
+                    // A GPO's permissions have a second copy on its SYSVOL folder, which a removal here would not change.
+                    Removable = entryClass == DelegationEntryClass.Delegation && !gpo && IsRemovable(ace),
                 });
             }
 
@@ -470,7 +482,7 @@ public sealed class DelegationReviewReader
             {
                 ObjectDn = dn,
                 ObjectName = name,
-                ObjectKind = kind,
+                ObjectKind = rowKind,
                 TrusteeSid = sid,
                 Ace = ace,
                 Class = entryClass,

@@ -172,7 +172,8 @@ public sealed class DelegationPlanner
 
     /// <summary>
     /// Removes the chosen entries, one step per object: the DACL is read again and an entry that is gone is not planned. A
-    /// removed entry takes every identical explicit entry with it. Rows that are not removable are left out.
+    /// removed entry takes every identical explicit entry with it. Rows that are not removable are left out. A Group Policy
+    /// object is refused with an error: its SYSVOL folder follows its permissions only through its own permission tabs.
     /// </summary>
     /// <param name="entries">Rows of a review.</param>
     /// <param name="names">The principal names of the review by SID, for the preview.</param>
@@ -200,6 +201,14 @@ public sealed class DelegationPlanner
             if (current is null)
             {
                 objects.Add(Missing(dn));
+                continue;
+            }
+
+            // A review offers no removal there; this refuses the rows of any other caller.
+            if (DelegationReviewReader.IsGroupPolicy(current))
+            {
+                var refused = Error(IssueCodes.DelegationGroupPolicy, "The permissions of a Group Policy object are changed in its own tabs.", current.Name);
+                objects.Add(Object(current, [], [refused]) with { Kind = ObjectKind.GroupPolicyContainer });
                 continue;
             }
 

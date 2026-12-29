@@ -673,6 +673,32 @@ public sealed class CertificatesRequestPageTests
     }
 
     [Fact]
+    public async Task TheConnectionWindow_CanSeeAnUnwrittenPfx_AndAskForIt()
+    {
+        var h = await CertificatesHarness.CreateAsync(sigFiles: false);
+        using var _ = h;
+        h.Pki.Builder.AddCertificateRequestSample(h.Pki.Company, h.Pki.Sample);
+        h.Files.AddFolder(KeyFileSamples.Root);
+        using var window = h.WindowServices().CreateWindow(new PkiPageRequest(PkiPageKind.Request));
+        await window.InitializeAsync();
+        var page = Assert.IsType<CertificatesRequestPageViewModel>(window.CurrentPage);
+        Assert.False(window.HasUnwrittenPfx);
+        Assert.True(await window.ConfirmDiscardUnwrittenPfxAsync());
+
+        FillServer(page, "www.contoso.test");
+        FailTheMoveTo(h, PfxFile);
+        Run(h);
+        await page.PreviewCommand.ExecuteAsync(null);
+
+        Assert.True(window.HasUnwrittenPfx);
+        h.B2.Dialogs.ConfirmAnswers.Enqueue(false);
+        Assert.False(await window.ConfirmDiscardUnwrittenPfxAsync());
+        h.B2.Dialogs.ConfirmAnswers.Enqueue(true);
+        Assert.True(await window.ConfirmDiscardUnwrittenPfxAsync());
+        Assert.True(window.HasUnwrittenPfx); // only the answer: the bytes go when the window does
+    }
+
+    [Fact]
     public async Task ANewSession_ForgetsAResultThatNeedsNothing()
     {
         var (h, page, _) = await CreateAsync();

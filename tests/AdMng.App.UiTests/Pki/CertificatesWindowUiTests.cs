@@ -488,6 +488,55 @@ public sealed class CertificatesWindowUiTests
     });
 
     [Fact]
+    public Task TheConnectionWindow_AsksBeforeItCloses_WhileAServerPfxWasNotWritten() => WpfTestHost.RunAsync(async () =>
+    {
+        const string password = "Kontoso!Serwer#2026";
+        var fakes = new Fakes();
+        var dialogs = new ScriptedDialogService();
+        await using var context = await UiTestContext.CreateAsync("en", services =>
+        {
+            fakes.Register(services);
+            services.Replace(ServiceDescriptor.Scoped<ICertificateDialogs>(_ => new RunningDialogs()));
+            services.Replace(ServiceDescriptor.Scoped<IDialogService>(_ => dialogs));
+        });
+        var (window, page, view) = await ShowRequestPageAsync(context);
+        var main = await ShowMainAsync(context);
+        window.Owner = main; // as the window service shows it
+        var pfx = Path.Combine(KeyFileSamples.Root, "www.pfx");
+        fakes.Files.AddFolder(KeyFileSamples.Root);
+        fakes.Files.FailChange = operation =>
+            operation.StartsWith("Move ", StringComparison.Ordinal) && operation.EndsWith(" -> " + pfx, StringComparison.Ordinal)
+                ? KeyFileErrorKind.Locked
+                : null;
+
+        view.ServerRadio.IsChecked = true;
+        await LayoutAsync(window);
+        view.NameInputBox.Text = "www.contoso.test";
+        page.AddNameCommand.Execute(null);
+        page.SelectedTemplate = page.Templates.Single(t => t.Cn == CertificateRequestTemplates.Server);
+        view.FirstPasswordBox.Password = password;
+        view.RepeatPasswordBox.Password = password;
+        view.PfxPathBox.Text = pfx;
+        await LayoutAsync(window);
+        await page.PreviewCommand.ExecuteAsync(null);
+        Assert.True(page.HasUnwrittenPfx);
+
+        // "No" keeps both windows and the key.
+        dialogs.ConfirmAnswer = false;
+        Assert.False(await main.TryCloseAsync());
+        Assert.True(main.IsVisible);
+        Assert.True(window.IsVisible);
+        Assert.True(page.HasUnwrittenPfx);
+        Assert.Single(dialogs.Confirmations);
+
+        // "Yes" closes them.
+        dialogs.ConfirmAnswer = true;
+        Assert.True(await main.TryCloseAsync());
+        await UiTestSupport.WaitForIdleAsync();
+        context.AssertHealthy();
+    });
+
+    [Fact]
     public Task TheQrConverter_DrawsATextInMemory_AndNothingElse() => WpfTestHost.RunAsync(() =>
     {
         var converter = new QrCodeImageConverter();

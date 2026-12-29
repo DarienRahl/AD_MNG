@@ -164,6 +164,18 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
     }
 
     /// <summary>
+    /// <i>Wystaw certyfikat…</i> holds a <c>.pfx</c> it could not write (P2b): the only copy of a private key, lost with this
+    /// window. The connection window looks at it too, because closing it closes this window without asking.
+    /// </summary>
+    public bool HasUnwrittenPfx => PageOf(PkiPageKind.Request) is CertificatesRequestPageViewModel { HasUnwrittenPfx: true };
+
+    /// <summary>Asks whether to give up the unwritten <c>.pfx</c>; true when there is none or the operator gives it up.</summary>
+    public Task<bool> ConfirmDiscardUnwrittenPfxAsync() =>
+        PageOf(PkiPageKind.Request) is CertificatesRequestPageViewModel { HasUnwrittenPfx: true } request
+            ? request.ConfirmDiscardAsync()
+            : Task.FromResult(true);
+
+    /// <summary>
     /// The window's questions before it closes (3.4). While <i>Wystaw certyfikat…</i> holds a <c>.pfx</c> it could not write (P2b:
     /// it lives in this window and is lost with it), first the question to give it up – also while something else writes. Then a
     /// reminder while generated passwords were neither shown nor copied or keys are held – closing keeps everything in the
@@ -174,8 +186,7 @@ public sealed partial class CertificatesViewModel : WindowViewModelBase, IHasPag
     /// </summary>
     protected override async Task<bool> CanCloseCoreAsync()
     {
-        if (PageOf(PkiPageKind.Request) is CertificatesRequestPageViewModel { HasUnwrittenPfx: true } request
-            && !await request.ConfirmDiscardAsync().ConfigureAwait(true))
+        if (!await ConfirmDiscardUnwrittenPfxAsync().ConfigureAwait(true))
         {
             return false;
         }

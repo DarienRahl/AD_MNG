@@ -96,6 +96,10 @@ delegations can be ticked: an inherited entry, an owner, a default, provisioned,
 with a condition or flags the program cannot express cannot – the box of such a row says why. Rows hidden by a filter are
 not removed.
 
+An entry on a **Group Policy object** cannot be ticked either. The object's permissions are also set on its folder in
+SYSVOL, and the review changes only the directory: the members of a removed group would keep write access to the folder.
+Change them on the **Delegation** or **Scope** tab of the GPO (see [GROUP-POLICY.md](GROUP-POLICY.md)), which changes both.
+
 The preview reads the permissions again. An entry that is already gone is not planned, and removing one entry removes every
 identical explicit entry of the object. If the explicit entries of an object changed between the preview and the execution,
 that object is not written: read again. The domain's DNS name has to be typed for a Tier 0 object, for a trustee that is

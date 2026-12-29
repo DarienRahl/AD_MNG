@@ -1,6 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Delegation;
 using AdMng.Core.Directory;
+using AdMng.Core.Model;
 using AdMng.Core.Security;
 using AdMng.Core.SecurityView;
 using AdMng.Testing;
@@ -120,6 +121,22 @@ public class DelegationReviewReaderTests
         // The users' own entries (SELF, the change password of Everyone) are the schema defaults.
         Assert.DoesNotContain(review.Entries, e => e.ObjectDn == _company.LukaszWisniewski && e.Class == DelegationEntryClass.Delegation);
         Assert.Equal(0, review.ObjectsUnreadable);
+    }
+
+    [Fact]
+    public async Task GroupPolicyObject_ListsItsDelegation_ButDoesNotOfferToRemoveIt()
+    {
+        var gpo = _builder.AddGroupPolicy("Pulpit – ustawienia");
+        _builder.SetSecurityDescriptor(
+            gpo, DomainAdmins,
+            new FakeAce(FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag, DirectoryAccessMask.WriteProperty, _sample.HelpdeskSid));
+
+        var review = await ReadAsync(_builder.DomainDn);
+
+        var row = Assert.Single(review.Entries, e => e.ObjectDn == gpo);
+        Assert.Equal(DelegationEntryClass.Delegation, row.Class);
+        Assert.Equal(ObjectKind.GroupPolicyContainer, row.ObjectKind);
+        Assert.False(row.Removable); // the folder in SYSVOL would keep the right
     }
 
     [Fact]

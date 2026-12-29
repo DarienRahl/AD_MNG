@@ -1,5 +1,7 @@
 using System.Globalization;
+using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Directory;
+using AdMng.Core.Security;
 using AdMng.Presentation.Delegation;
 using AdMng.Presentation.Feedback;
 using AdMng.Testing;
@@ -120,6 +122,23 @@ public class DelegationReviewViewModelTests
             r.IsSelected = true;
             Assert.False(r.IsSelected);
         });
+    }
+
+    [Fact]
+    public async Task ARowOfAGroupPolicyObject_CannotBeChosen_AndSaysWhere()
+    {
+        var bed = await DelegationTestBed.CreateAsync();
+        var gpo = bed.B2.Builder.AddGroupPolicy("Pulpit – ustawienia");
+        bed.B2.Builder.SetSecurityDescriptor(
+            gpo, $"{bed.B2.Builder.DomainSid}-{WellKnownRids.DomainAdmins}",
+            new FakeAce(FakeAce.AccessAllowed, 0, DirectoryAccessMask.WriteProperty, bed.Sample.HelpdeskSid));
+
+        var review = await bed.ReadReviewAsync();
+
+        var row = Row(review, gpo, bed.Sample.HelpdeskSid);
+        Assert.Equal("Group Policy Object", row.ObjectKindText);
+        Assert.False(row.CanSelect);
+        Assert.Equal("Group Policy object: use its Delegation or Scope tab, which also updates SYSVOL.", row.BlockedReason);
     }
 
     [Fact]

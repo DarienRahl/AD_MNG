@@ -87,7 +87,7 @@ dopasowanego wiersza.
 **Kopiuj** i **Eksportuj CSV…** biorą wiersze widoczne na liście: stan, typ, nazwa, ścieżka w A, ścieżka w B, atrybut, nazwa
 LDAP, wartość w A i wartość w B – po jednym wierszu na każdy różniący się atrybut, po jednym dla pozostałych wierszy.
 
-**Zatrzymaj** (w wierszu stanu lub na przycisku) zostawia znalezione wiersze i informuje, że porównanie jest **niepełne**:
+**Zatrzymaj** w wierszu stanu albo **Anuluj** na przycisku zostawia znalezione wiersze i informuje, że porównanie jest **niepełne**:
 obiektów występujących tylko w A nie ma na liście, a pole *Tylko w A* nie ma liczby. Tak samo po błędzie odczytu.
 Kopiowanie i eksport są wyłączone do czasu pełnego porównania.
 

@@ -275,6 +275,24 @@ public class DelegationPlannerTests
     }
 
     [Fact]
+    public async Task Remove_RefusesAGroupPolicyObject_WhoseSysvolFolderItWouldNotChange()
+    {
+        var gpo = _builder.AddGroupPolicy("Pulpit – ustawienia");
+        _builder.SetSecurityDescriptor(
+            gpo, $"{_builder.DomainSid}-{WellKnownRids.DomainAdmins}",
+            new FakeAce(FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag, DirectoryAccessMask.WriteProperty, _sample.HelpdeskSid));
+        var rows = await RowsAsync(_builder.DomainDn, e => e.ObjectDn == gpo);
+
+        // Even a caller that says the row is removable gets no step.
+        var plan = await Planner.PlanRemoveAsync([.. rows.Select(r => r with { Removable = true })], null, Ct);
+
+        var target = Assert.Single(plan.Plan.Objects);
+        Assert.Empty(target.Changes);
+        var issue = Assert.Single(target.Issues);
+        Assert.Equal((IssueSeverity.Error, IssueCodes.DelegationGroupPolicy), (issue.Severity, issue.Code));
+    }
+
+    [Fact]
     public async Task Remove_AnEntryThatIsAlreadyGone_PlansNothing()
     {
         var rows = await RowsAsync(_company.CompanyOu, e => e.TrusteeSid == _sample.HelpdeskSid && e.ObjectDn == _company.CompanyOu);

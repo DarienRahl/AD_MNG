@@ -520,7 +520,7 @@ flowchart TB
     end
     subgraph C["Ścieżki równoległe"]
         direction LR
-        W["🟡 W · Sternik Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, E2: 🟡,<br/>część E3: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1, P2a, P4a: 🟡,<br/>część P3: 🟡)"] ~~~ NET["🟡 N · DNS i DHCP<br/>strefy, rekordy, zakresy<br/>(część N1, N2 i N4: 🟡)"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1, część R2: 🟡)"] ~~~ UIX["🟡 V · Odnowa interfejsu<br/>wygląd, animacje, ikony<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, E2: 🟡,<br/>część E3: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1, P2a, P4a: 🟡,<br/>część P2b i P3: 🟡)"] ~~~ NET["🟡 N · DNS i DHCP<br/>strefy, rekordy, zakresy<br/>(część N1, N2 i N4: 🟡)"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1, część R2: 🟡)"] ~~~ UIX["🟡 V · Odnowa interfejsu<br/>wygląd, animacje, ikony<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -2625,9 +2625,11 @@ anomalii i odczyt konfiguracji urzędu zostają w P4b.
   mobilnych (`msPKIAccountCredentials`, `msPKIDPAPIMasterKeys`) ani kluczy zarchiwizowanych w urzędzie (`userPKCS12`
   trafia do `SecretAttributes` obok już obecnych `msPKIAccountCredentials` i `msPKIDPAPIMasterKeys`, więc jest maskowany
   wszędzie, także w edytorze atrybutów, audycie i eksporcie); odzyskiwania kluczy przez agenta odzyskiwania kluczy (KRA)
-  nie ma w zakresie. Klucze nowych certyfikatów z kreatora *Wystaw certyfikat…* (P2b) powstają tylko w magazynie kluczy
-  Windows, na tokenie albo na hoście, który utworzył wniosek; klucze certyfikatów do podpisu wystawianych dla innych
-  osób (P2a) – tylko w pamięci programu, skąd trafiają wyłącznie do plików w folderze operatora.
+  nie ma w zakresie. W zbudowanej pierwszej części P2b klucz serwera powstaje tylko w pamięci programu i razem z
+  certyfikatem trafia wyłącznie do chronionego hasłem pliku `.pfx` wskazanego przez operatora; klucz z pliku żądania
+  zostaje tam, gdzie powstał. W planowanych rodzajach reszty P2b *dla siebie albo dla tego komputera* klucz powstaje tylko
+  w magazynie kluczy Windows albo na tokenie. Klucze certyfikatów do podpisu wystawianych dla innych osób (P2a) – tylko w
+  pamięci programu, skąd trafiają wyłącznie do plików w folderze operatora.
 - **Zmiany w AD przez plan zmian (zasada 5):** flagi i właściwości szablonów, ukierunkowane zmiany ACL akcją
   `ModifySecurity`, wystawianie szablonu na urzędzie (`certificateTemplates`), NTAuth, `msDS-OIDToGroupLink`,
   `userCertificate`, `altSecurityIdentities`, `msDS-KeyCredentialLink` – z podglądem, audytem i cofnięciem (stara

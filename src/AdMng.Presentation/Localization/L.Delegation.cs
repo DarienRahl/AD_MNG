@@ -158,6 +158,7 @@ public static partial class L
         public const string BlockedSetting = "Delegation.Blocked.Setting";
         public const string BlockedDefault = "Delegation.Blocked.Default";
         public const string BlockedUnsupported = "Delegation.Blocked.Unsupported";
+        public const string BlockedGroupPolicy = "Delegation.Blocked.GroupPolicy";
 
         /// <summary>A delegation whose trustee is not a domain principal.</summary>
         public const string NotDomainTrustee = "Delegation.Row.NotDomainTrustee";

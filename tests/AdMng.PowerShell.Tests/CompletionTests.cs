@@ -1,3 +1,4 @@
+using System.Management.Automation.Language;
 using AdMng.Core.PowerShell;
 
 namespace AdMng.PowerShell.Tests;
@@ -59,6 +60,30 @@ public sealed class CompletionTests
         var result = await session.CompleteAsync(input, cursor, TestContext.Current.CancellationToken);
 
         Assert.Empty(result.Matches);
+    }
+
+    /// <summary>
+    /// A container's DN is directory data, and PowerShell ends a single-quoted string at a typographic quote too: an OU named
+    /// <c>a’|calc #</c> must complete to one string, not to a command.
+    /// </summary>
+    [Theory]
+    [InlineData("OU=a\u2019|calc #,DC=contoso,DC=test")]
+    [InlineData("OU=\u2018x\u201A;calc\u201B,DC=contoso,DC=test")]
+    [InlineData("OU=O'Brien,DC=contoso,DC=test")]
+    public async Task A_completed_container_is_one_string_whatever_its_name_holds(string dn)
+    {
+        var context = new FakeWindowContext();
+        context.KnownContainers.Remember(dn);
+        await using var session = await TestSessions.CreateAsync(context);
+        const string Input = "Get-AdmUser -SearchBase ";
+
+        var result = await session.CompleteAsync(Input, Input.Length, TestContext.Current.CancellationToken);
+
+        var inserted = Assert.Single(result.Matches, m => m.ListText == dn).Text;
+        var script = Parser.ParseInput(Input + inserted, out _, out var errors);
+        Assert.Empty(errors);
+        var command = Assert.IsType<CommandAst>(Assert.Single(script.FindAll(a => a is CommandAst, searchNestedScriptBlocks: true)));
+        Assert.Equal(dn, Assert.IsType<StringConstantExpressionAst>(command.CommandElements[^1]).Value);
     }
 
     [Fact]

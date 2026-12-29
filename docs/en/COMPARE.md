@@ -84,7 +84,7 @@ or the context menu **Compare these two objects** opens the two-object window fo
 **Copy** and **Export CSV…** take the rows shown: state, type, name, path in A, path in B, attribute, LDAP name, value in
 A and value in B – one line for every differing attribute, one line for any other row.
 
-**Stop** (in the status line or on the button) keeps the rows found so far and says that the comparison is **not complete**:
+**Stop** in the status line or **Cancel** on the button keeps the rows found so far and says that the comparison is **not complete**:
 objects only in A are not listed, and the *Only in A* box has no number. The same after a failed read. Copy and export stay
 off until a complete run.
 

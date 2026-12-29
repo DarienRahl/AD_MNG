@@ -36884,6 +36884,9 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
   <data name="Issue.DelegationTier0Object" xml:space="preserve">
     <value>"{0}" is a privileged (Tier 0) object.</value>
   </data>
+  <data name="Issue.DelegationGroupPolicy" xml:space="preserve">
+    <value>"{0}" is a Group Policy object: change it on its Delegation or Scope tab, which also updates SYSVOL.</value>
+  </data>
   <data name="Delegation.Command.DelegateControl" xml:space="preserve">
     <value>Delegate Control…</value>
   </data>
@@ -37135,6 +37138,9 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
   </data>
   <data name="Delegation.Blocked.Unsupported" xml:space="preserve">
     <value>The entry has a condition or flags the program cannot express.</value>
+  </data>
+  <data name="Delegation.Blocked.GroupPolicy" xml:space="preserve">
+    <value>Group Policy object: use its Delegation or Scope tab, which also updates SYSVOL.</value>
   </data>
   <data name="Delegation.Row.NotDomainTrustee" xml:space="preserve">
     <value>May have been set by Windows setup or another product</value>

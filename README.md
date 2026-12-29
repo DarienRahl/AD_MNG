@@ -516,7 +516,7 @@ flowchart TB
     end
     subgraph C["Parallel tracks"]
         direction LR
-        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, E2: 🟡,<br/>part of E3: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1, P2a, P4a: 🟡,<br/>part of P3: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1, N2 and N4: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>AD change monitor"] ~~~ U["🟡 U · Account review, privileges,<br/>e-mail messages and correspondence<br/>via Outlook<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Team collaboration<br/>shared pins<br/>and object notes"] ~~~ K["🟡 K · Computers<br/>and Group Policy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Event logs<br/>reader and analysis<br/>(E1, E2: 🟡,<br/>part of E3: 🟡)"] ~~~ PKI["🟡 P · Certification authority<br/>(AD CS) and certificates<br/>(P1, P2a, P4a: 🟡,<br/>part of P2b and P3: 🟡)"] ~~~ NET["🟡 N · DNS and DHCP<br/>zones, records, scopes<br/>(part of N1, N2 and N4: 🟡)"] ~~~ PWSH["🟡 R · PowerShell window<br/>queries and scripts,<br/>writes through the change plan<br/>(R1, part of R2: 🟡)"] ~~~ UIX["🟡 V · Interface renewal<br/>look, motion, icons<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -2669,9 +2669,11 @@ the *Certificates* window); the anomaly view and reading the CA configuration re
   credentials (`msPKIAccountCredentials`, `msPKIDPAPIMasterKeys`) or keys archived on the CA (`userPKCS12` goes into
   `SecretAttributes` next to the `msPKIAccountCredentials` and `msPKIDPAPIMasterKeys` already there, so it is masked
   everywhere, also in the Attribute Editor, the audit and exports); key recovery through a key recovery agent (KRA) is
-  not in scope. The keys of new certificates from the *Issue certificate…* wizard (P2b) are created only in the Windows
-  key store, on a token or on the host that created the request; the keys of signing certificates issued for other
-  people (P2a) – only in the program's memory, from where they go only into the files in the operator's folder.
+  not in scope. In the built first part of P2b a server's key is made only in the program's memory and written, with the
+  certificate, only to the password-protected `.pfx` file the operator chooses; the key of a request file stays where it
+  was made. In the planned kinds of the rest of P2b *for yourself or for this computer* the key is created only in the
+  Windows key store or on a token. The keys of signing certificates issued for other people (P2a) – only in the
+  program's memory, from where they go only into the files in the operator's folder.
 - **Changes in AD through the change plan (rule 5):** template flags and properties, targeted ACL changes with the
   `ModifySecurity` action, issuing a template on a CA (`certificateTemplates`), NTAuth, `msDS-OIDToGroupLink`,
   `userCertificate`, `altSecurityIdentities`, `msDS-KeyCredentialLink` – with preview, audit and rollback (the old

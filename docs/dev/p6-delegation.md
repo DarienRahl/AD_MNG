@@ -137,6 +137,10 @@ Each entry gets one class. The first rule that matches wins.
 - A deny entry of a default trustee is not covered by rule 5, so it is listed.
 - An owner that is not a default trustee is a row *Owner*. It is never removable.
 - A conditional entry (callback type) or one with flags `AceSpec` cannot express is listed but not removable.
+- No entry of a Group Policy object (`objectClass` `groupPolicyContainer`; its `ObjectKind` from the classes is
+  `Container`) is removable: the GPO's SYSVOL folder carries a copy of these permissions, which only the GPO permission
+  editor keeps in step (`SyncGpoFolderSecurity`). Such a row has the kind `GroupPolicyContainer`, and `PlanRemoveAsync`
+  refuses the object with `DelegationGroupPolicy` whatever the rows say.
 - A real domain head and `AdminSDHolder` hold entries that Windows setup added beyond the schema default. Stage 1 does
   not guess them. They show as delegations. A row whose trustee is not a domain SID (`S-1-5-21-…`) carries the note *may
   have been set by Windows setup or another product*.

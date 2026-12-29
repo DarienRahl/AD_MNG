@@ -179,7 +179,7 @@ certificates whose files were not written belong to the connection window, not t
 - While the window itself is running something (e.g. an issuance run), closing asks only what to do with it, without
   this reminder – *Stop and close* stops at once.
 - An unwritten server `.pfx` (section 25.5) is different: it belongs to the *Certificates* window, which asks before it is
-  given up, also while the window is running something.
+  given up, also while the window is running something; a connection window that is being closed (and *Exit all*) asks too.
 - A connection window that is being closed and **Disconnect** ask the same way and offer *Deny these requests* (chapter
   20.2); after the answer the passwords and keys are dropped from memory.
 - When the window connects as another account or is disconnected, the passwords and keys are dropped too; a change of
@@ -1586,8 +1586,9 @@ The result stands above the form, with the buttons *Save certificate…*, *Save 
 *Open folder* and *New request*.
 
 **An unwritten `.pfx`** is the only copy of the key. The *Certificates* window asks before it closes whether to give it
-up; a disconnect, a change of domain controller and a reconnect keep it while the window stays open. **Closing the
-connection window does not ask** – the bytes are lost and the certificate has to be revoked and issued again.
+up; a disconnect, a change of domain controller and a reconnect keep it while the window stays open. Closing the
+connection window, or *Exit all*, asks the same. Once it is given up, the bytes are lost and the certificate has to be
+revoked and issued again.
 
 **The session log** holds the CA, the enrollment service object, the action, the template, the request ID, the state and
 the serial number – no names from the request and no paths. **Undo:** certificate issued → revocation (*unspecified*),

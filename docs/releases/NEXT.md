@@ -109,7 +109,8 @@ kontrolę…* i *Przegląd delegacji…*).
 - **Przegląd delegacji** czyta na żywo z kontrolera domeny okna wpisy dostępu, które nie są domyślne (bez wpisów
   domyślnych schematu, konfiguracji domeny, wbudowanych podmiotów i ustawień obsługiwanych przez program): podmiot, prawa
   słownie, czego dotyczą i na którym obiekcie są ustawione, z filtrami, grupowaniem i eksportem CSV. Zaznaczone jawne
-  wpisy można usunąć – przez plan zmian, z cofaniem.
+  wpisy można usunąć – przez plan zmian, z cofaniem. Wpisy na obiektach zasad grupy widać, ale zmienia się je na kartach
+  obiektu GPO, które aktualizują też SYSVOL.
 - **Potwierdzenia:** dla kontenerów i podmiotów warstwy 0, dla grup, w których są prawie wszyscy, oraz przy usuwaniu
   wpisów na obiektach warstwy 0 i wpisów podmiotów spoza domeny (np. *Everyone*) trzeba wpisać nazwę domeny, także przy
   cofaniu. Instrukcja:
@@ -127,6 +128,8 @@ kontrolę…* i *Przegląd delegacji…*).
   trafia tylko `.pfx` chroniony hasłem. Wysłanie przechodzi przez podgląd planu zmian i dziennik sesji, a wystawiony
   certyfikat zapiszesz z łańcuchem z AD jako `.pem`, `.p7b` albo `.cer` (**Zapisz certyfikat…**, także na stronie
   *W bazie urzędu*).
+- Gdy pliku `.pfx` nie udało się zapisać, przed porzuceniem go pyta zamykane okno *Certyfikaty*, a także zamykane okno
+  połączenia i *Zakończ program*.
 - Szablony, które pozwalają się logować albo nie biorą nazw z żądania, żądania z nazwą UPN albo SID oraz nazwy
   kontrolerów domeny i domeny są odrzucane. Klucz serwera i hasło nie trafiają do dziennika, ustawień ani magazynu
   Windows.
@@ -152,6 +155,9 @@ przed podglądem i przyciskiem *Wykonaj*.
   przywrócić: przepadają członkostwa w grupach, większość atrybutów i hasło. Z włączonym Koszem teksty się nie zmieniają.
 - **Cofanie zmian uprawnień** przywraca każdy usunięty wpis, także gdy ten sam podmiot ma szerszy wpis, który go
   obejmuje (dotąd taki wpis mógł nie wrócić).
+- **Uzupełnianie tabulatorem w oknie PowerShell** cytuje poprawnie nazwy wyróżniające z typograficznymi apostrofami (np.
+  ’). Dotąd taki znak w nazwie kontenera z katalogu kończył napis ujęty w apostrofy, a reszta nazwy stawała się częścią
+  polecenia.
 - **Gdy nie da się odczytać listy kontrolerów domeny,** nieudane logowania, źródło blokady konta, historia z dzienników DC,
   przeglądarka dzienników, sprawdzenie gotowości, dokładne ostatnie logowanie i *Sprawdź na wszystkich DC* mówią to wprost,
   podają, który kontroler domeny sprawdzono, i niczego nie twierdzą o całej domenie – także w plikach CSV i HTML. Do
@@ -202,7 +208,10 @@ now warn first that the object cannot be restored in full. When the list of doma
 log tabs, the readiness check and the exact-last-logon and lock-state checks now say so, name the domain controller checked
 and claim nothing about the whole domain (up to {{PREVIOUS}} a result from one domain controller looked like one from all).
 Deleting accounts after quarantine deletes nothing when, just before it runs, fewer domain controllers can be asked about
-the last logon than for the plan.
+the last logon than for the plan. Undoing a permission change now puts back every removed entry, also when a wider entry
+of the same principal covers it. Tab completion in the PowerShell window now quotes distinguished names that hold a
+typographic apostrophe (for example ’): up to {{PREVIOUS}} such a character in a container's name ended the quoted string
+and the rest of the name became part of the command.
 
 *Hardening readiness* (*Tools → Hardening readiness…*,
 [EVENT-LOGS.md, chapter 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EVENT-LOGS.md#7-hardening-readiness))
@@ -223,14 +232,16 @@ export. Read only apart from that wizard; not yet run against a Windows domain.
 
 *Delegate Control…* and *Delegation review…* (context menu of an OU and the domain, *Action*, command palette) grant ADUC's
 common tasks to users, groups and computers with the exact entries shown first, and list the access entries that are not
-defaults, with filters and CSV export, removing chosen ones; both write only through a change plan with preview, conflict
+defaults, with filters and CSV export, removing chosen ones (entries on Group Policy objects are changed on the GPO's own
+tabs, which also update SYSVOL); both write only through a change plan with preview, conflict
 check and undo, and ask for the domain's name for Tier 0 containers and principals (also tried against the Samba lab, not
 yet against a Windows domain; [DELEGATION.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DELEGATION.md)).
 
 **One certificate from a request file or for a server.** The *Certificates* window has a new page, *Issue a
 certificate…*: open a PKCS#10 request made on any system and see which templates of the CA take it, or make a new key for
 a web server or computer and get only a password-protected `.pfx`. Sending goes through the change-plan preview and the
-session log; the issued certificate can be saved with its chain. Templates that could sign in, user identities in a
+session log; the issued certificate can be saved with its chain. When the `.pfx` could not be written, closing the
+*Certificates* window or the connection window asks before giving it up. Templates that could sign in, user identities in a
 request and names of domain controllers are refused.
 
 In the PowerShell window, `New-AdmUser`, `New-AdmGroup`, `New-AdmOrganizationalUnit`, `New-AdmContact` and

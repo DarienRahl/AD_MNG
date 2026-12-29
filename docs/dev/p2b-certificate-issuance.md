@@ -148,7 +148,9 @@ pending → denial.
 
 The Certificates window asks about unwritten `.pfx` bytes before it closes, also while something else writes. A
 disconnect, a change of DC or a reconnect keeps them while the window stays open (the result then has no link into the CA
-database of the other session). Limit: closing the connection window does not ask; the bytes are lost, and the
+database of the other session). The connection window asks too before it closes (also *Exit all*): it closes the windows
+it owns without their questions, so `MainWindow` looks for a `CertificatesViewModel` with `HasUnwrittenPfx` among them and
+calls `ConfirmDiscardUnwrittenPfxAsync` after the question about running work. Given up, the bytes are lost and the
 certificate is revoked and issued again.
 
 ## 7. Types

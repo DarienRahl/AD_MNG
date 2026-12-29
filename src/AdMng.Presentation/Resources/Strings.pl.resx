@@ -36884,6 +36884,9 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
   <data name="Issue.DelegationTier0Object" xml:space="preserve">
     <value>„{0}” to uprzywilejowany obiekt warstwy 0 (Tier 0).</value>
   </data>
+  <data name="Issue.DelegationGroupPolicy" xml:space="preserve">
+    <value>„{0}” to obiekt zasad grupy: zmień go na karcie „Delegowanie” lub „Zakres” tego obiektu – tam zmienia się też SYSVOL.</value>
+  </data>
   <data name="Delegation.Command.DelegateControl" xml:space="preserve">
     <value>Deleguj kontrolę…</value>
   </data>
@@ -37135,6 +37138,9 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
   </data>
   <data name="Delegation.Blocked.Unsupported" xml:space="preserve">
     <value>Wpis ma warunek lub flagi, których program nie potrafi wyrazić.</value>
+  </data>
+  <data name="Delegation.Blocked.GroupPolicy" xml:space="preserve">
+    <value>Obiekt zasad grupy: użyj jego karty „Delegowanie” lub „Zakres” – tam zmienia się też SYSVOL.</value>
   </data>
   <data name="Delegation.Row.NotDomainTrustee" xml:space="preserve">
     <value>Mógł zostać ustawiony przez instalator systemu Windows lub inny produkt</value>

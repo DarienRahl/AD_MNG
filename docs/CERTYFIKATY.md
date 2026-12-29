@@ -178,7 +178,7 @@ których pliki się nie zapisały, należą do okna połączenia, nie do okna *C
 - Gdy okno samo coś właśnie wykonuje (np. przebieg wystawiania), pyta przy zamykaniu tylko o to, co z tym zrobić, bez
   tego przypomnienia – *Zatrzymaj i zamknij* zatrzymuje od razu.
 - Niezapisany plik `.pfx` serwera (rozdział 25.5) jest inny: należy do okna *Certyfikaty*, które pyta przed jego
-  porzuceniem, także gdy coś właśnie wykonuje.
+  porzuceniem, także gdy coś właśnie wykonuje; pyta też zamykane okno połączenia (i *Zakończ program*).
 - Zamykane okno połączenia i **Rozłącz** pytają tak samo i proponują *Odrzuć te żądania* (rozdział 20.2); po odpowiedzi
   hasła i klucze są usuwane z pamięci.
 - Gdy okno połączy się innym kontem albo zostanie rozłączone, hasła i klucze też są usuwane; zmiana kontrolera domeny
@@ -1576,8 +1576,8 @@ Wynik stoi nad formularzem, z przyciskami *Zapisz certyfikat…*, *Zapisz plik .
 *Otwórz folder* i *Nowe żądanie*.
 
 **Niezapisany `.pfx`** jest jedyną kopią klucza. Okno *Certyfikaty* pyta przed zamknięciem, czy go porzucić; rozłączenie,
-zmiana kontrolera domeny i ponowne połączenie go nie usuwają, dopóki okno jest otwarte. **Zamknięcie okna połączenia nie
-pyta** – bajty przepadają, a certyfikat trzeba odwołać i wystawić od nowa.
+zmiana kontrolera domeny i ponowne połączenie go nie usuwają, dopóki okno jest otwarte. Tak samo pyta zamykane okno
+połączenia i *Zakończ program*. Po porzuceniu pliku bajty przepadają, a certyfikat trzeba odwołać i wystawić od nowa.
 
 **Dziennik sesji** ma urząd, obiekt usługi rejestracji, akcję, szablon, identyfikator żądania, stan i numer seryjny –
 bez nazw z żądania i bez ścieżek. **Cofnięcie:** certyfikat wystawiony → odwołanie (*nieokreślony*), żądanie oczekujące →

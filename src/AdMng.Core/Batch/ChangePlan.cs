@@ -539,6 +539,12 @@ public static class IssueCodes
 
     /// <summary>Removal: the object ({0} its name) is Tier 0.</summary>
     public const string DelegationTier0Object = "DelegationTier0Object";
+
+    /// <summary>
+    /// Removal: the object ({0} its name) is a Group Policy object, whose SYSVOL folder follows its permissions only through
+    /// its own permission tabs.
+    /// </summary>
+    public const string DelegationGroupPolicy = "DelegationGroupPolicy";
 }
 
 /// <summary>One step for one object. Steps of an object run sequentially in list order.</summary>

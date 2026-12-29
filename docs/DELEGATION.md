@@ -74,7 +74,7 @@ uprawnień nie udało się odczytać, są liczone.
 konfiguracji domeny (Account Operators i Print Operators na `CN=Users` i `CN=Computers`, Group Policy Creator Owners na
 `CN=Policies`), nie dotyczy wbudowanego podmiotu (SYSTEM, SELF, tożsamości twórcy i właściciela, Administrators,
 Domain Admins, Enterprise Admins, Schema Admins, Key Admins, kontrolery domeny, sam obiekt) i nie jest ustawieniem
-obsługiwanym przez program (ochrona przed przypadkowym usunięciem, *użytkownik nie może zmienić hasła*, *kierownik może
+obsługiwanym przez program (ochrona przed przypadkowym usunięciem, *użytkownik nie może zmienić hasła*, *Menedżer może
 aktualizować listę członków* – zob. [HELPDESK.md](HELPDESK.md#5-opcje-uprawnień)). Na liście są też wpisy, które zakres
 dziedziczy z góry, z ich źródłem, oraz właściciel spoza wbudowanych podmiotów. Prawdziwy nagłówek domeny i `AdminSDHolder`
 mają wpisy dodane przez instalator systemu Windows lub produkt taki jak Exchange: widać je jako delegacje, a podmiot,
@@ -95,6 +95,10 @@ Zaznacz wiersze do usunięcia (spacja na wierszu), a potem **Usuń zaznaczone…
 delegacjami: wpisu odziedziczonego, właściciela, wpisu domyślnego, z konfiguracji domeny, wbudowanego podmiotu lub
 obsługiwanego przez program ani wpisu z warunkiem lub flagami, których program nie potrafi wyrazić, zaznaczyć się nie da –
 pole takiego wiersza mówi dlaczego. Wiersze ukryte filtrem nie są usuwane.
+
+Nie da się też zaznaczyć wpisu na **obiekcie zasad grupy**. Uprawnienia takiego obiektu są też ustawione na jego folderze
+w SYSVOL, a przegląd zmienia tylko katalog: członkowie usuniętej grupy zachowaliby prawo zapisu w tym folderze. Zmień je
+na karcie **Delegowanie** lub **Zakres** obiektu GPO (zob. [ZASADY-GRUPY.md](ZASADY-GRUPY.md)), która zmienia jedno i drugie.
 
 Podgląd odczytuje uprawnienia ponownie. Wpisu, którego już nie ma, plan nie obejmuje, a usunięcie jednego wpisu usuwa
 wszystkie identyczne jawne wpisy obiektu. Jeśli jawne wpisy obiektu zmieniły się między podglądem a wykonaniem, obiekt nie
