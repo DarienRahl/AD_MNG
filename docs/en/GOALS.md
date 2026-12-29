@@ -51,7 +51,7 @@ The exact wording, with the few exceptions, is in the [developer notes](../../CL
 
 ## Where we are
 
-Version **1.2.0**, the twenty-second release. In order: the console (0.1.0), Sternik Watchdog (0.2.0) and its Linux service
+Version **1.3.0**, the twenty-third release. In order: the console (0.1.0), Sternik Watchdog (0.2.0) and its Linux service
 with Debian packages (0.3.0), account review and e-mail messages to users (0.4.0), account privileges and several
 domains in separate windows (0.5.0), computers and Group Policy in the tree (0.6.0), Correspondence through Outlook
 (0.7.0, 0.9.1), the Administrative Templates editor (0.8.0), "what will the computer get" (0.9.0), GPO security settings
@@ -64,12 +64,16 @@ interface renewal, [SETTINGS.md](SETTINGS.md)). Version 1.0.0 comes before the p
 decided so on 8 December 2026; both are goals after 1.0 (below). The Microsoft Store edition comes after 1.0.0, in
 a release of its own. Then 1.1.0 with the *Certificates* window (signing certificates for many people and work with the
 certification authority), and 1.2.0 with DNS zones and records, more wizards and tools for many objects, reports, the
-history from DC logs, repairs of certificate templates and the rarer property tabs.
+history from DC logs, repairs of certificate templates and the rarer property tabs, and 1.3.0 with Exchange attributes,
+deleting accounts after quarantine, the hardening readiness analysis, DHCP servers, comparing objects and organizational
+units, delegating control, certificates from a request file and for servers, and creating objects and resetting
+passwords from the PowerShell window.
 
 On the [roadmap](../../README.md#-roadmap) phase 0 is done. Marked 🟡 – implemented, waiting for a pilot on Windows
 Server AD – are phases 1 and 2, creating multiple accounts, assigning RFID cards and finding the owner of a card from
-phase 3, the AD Recycle Bin from phase 4, the tracks W, U, K and E, the stages P1, P2a + P4a and R1, stages V1, V2 and
-V5a of the interface renewal and stage S (stabilization and pilot readiness). The releases are not signed yet.
+phase 3, the AD Recycle Bin from phase 4, delegating control from phase 6, the tracks W, U, K and E, the stages P1,
+P2a + P4a and R1 and the first parts of P2b, P3 and R2, the first parts of track N (DNS and DHCP), stages V1, V2 and V5a
+of the interface renewal and stage S (stabilization and pilot readiness). The releases are not signed yet.
 
 ## Goals of the next releases (proposal)
 

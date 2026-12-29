@@ -50,7 +50,7 @@ Dokładne brzmienie, z nielicznymi wyjątkami, jest w [notatkach dla deweloperó
 
 ## Gdzie jesteśmy
 
-Wersja **1.2.0**, dwudzieste drugie wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
+Wersja **1.3.0**, dwudzieste trzecie wydanie. Po kolei: konsola (0.1.0), Sternik Watchdog (0.2.0) i jego usługa dla Linuksa
 z pakietami Debiana (0.3.0), przegląd kont i wiadomości e-mail do użytkowników (0.4.0), uprawnienia kont i kilka domen
 w osobnych oknach (0.5.0), komputery i zasady grupy w drzewie (0.6.0), Korespondencja przez Outlooka (0.7.0, 0.9.1),
 edytor szablonów administracyjnych (0.8.0), „co dostanie komputer” (0.9.0), ustawienia zabezpieczeń GPO (0.10.0),
@@ -63,12 +63,16 @@ odnowy interfejsu, [USTAWIENIA.md](USTAWIENIA.md)). Wersja 1.0.0 wychodzi przed 
 tak zdecydował właściciel 8 grudnia 2026; jedno i drugie to cele po wersji 1.0 (niżej). Wersja ze sklepu Microsoft Store
 pojawi się po wersji 1.0.0, w osobnym wydaniu. Potem: 1.1.0 z oknem *Certyfikaty* (certyfikaty do podpisu dla wielu
 osób i praca z urzędem certyfikacji) i 1.2.0 ze strefami i rekordami DNS, kolejnymi kreatorami i narzędziami do wielu
-obiektów, raportami, historią z dzienników DC, naprawą szablonów certyfikatów i rzadszymi kartami właściwości.
+obiektów, raportami, historią z dzienników DC, naprawą szablonów certyfikatów i rzadszymi kartami właściwości, a
+1.3.0 z atrybutami Exchange, usuwaniem kont po kwarantannie, analizą gotowości na utwardzenie, serwerami DHCP,
+porównywaniem obiektów i jednostek organizacyjnych, delegowaniem kontroli, certyfikatami z pliku żądania i dla serwerów
+oraz tworzeniem obiektów i resetem haseł w oknie PowerShell.
 
 Na [roadmapie](../README.pl.md#-roadmapa) faza 0 jest zrobiona. Oznaczone 🟡 – zaimplementowane, czekają na pilotaż na
 Windows Server AD – są fazy 1 i 2, zakładanie wielu kont, przypisywanie kart RFID i wyszukiwanie właściciela karty z
-fazy 3, Kosz AD z fazy 4, ścieżki W, U, K i E, etapy P1, P2a + P4a i R1, etapy V1, V2 i V5a odnowy interfejsu oraz etap
-S (stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
+fazy 3, Kosz AD z fazy 4, delegowanie kontroli z fazy 6, ścieżki W, U, K i E, etapy P1, P2a + P4a i R1 oraz pierwsze
+części P2b, P3 i R2, pierwsze części ścieżki N (DNS i DHCP), etapy V1, V2 i V5a odnowy interfejsu oraz etap S
+(stabilizacja i gotowość do pilotażu). Wydania nie są jeszcze podpisane.
 
 ## Cele najbliższych wydań (propozycja)
 
