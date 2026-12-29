@@ -12,10 +12,6 @@
 
 {{DOWNLOADS}}
 
-## Nowe: <!-- TODO: nazwa funkcji -->
-
-<!-- TODO: **Gdzie:** wejścia w interfejsie, potem lista najważniejszych możliwości i link do instrukcji w docs/ (z tagiem v{{VERSION}}) -->
-
 ## Inne zmiany
 
 <!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
@@ -42,4 +38,4 @@
 
 ## English summary
 
-<!-- TODO: one paragraph in English: "Sternik AD {{VERSION}} adds ...", links to docs/en with the tag v{{VERSION}} -->
+Sternik AD {{VERSION}} adds the features below; they are tested against a fake directory, not yet on a Windows domain.
