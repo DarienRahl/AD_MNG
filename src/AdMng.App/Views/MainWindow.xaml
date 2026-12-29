@@ -29,6 +29,8 @@
         xmlns:rdv="clr-namespace:AdMng.App.Readiness"
         xmlns:dnsz="clr-namespace:AdMng.Presentation.DnsZones;assembly=AdMng.Presentation"
         xmlns:dnsv="clr-namespace:AdMng.App.DnsZones"
+        xmlns:dhcp="clr-namespace:AdMng.Presentation.Dhcp;assembly=AdMng.Presentation"
+        xmlns:dhcpv="clr-namespace:AdMng.App.Dhcp"
         Title="{Binding WindowTitle, Mode=OneWay}"
         Width="1360"
         Height="840"
@@ -579,6 +581,7 @@
         <MenuItem b:CommandMenu.Id="tools.readiness" />
         <MenuItem b:CommandMenu.Id="tools.dns" />
         <MenuItem b:CommandMenu.Id="tools.dnsReview" />
+        <MenuItem b:CommandMenu.Id="tools.dhcp" />
         <!-- P1 PKI menu (W5): the pki.* items -->
         <MenuItem x:Name="PkiMenu" Header="{l:Tr Pki.MenuHeader}">
           <MenuItem b:CommandMenu.Id="pki.overview" />
@@ -1009,6 +1012,32 @@
                         ToolTip="{l:Tr Commands.CloseTab}" />
               </StackPanel>
             </DataTemplate>
+            <!-- DHCP servers, a server and its leases (track N). -->
+            <DataTemplate DataType="{x:Type dhcp:DhcpDocumentBase}">
+              <StackPanel Orientation="Horizontal" ToolTip="{Binding Title, Mode=OneWay}">
+                <c:ObjectIconView Margin="0,0,6,0"
+                                  VerticalAlignment="Center"
+                                  Icon="{Binding Icon, Mode=OneWay}"
+                                  Size="16" />
+                <TextBlock MaxWidth="220"
+                           VerticalAlignment="Center"
+                           Text="{Binding Title, Mode=OneWay}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Margin="4,0,0,0"
+                           FontSize="10"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Style="{StaticResource Ad.GlyphText}"
+                           Text="{x:Static c:Glyphs.Refresh}"
+                           Visibility="{Binding IsLoading, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                <Button Margin="6,0,0,0"
+                        AutomationProperties.Name="{l:Tr Commands.CloseTab}"
+                        Click="OnCloseTabClick"
+                        Content="{x:Static c:Glyphs.Close}"
+                        Focusable="False"
+                        Style="{StaticResource Ad.SmallIconButton}"
+                        ToolTip="{l:Tr Commands.CloseTab}" />
+              </StackPanel>
+            </DataTemplate>
             <!-- Gotowość środowiska (stage S). -->
             <DataTemplate DataType="{x:Type rd:ReadinessDocumentViewModel}">
               <StackPanel Orientation="Horizontal" ToolTip="{Binding Title, Mode=OneWay}">
@@ -1178,6 +1207,16 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type dnsz:DnsReviewDocumentViewModel}">
               <dnsv:DnsReviewView />
+            </DataTemplate>
+            <!-- DHCP (track N): the authorised servers, one server with its scopes, the leases of a scope or of a search. -->
+            <DataTemplate DataType="{x:Type dhcp:DhcpServersDocumentViewModel}">
+              <dhcpv:DhcpServersView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type dhcp:DhcpServerDocumentViewModel}">
+              <dhcpv:DhcpServerView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type dhcp:DhcpLeasesDocumentViewModel}">
+              <dhcpv:DhcpLeasesView />
             </DataTemplate>
           </ItemsControl.Resources>
         </ItemsControl>

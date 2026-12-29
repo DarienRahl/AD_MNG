@@ -36168,4 +36168,453 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Domain controllers</value>
   </data>
   <!-- Track E – hardening readiness : end -->
+  <!-- Track N – DHCP : begin -->
+  <data name="Dhcp.ServersTitle" xml:space="preserve">
+    <value>DHCP servers</value>
+  </data>
+  <data name="Dhcp.ServerTitle" xml:space="preserve">
+    <value>DHCP server {0}</value>
+  </data>
+  <data name="Dhcp.LeasesTitle" xml:space="preserve">
+    <value>Leases {0} – {1}</value>
+  </data>
+  <data name="Dhcp.SearchTitle" xml:space="preserve">
+    <value>DHCP search – {0}</value>
+  </data>
+  <data name="Dhcp.Command" xml:space="preserve">
+    <value>DHCP servers…</value>
+  </data>
+  <data name="Dhcp.OpenServerCommand" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Dhcp.CheckServersCommand" xml:space="preserve">
+    <value>Check servers</value>
+  </data>
+  <data name="Dhcp.RefreshCommand" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Dhcp.ExportCsv" xml:space="preserve">
+    <value>Export CSV…</value>
+  </data>
+  <data name="Dhcp.ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Dhcp.ShowLeasesCommand" xml:space="preserve">
+    <value>Show leases</value>
+  </data>
+  <data name="Dhcp.SearchLeasesCommand" xml:space="preserve">
+    <value>Search leases</value>
+  </data>
+  <data name="Dhcp.LeaseSearch" xml:space="preserve">
+    <value>Host name, IP address or MAC address</value>
+  </data>
+  <data name="Dhcp.LeaseSearchHint" xml:space="preserve">
+    <value>Looks in the leases and reservations of every scope of this server.</value>
+  </data>
+  <data name="Dhcp.AllStates" xml:space="preserve">
+    <value>All lease states</value>
+  </data>
+  <data name="Dhcp.FilterServersPlaceholder" xml:space="preserve">
+    <value>Filter by name, address or status</value>
+  </data>
+  <data name="Dhcp.FilterScopesPlaceholder" xml:space="preserve">
+    <value>Filter by address, name or description</value>
+  </data>
+  <data name="Dhcp.FilterLeasesPlaceholder" xml:space="preserve">
+    <value>Filter by host name, IP address or MAC address</value>
+  </data>
+  <data name="Dhcp.ReadOnlyNote" xml:space="preserve">
+    <value>Read only: nothing is changed in Active Directory or on a server.</value>
+  </data>
+  <data name="Dhcp.Findings" xml:space="preserve">
+    <value>Findings</value>
+  </data>
+  <data name="Dhcp.ServerOptions" xml:space="preserve">
+    <value>Server options</value>
+  </data>
+  <data name="Dhcp.ScopeOptions" xml:space="preserve">
+    <value>Options of the selected scope</value>
+  </data>
+  <data name="Dhcp.FilterShown" xml:space="preserve">
+    <value>Shown: {0} of {1}</value>
+  </data>
+  <data name="Dhcp.NoValue" xml:space="preserve">
+    <value>–</value>
+  </data>
+  <data name="Dhcp.Percent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="Dhcp.Days" xml:space="preserve">
+    <value>{0} d</value>
+  </data>
+  <data name="Dhcp.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Dhcp.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Dhcp.Column.Server" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Dhcp.Column.Addresses" xml:space="preserve">
+    <value>IP addresses</value>
+  </data>
+  <data name="Dhcp.Column.Computer" xml:space="preserve">
+    <value>Computer</value>
+  </data>
+  <data name="Dhcp.Column.ListedIn" xml:space="preserve">
+    <value>Listed in</value>
+  </data>
+  <data name="Dhcp.Column.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Dhcp.Column.Scopes" xml:space="preserve">
+    <value>Scopes</value>
+  </data>
+  <data name="Dhcp.Column.NearlyFull" xml:space="preserve">
+    <value>Full or nearly full</value>
+  </data>
+  <data name="Dhcp.Column.Scope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="Dhcp.Column.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Dhcp.Column.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Dhcp.Column.SubnetMask" xml:space="preserve">
+    <value>Subnet mask</value>
+  </data>
+  <data name="Dhcp.Column.Range" xml:space="preserve">
+    <value>Address range</value>
+  </data>
+  <data name="Dhcp.Column.Superscope" xml:space="preserve">
+    <value>Superscope</value>
+  </data>
+  <data name="Dhcp.Column.State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Dhcp.Column.LeaseDuration" xml:space="preserve">
+    <value>Lease duration</value>
+  </data>
+  <data name="Dhcp.Column.Utilisation" xml:space="preserve">
+    <value>In use (%)</value>
+  </data>
+  <data name="Dhcp.Column.InUse" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Dhcp.Column.Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Dhcp.Column.Reserved" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="Dhcp.Column.Pending" xml:space="preserve">
+    <value>Pending offers</value>
+  </data>
+  <data name="Dhcp.Column.Finding" xml:space="preserve">
+    <value>Finding</value>
+  </data>
+  <data name="Dhcp.Column.Option" xml:space="preserve">
+    <value>Option</value>
+  </data>
+  <data name="Dhcp.Column.Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Dhcp.Column.Origin" xml:space="preserve">
+    <value>Set on</value>
+  </data>
+  <data name="Dhcp.Column.Class" xml:space="preserve">
+    <value>Class or policy</value>
+  </data>
+  <data name="Dhcp.Column.Address" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="Dhcp.Column.Mac" xml:space="preserve">
+    <value>MAC address or client ID</value>
+  </data>
+  <data name="Dhcp.Column.HostName" xml:space="preserve">
+    <value>Host name</value>
+  </data>
+  <data name="Dhcp.Column.ReservationName" xml:space="preserve">
+    <value>Reservation</value>
+  </data>
+  <data name="Dhcp.Column.Expiry" xml:space="preserve">
+    <value>Expires</value>
+  </data>
+  <data name="Dhcp.NoName" xml:space="preserve">
+    <value>(no name)</value>
+  </data>
+  <data name="Dhcp.CannotOpen.NoName" xml:space="preserve">
+    <value>Active Directory gives only an address for this entry. Kerberos needs the name of the server.</value>
+  </data>
+  <data name="Dhcp.CannotOpen.BadName" xml:space="preserve">
+    <value>The name of this entry is not a DNS host name, so it cannot be opened.</value>
+  </data>
+  <data name="Dhcp.Computer.NoName" xml:space="preserve">
+    <value>No name</value>
+  </data>
+  <data name="Dhcp.Computer.NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="Dhcp.Computer.Found" xml:space="preserve">
+    <value>Computer found</value>
+  </data>
+  <data name="Dhcp.Computer.DomainController" xml:space="preserve">
+    <value>Domain controller</value>
+  </data>
+  <data name="Dhcp.Computer.Disabled" xml:space="preserve">
+    <value>Account disabled</value>
+  </data>
+  <data name="Dhcp.Computer.Missing" xml:space="preserve">
+    <value>No computer object</value>
+  </data>
+  <data name="Dhcp.Check.NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="Dhcp.Check.Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="Dhcp.Check.Answers" xml:space="preserve">
+    <value>Answers</value>
+  </data>
+  <data name="Dhcp.Check.Hint" xml:space="preserve">
+    <value>Press “Check servers” to see which servers answer and which scopes are full or nearly full.</value>
+  </data>
+  <data name="Dhcp.Status.Reading" xml:space="preserve">
+    <value>Reading “{0}”</value>
+  </data>
+  <data name="Dhcp.Status.Working" xml:space="preserve">
+    <value>{0}…</value>
+  </data>
+  <data name="Dhcp.Status.Stage" xml:space="preserve">
+    <value>{0} – {1}…</value>
+  </data>
+  <data name="Dhcp.Status.ReadFailed" xml:space="preserve">
+    <value>Could not read “{0}”</value>
+  </data>
+  <data name="Dhcp.Status.Stopped" xml:space="preserve">
+    <value>{0} was stopped: the tab may not show everything. Press “{1}” to read it again.</value>
+  </data>
+  <data name="Dhcp.Status.ConnectionChanged" xml:space="preserve">
+    <value>The connection of this window changed. No server is contacted until you press “{0}”.</value>
+  </data>
+  <data name="Dhcp.Status.OtherForest" xml:space="preserve">
+    <value>This server was opened from the list of another forest, so it is not contacted. Open it again from “{0}”.</value>
+  </data>
+  <data name="Dhcp.Status.StageServers" xml:space="preserve">
+    <value>authorised servers</value>
+  </data>
+  <data name="Dhcp.Status.StageScopes" xml:space="preserve">
+    <value>scopes and options</value>
+  </data>
+  <data name="Dhcp.Status.StageLeases" xml:space="preserve">
+    <value>scopes read: {0} of {1}, addresses found: {2}</value>
+  </data>
+  <data name="Dhcp.Status.Checking" xml:space="preserve">
+    <value>Checking DHCP servers: {0}</value>
+  </data>
+  <data name="Dhcp.Status.CheckProgress" xml:space="preserve">
+    <value>Checked: {0} of {1}</value>
+  </data>
+  <data name="Dhcp.Status.CheckDone" xml:space="preserve">
+    <value>Servers checked: {0}, answered: {1}, did not answer: {2}, other errors: {3}.</value>
+  </data>
+  <data name="Dhcp.Status.CheckStopped" xml:space="preserve">
+    <value>The check was stopped after {0} of {1} servers. Press “{2}” to check again.</value>
+  </data>
+  <data name="Dhcp.Status.ScopesFailed" xml:space="preserve">
+    <value>Scopes that could not be read: {0}.</value>
+  </data>
+  <data name="Dhcp.Note.ContainerMissing" xml:space="preserve">
+    <value>This forest has no CN=NetServices container, so no DHCP server is authorised in Active Directory.</value>
+  </data>
+  <data name="Dhcp.Note.Unreadable" xml:space="preserve">
+    <value>Entries of the server list that could not be read: {0}.</value>
+  </data>
+  <data name="Dhcp.Note.ComputerLookupFailed" xml:space="preserve">
+    <value>The computer objects could not be read: their state is not checked.</value>
+  </data>
+  <data name="Dhcp.Note.CatalogUnavailable" xml:space="preserve">
+    <value>The global catalog could not be used: computers of other domains are not checked.</value>
+  </data>
+  <data name="Dhcp.Summary.Servers" xml:space="preserve">
+    <value>Authorised servers: {0}</value>
+  </data>
+  <data name="Dhcp.NoServers" xml:space="preserve">
+    <value>No DHCP server is authorised in Active Directory.</value>
+  </data>
+  <data name="Dhcp.NoServersMatch" xml:space="preserve">
+    <value>No server matches the filter.</value>
+  </data>
+  <data name="Dhcp.FileName.Servers" xml:space="preserve">
+    <value>DHCP servers – {0}</value>
+  </data>
+  <data name="Dhcp.ScopeOptionsNone" xml:space="preserve">
+    <value>Select a scope to see its options.</value>
+  </data>
+  <data name="Dhcp.ScopeOptionsReading" xml:space="preserve">
+    <value>Reading the options…</value>
+  </data>
+  <data name="Dhcp.ScopeOptionsFailed" xml:space="preserve">
+    <value>Could not read the options of this scope. {0}</value>
+  </data>
+  <data name="Dhcp.Summary.Scopes" xml:space="preserve">
+    <value>Scopes: {0} · full: {1} · nearly full: {2} · disabled: {3}</value>
+  </data>
+  <data name="Dhcp.NoScopes" xml:space="preserve">
+    <value>This server has no IPv4 scope.</value>
+  </data>
+  <data name="Dhcp.NoScopesMatch" xml:space="preserve">
+    <value>No scope matches the filter.</value>
+  </data>
+  <data name="Dhcp.FileName.Scopes" xml:space="preserve">
+    <value>DHCP scopes – {0}</value>
+  </data>
+  <data name="Dhcp.ScopeHeading" xml:space="preserve">
+    <value>Scope {0}</value>
+  </data>
+  <data name="Dhcp.SearchHeading" xml:space="preserve">
+    <value>Search for “{0}” in all scopes</value>
+  </data>
+  <data name="Dhcp.Summary.Leases" xml:space="preserve">
+    <value>Addresses: {0} · reserved: {1}</value>
+  </data>
+  <data name="Dhcp.Summary.Search" xml:space="preserve">
+    <value>Found: {0} · scopes searched: {1} of {2}</value>
+  </data>
+  <data name="Dhcp.NoLeases" xml:space="preserve">
+    <value>No lease or reservation in this scope.</value>
+  </data>
+  <data name="Dhcp.NothingFound" xml:space="preserve">
+    <value>No lease or reservation of this server matches the search.</value>
+  </data>
+  <data name="Dhcp.NoLeasesMatch" xml:space="preserve">
+    <value>No address matches the filter.</value>
+  </data>
+  <data name="Dhcp.FileName.Leases" xml:space="preserve">
+    <value>DHCP leases – {0}</value>
+  </data>
+  <data name="Dhcp.LeaseState.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Dhcp.LeaseState.Offered" xml:space="preserve">
+    <value>Offered</value>
+  </data>
+  <data name="Dhcp.LeaseState.Declined" xml:space="preserve">
+    <value>Declined (address conflict)</value>
+  </data>
+  <data name="Dhcp.LeaseState.Expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Dhcp.LeaseState.ActiveReservation" xml:space="preserve">
+    <value>Reservation, active</value>
+  </data>
+  <data name="Dhcp.LeaseState.InactiveReservation" xml:space="preserve">
+    <value>Reservation, not active</value>
+  </data>
+  <data name="Dhcp.LeaseState.NoLease" xml:space="preserve">
+    <value>Reservation without a lease</value>
+  </data>
+  <data name="Dhcp.ScopeState.Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Dhcp.ScopeState.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Dhcp.ScopeState.Inactive" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Dhcp.ScopeLabel" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Dhcp.Finding.OnServer" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Dhcp.Finding.ScopeFull" xml:space="preserve">
+    <value>Scope {0} is full: no free address.</value>
+  </data>
+  <data name="Dhcp.Finding.ScopeNearlyFull" xml:space="preserve">
+    <value>Scope {0} is nearly full: {1} in use, free addresses: {2}.</value>
+  </data>
+  <data name="Dhcp.Finding.ScopeDisabled" xml:space="preserve">
+    <value>Scope {0} is disabled.</value>
+  </data>
+  <data name="Dhcp.Finding.ServerNotAnswering" xml:space="preserve">
+    <value>{0} does not answer.</value>
+  </data>
+  <data name="Dhcp.Finding.ServerWithoutComputer" xml:space="preserve">
+    <value>{0} is authorised in Active Directory but has no computer object.</value>
+  </data>
+  <data name="Dhcp.ShortFinding.Full" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="Dhcp.ShortFinding.NearlyFull" xml:space="preserve">
+    <value>Nearly full</value>
+  </data>
+  <data name="Dhcp.ShortFinding.Disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Dhcp.Severity.Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="Dhcp.Severity.Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Dhcp.Severity.Error" xml:space="preserve">
+    <value>Problem</value>
+  </data>
+  <data name="Dhcp.Origin.Server" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Dhcp.Origin.Scope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="Dhcp.Error.Unreachable" xml:space="preserve">
+    <value>The server does not answer.</value>
+  </data>
+  <data name="Dhcp.Error.WinRmNotAvailable" xml:space="preserve">
+    <value>WinRM is not available on the server.</value>
+  </data>
+  <data name="Dhcp.Error.AuthenticationFailed" xml:space="preserve">
+    <value>Kerberos authentication failed.</value>
+  </data>
+  <data name="Dhcp.Error.AccessDenied" xml:space="preserve">
+    <value>Access denied.</value>
+  </data>
+  <data name="Dhcp.Error.Timeout" xml:space="preserve">
+    <value>The server did not answer in time.</value>
+  </data>
+  <data name="Dhcp.Error.Cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="Dhcp.Error.NotSupported" xml:space="preserve">
+    <value>The DHCP server cannot be read from here.</value>
+  </data>
+  <data name="Dhcp.Error.Failed" xml:space="preserve">
+    <value>Reading the DHCP server failed.</value>
+  </data>
+  <data name="Dhcp.Hint.Unreachable" xml:space="preserve">
+    <value>Check that the server is on, that its DNS name resolves and that the firewall lets you in.</value>
+  </data>
+  <data name="Dhcp.Hint.WinRmNotAvailable" xml:space="preserve">
+    <value>Enable WinRM by Group Policy (service, listener, firewall rule).</value>
+  </data>
+  <data name="Dhcp.Hint.AuthenticationFailed" xml:space="preserve">
+    <value>Check the SPN of the server (HTTP/ or WSMAN/), the clocks and that the account is a domain account; NTLM is never used.</value>
+  </data>
+  <data name="Dhcp.Hint.AccessDenied" xml:space="preserve">
+    <value>The account of this window needs to be in DHCP Users on the server (to read) and to be allowed to use WinRM and WMI there.</value>
+  </data>
+  <data name="Dhcp.Hint.Timeout" xml:space="preserve">
+    <value>Raise the timeout in the settings (Computers) or try again.</value>
+  </data>
+  <data name="Dhcp.Hint.NotSupported" xml:space="preserve">
+    <value>Reading needs Sternik AD on Windows, the name of the server (not an address), a Windows account or a typed domain account (not an LDAP simple bind) and the DHCP tools on the server.</value>
+  </data>
+  <data name="Dhcp.Hint.Failed" xml:space="preserve">
+    <value>See the Windows event log of the server.</value>
+  </data>
+  <!-- Track N – DHCP : end -->
 </root>

@@ -87,7 +87,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         Pki.Certificates.IIssuanceSession? issuance = null,
         Pki.Certificates.CertificateFeatures? certificateFeatures = null,
         DnsZones.DnsViewModelFactory? dns = null,
-        PasteList.BasketService? basket = null)
+        PasteList.BasketService? basket = null,
+        Dhcp.DhcpViewModelFactory? dhcp = null)
     {
         _lists = lists ?? throw new ArgumentNullException(nameof(lists));
         Tree = tree ?? throw new ArgumentNullException(nameof(tree));
@@ -111,6 +112,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         _eventLogs = eventLogs;
         _readinessFactory = readinessFactory;
         _dns = dns;
+        _dhcp = dhcp;
 
         // P2a + P4a (docs/dev/p-certificate-services.md 3.4, 3.12): the connection's Certyfikaty window and issuance state.
         _pkiNavigator = pkiNavigator;
@@ -130,6 +132,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         AttachEventLogs();
         AttachPki();
         AttachDns();
+        AttachDhcp();
         AttachObjectLocator(locator);
         Sessions.SessionChanged += OnSessionChanged;
         Settings.Changed += OnSettingsChanged;
@@ -673,6 +676,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable, IHas
         DetachEventLogs();
         DetachPki();
         DetachDns();
+        DetachDhcp();
         DetachObjectLocator();
         _activities.PropertyChanged -= OnActivitiesChanged;
         _views.Changed -= OnViewsChanged;

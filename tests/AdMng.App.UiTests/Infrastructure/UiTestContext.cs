@@ -20,7 +20,8 @@ namespace AdMng.App.UiTests.Infrastructure;
 /// in-memory sample company of <see cref="FakeDirectoryBuilder"/>), SYSVOL (an empty <see cref="FakeSysvolFileReader"/>,
 /// so that no test reaches \\dc01.contoso.test over the network; a test replaces it with its own; the Group Policy views
 /// write to <see cref="Sysvol"/>) and the settings folder (a temporary directory); the computer remote client, tool
-/// launcher, ping and DNS resolver are fakes (K1), so are Outlook, its signatures and the U1 Outlook transport (U5).
+/// launcher, ping and DNS resolver are fakes (K1), so are the DHCP client (N4), Outlook, its signatures and the U1 Outlook
+/// transport (U5).
 /// Motion is forced off (<see cref="MotionService.ForceOff"/>). Unhandled UI exceptions are recorded instead of shown.
 /// Create and dispose it on the UI thread.
 /// </summary>
@@ -126,6 +127,10 @@ internal sealed class UiTestContext : IAsyncDisposable
             UseFake<IOutlookClient>(services, new FakeOutlookClient());
             UseFake<IOutlookSignatureSource>(services, new FakeOutlookSignatureSource());
             UseFake<IOutlookUserMessageTransportFactory>(services, new FakeOutlookUserMessageTransportFactory());
+
+            // DHCP (track N): no test reads a server over WinRM - a fake client that no server answers, unless the test
+            // registered its own instance above.
+            UseFake<Core.Dhcp.IDhcpClient>(services, new FakeDhcpClient());
 
             // AD CS (P1): no test opens a TLS connection to a DC or fetches an AIA / CDP / OCSP URL - fakes, unless the test
             // registered its own instance above. No PKI sample is seeded here (tests that need one call AddPublicKeySample).

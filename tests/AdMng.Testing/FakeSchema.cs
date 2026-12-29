@@ -95,6 +95,8 @@ public static partial class FakeSchema
             ExtendForExchangeRecipients(attributes, classes, recipientsOutsideCatalog);
         }
 
+        ExtendForDhcp(attributes, classes, schemaNamingContext);
+
         // Last: nCName and crossRef may come from the bulk creation additions above.
         ExtendForDns(attributes, classes, schemaNamingContext);
         return new SchemaCatalog(attributes, classes, CreateDisplayNames());

@@ -57,6 +57,7 @@ public sealed partial class ShellViewModel
         SendMessageCommand, CompareWithConnectionCommand, .. ComputerStateCommands, .. CorrespondenceStateCommands, .. EventLogStateCommands,
         .. PkiStateCommands,
         .. DnsStateCommands,
+        .. DhcpStateCommands,
         .. BulkCreateStateCommands,
         .. CardsStateCommands,
         .. CopyUserStateCommands,

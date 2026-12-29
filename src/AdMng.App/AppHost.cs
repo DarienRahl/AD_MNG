@@ -2,6 +2,7 @@ using System.Windows.Threading;
 using AdMng.App.Computers;
 using AdMng.App.Connections;
 using AdMng.App.Correspondence;
+using AdMng.App.Dhcp;
 using AdMng.App.EventLogs;
 using AdMng.App.GroupPolicy;
 using AdMng.App.Localization;
@@ -256,6 +257,9 @@ public static class AppHost
 
         // ---- Computers, K1: review, remote actions over WinRM, local tools (opened through ToolWindows / DialogService) ----
         services.AddAdMngComputersApp();
+
+        // ---- DHCP servers, track N stage N4: the read-only CIM client (AdMng.Remote); the documents are tabs of the main window ----
+        services.AddAdMngDhcpApp();
 
         // ---- Dzienniki zdarzeń, track E: the Windows reader (AdMng.EventLogs); the documents are tabs of the main window ----
         services.AddAdMngEventLogsApp();

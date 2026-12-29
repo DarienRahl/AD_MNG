@@ -66,6 +66,20 @@ obiektów, imporcie CSV, arkuszu i planie zmian okna PowerShell.
   nie są sprawdzane; nazw pól nowszych zdarzeń 4768 i 4769 oraz kolejności danych 2886–2889 nie potwierdzono na
   domenie Windows.
 
+## Nowe: serwery DHCP (tylko odczyt)
+
+**Gdzie:** *Narzędzia → Serwery DHCP…* (także w palecie poleceń).
+
+- lista serwerów DHCP z autoryzacją w Active Directory, porównana z obiektami komputerów, bez łączenia się z serwerami;
+- **Sprawdź serwery** (najwyżej cztery naraz, można zatrzymać) i uwagi: zakres pełny, prawie pełny lub wyłączony, serwer
+  nie odpowiada, brak obiektu komputera;
+- dla wybranego serwera zakresy IPv4 z wykorzystaniem, opcje serwera i zakresu, dzierżawy i rezerwacje oraz wyszukiwanie
+  po nazwie hosta, adresie IP lub MAC we wszystkich zakresach; eksport CSV;
+- niczego nie zmienia w AD ani na serwerze; serwery są odczytywane przez CIM i WinRM z kontem okna.
+
+Nie próbowano na serwerze DHCP Windows i nikt jeszcze nie widział tych kart na ekranie. Instrukcja:
+[DHCP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DHCP.md).
+
 ## Inne zmiany
 
 - **Usuwanie bez Kosza usługi Active Directory.** Gdy Kosz nie jest włączony (albo nie udało się odczytać jego stanu),
@@ -86,6 +100,7 @@ obiektów, imporcie CSV, arkuszu i planie zmian okna PowerShell.
 ## Znane ograniczenia
 
 <!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
+- Serwery DHCP: nie próbowano na serwerze DHCP Windows; tylko IPv4; program nie zmienia ani nie autoryzuje serwerów.
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
 
 ## Co dalej
@@ -118,3 +133,8 @@ reads the Security and Directory Service logs of every domain controller and the
 working without RC4, NTLMv1 or unsigned LDAP: DES and RC4 tickets, accounts without AES, NTLM and NTLMv1 logons and LDAP
 clients that do not sign, with coverage and audit gaps stated, proposed fixes as text and a CSV export. Read only; not yet
 run against a Windows domain.
+
+DHCP servers, read only (*Tools → DHCP servers…*): authorised servers from AD, IPv4 scopes with utilisation, options,
+leases and reservations over CIM and WinRM, a search by host name, IP or MAC address, findings and CSV export; nothing is
+changed. No Windows DHCP server was tried. Guide:
+[DHCP.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DHCP.md).

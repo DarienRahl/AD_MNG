@@ -64,6 +64,8 @@ internal static class ConnectionLifetimes
         typeof(Presentation.DnsZones.IDnsDialogs),
         typeof(Presentation.DnsZones.DnsZonesServices),
         typeof(Presentation.DnsZones.DnsViewModelFactory),
+        typeof(Presentation.Dhcp.DhcpServices),
+        typeof(Presentation.Dhcp.DhcpViewModelFactory),
         typeof(Presentation.Pki.Certificates.IPkiNavigator),
         typeof(Presentation.Pki.Certificates.ICertificateDialogs),
         typeof(Presentation.Pki.Certificates.CaSessionCache),

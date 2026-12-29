@@ -213,6 +213,7 @@ internal static partial class SmokeTest
         await RenderEventLogsAsync(main).ConfigureAwait(true);
         await RenderReadinessAsync(main).ConfigureAwait(true);
         await RenderDnsAsync(main, services).ConfigureAwait(true);
+        await RenderDhcpAsync(main, services).ConfigureAwait(true);
         await RenderPkiAsync(main, services).ConfigureAwait(true);
         await RenderPkiSecurityAsync(services).ConfigureAwait(true);
         await RenderCertificatesAsync(services).ConfigureAwait(true);

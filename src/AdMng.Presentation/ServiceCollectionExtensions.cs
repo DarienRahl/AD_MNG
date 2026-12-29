@@ -13,6 +13,7 @@ using AdMng.Presentation.Connection;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Correspondence;
 using AdMng.Presentation.Dialogs;
+using AdMng.Presentation.Dhcp;
 using AdMng.Presentation.DnsZones;
 using AdMng.Presentation.Errors;
 using AdMng.Presentation.EventLogs;
@@ -96,6 +97,9 @@ public static class ServiceCollectionExtensions
 
         // DNS zones and records (Track N, docs/dev/n-dns-dhcp.md 5.2): the window's services and document factory.
         services.AddAdMngDnsZones();
+
+        // DHCP, read only (Track N, docs/dev/n4-dhcp-read.md 5): the window's services and document factory.
+        services.AddAdMngDhcp();
 
         // One connection window = one DI scope (design note docs/dev/multi-window.md 2.2): its session, change bus, audit
         // log, executor, activities and everything built on them. Never resolved from the root provider. A host that

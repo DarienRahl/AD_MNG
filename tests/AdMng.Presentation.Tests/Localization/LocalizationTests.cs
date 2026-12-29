@@ -105,6 +105,18 @@ public partial class LocalizationTests
         keys.AddRange(L.CertificatesInventory.AllKeys());
         keys.AddRange(L.CertificatesWindow.AllKeys());
 
+        // Track N, stage N4 (docs/dev/n4-dhcp-read.md 5): the computer states, scope states, findings, severities, option origins
+        // and errors of a server (no hint for a cancellation).
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpComputerState>().Select(L.Dhcp.ComputerKey));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpScopeState>().Select(L.Dhcp.ScopeStateKey));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpFindingKind>().SelectMany(k => new[] { L.Dhcp.FindingKey(k), L.Dhcp.ShortFindingKey(k) }));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpFindingSeverity>().Select(L.Dhcp.SeverityKey));
+        keys.AddRange(Enum.GetValues<Core.Dhcp.DhcpOptionOrigin>().Select(L.Dhcp.OriginKey));
+        keys.AddRange(Enum.GetValues<Core.Computers.Remote.RemoteErrorKind>().Select(L.Dhcp.ErrorKey));
+        keys.AddRange(Enum.GetValues<Core.Computers.Remote.RemoteErrorKind>()
+            .Where(k => k != Core.Computers.Remote.RemoteErrorKind.Cancelled)
+            .Select(L.Dhcp.HintKey));
+
         var en = Neutral;
         var pl = PolishEntries;
         Assert.Equal([], keys.Where(k => !en.ContainsKey(k)));
