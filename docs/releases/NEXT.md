@@ -3,9 +3,17 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: co w tej wersji najważniejsze (pogrubione nazwy funkcji) -->
+W tej wersji: **atrybuty Exchange odbiorców**, **usuwanie kont po kwarantannie**, **gotowość na utwardzenie** (kto przestanie
+działać bez RC4, NTLMv1 i niepodpisanego LDAP), **serwery DHCP** (tylko odczyt), **porównywanie obiektów i jednostek
+organizacyjnych**, **delegowanie kontroli z przeglądem delegacji**, **certyfikat z pliku żądania albo dla serwera** oraz
+**tworzenie obiektów i reset haseł w oknie PowerShell**. Poprawione są też dwa błędy wcześniejszych wersji: wynik z jednego
+kontrolera domeny mógł wyglądać jak wynik z całej domeny (gdy nie dało się odczytać listy kontrolerów), a uzupełnianie
+tabulatorem w oknie PowerShell mogło zamienić część specjalnie dobranej nazwy z katalogu w polecenie.
 
-> **Przed pilotażem ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server; po pilotażu nadaj ramce inny tytuł albo ją usuń -->
+> **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym katalogu,
+> a testy interfejsu przechodzą na Windows w CI. Nowych okien i kart nikt jeszcze nie oglądał na ekranie, a **na domenie
+> Windows Server żadnej z nich jeszcze nie uruchamiano** – także z Exchange, serwerem DHCP i urzędem certyfikacji
+> przedsiębiorstwa.
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
@@ -46,8 +54,7 @@ obiektów, imporcie CSV, arkuszu i planie zmian okna PowerShell.
   Active Directory; gdy Kosz jest wyłączony, okno ostrzega i pyta jeszcze raz.
 - Instrukcja: [WIZARDS.md, rozdział
   5.7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/WIZARDS.md#57-usuwanie-po-kwarantannie).
-- Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows; testy interfejsu tego okna nie zostały jeszcze
-  uruchomione.
+- Sprawdzone testami na fałszywym katalogu i testami interfejsu na Windows, jeszcze nie w domenie Windows.
 
 ## Nowe: gotowość na utwardzenie
 
@@ -178,13 +185,23 @@ przed podglądem i przyciskiem *Wykonaj*.
 
 ## Znane ograniczenia
 
-<!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
+- Atrybuty Exchange: nie sprawdzone w domenie z Exchange; polecenia okna PowerShell sprawdzają zajętość adresów tylko
+  w domenie okna (*Podgląd* planu – w całym lesie).
+- Usuwanie po kwarantannie: obiekty przywróci tylko Kosz usługi Active Directory.
+- Gotowość na utwardzenie: tylko kontrolery domeny; nazwy pól nowszych zdarzeń 4768 i 4769 oraz kolejność danych
+  zdarzeń 2886–2889 nie są potwierdzone na Windows.
 - Serwery DHCP: nie próbowano na serwerze DHCP Windows; tylko IPv4; program nie zmienia ani nie autoryzuje serwerów.
+- Delegowanie: tylko jednostki organizacyjne i domena; zadań nie porównano z ADUC w prawdziwej domenie.
+- Certyfikaty z żądania i dla serwera: nie sprawdzone z urzędem przedsiębiorstwa.
+- PowerShell: nowych obiektów nie można jeszcze użyć w tym samym planie, a nowa jednostka organizacyjna nie jest
+  chroniona przed przypadkowym usunięciem.
 - Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
 
 ## Co dalej
 
-<!-- TODO: następne kroki z ROADMAP.md (albo usuń ten rozdział) -->
+- Pilotaż na domenie Windows Server według [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
+- Dalsze etapy z [roadmapy](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/README.pl.md#-roadmapa): m.in. odnowa
+  interfejsu (V3), kolejne etapy DNS i DHCP, certyfikatów oraz delegowania.
 
 ## English summary
 
