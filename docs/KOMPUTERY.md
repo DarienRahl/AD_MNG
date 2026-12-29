@@ -65,7 +65,10 @@ wszystkie fakty o zaznaczonym komputerze, ustalenia raportów i wiersz katalogu.
 - *Właściwości*, *Edycja zbiorcza…*, *Eksportuj CSV…* (plik wskazany przez operatora, separator i kodowanie z ustawień
   programu – domyślnie separator z ustawień regionalnych, ochrona przed formułami, kolumna DN).
 - *Dokładne ostatnie logowanie* – `lastLogon` z każdego kontrolera domeny (do 500 komputerów, najwyżej 4 kontrolery
-  naraz). Komputer, który okazuje się aktywny, znika z raportów nieaktywności. Gdy zaznaczenie lub lista ma więcej niż
+  naraz). Komputer, który okazuje się aktywny, znika z raportów nieaktywności. Gdy nie da się odczytać listy kontrolerów
+  domeny, zapytany zostaje tylko kontroler okna (także przez *Sprawdź na wszystkich DC* na karcie *Stan*): kolumna
+  dopisuje wtedy *innych DC nie zapytano*, a wiersz stanu podaje ten kontroler. Gdy nie odpowie żaden, lista i karta
+  zostawiają to, co pokazywały. Gdy zaznaczenie lub lista ma więcej niż
   500 komputerów, okno najpierw pyta, czy sprawdzić tylko pierwsze 500 w bieżącej kolejności, a wynik podaje, ile
   komputerów sprawdzono z ilu. Kontroler domeny, z którego nie udało się odczytać, wynik wymienia razem z powodem
   (np. *Nie udało się odczytać z: dc02.contoso.test (Odmowa dostępu).*), bo kontroler, który odmówił, to nie to samo co

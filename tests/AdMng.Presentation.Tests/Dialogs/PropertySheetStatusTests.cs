@@ -1,13 +1,18 @@
 using System.ComponentModel;
 using System.Globalization;
 using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Audit;
 using AdMng.Core.Batch;
+using AdMng.Core.Csv;
 using AdMng.Core.Directory;
 using AdMng.Core.Model;
 using AdMng.Presentation.Changes;
+using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.PropertySheets;
+using AdMng.Presentation.Tests.AccountReview;
+using AdMng.Presentation.Tests.Connection;
 using AdMng.Presentation.Tests.TestDoubles;
 using AdMng.Testing;
 
@@ -740,7 +745,15 @@ public class PropertySheetStatusTests
     [Fact]
     public async Task TheCheckOnAllDomainControllers_OfTheAccountTab_IsAnOperationOfThatPage()
     {
-        var (sheet, harness) = await OpenAsync(c => c.JanKowalski);
+        // As in the app: a connector for the other DCs, and the domain's list of them can be read.
+        var harness = await B2Harness.CreateAsync();
+        DomainControllerSeed.Add(harness.Session, "dc01.contoso.test");
+        var factory = new DialogViewModelFactory(
+            harness.Services, harness.Engines, harness.Views, harness.AuditLog, new AuditLogExporter(new CsvCodec()), harness.PowerShell,
+            harness.Theme, connector: new ServerConnector(harness));
+        var sheet = factory.CreatePropertySheet(harness.Company.JanKowalski);
+        await sheet.InitializeAsync();
+        Assert.Null(sheet.LoadError);
         var account = Assert.IsType<FieldsPageViewModel>(Assert.Single(sheet.Pages, p => p.Key == L.Pages.Account));
         var state = Assert.Single(account.Fields.OfType<AccountStatusFieldViewModel>());
         sheet.SelectedPage = account;

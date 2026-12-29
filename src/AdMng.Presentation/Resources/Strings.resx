@@ -7243,6 +7243,12 @@ Anyone who can read the file can see these values - store it securely and delete
   <data name="AccountReview.ExactOn" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="AccountReview.ExactOnAskedOnly" xml:space="preserve">
+    <value>{0} ({1}; other DCs not asked)</value>
+  </data>
+  <data name="AccountReview.NeverOnAskedOnly" xml:space="preserve">
+    <value>never on {0} (other DCs not asked)</value>
+  </data>
   <data name="AccountReview.ManagerDisabledValue" xml:space="preserve">
     <value>{0} (disabled)</value>
   </data>
@@ -7552,6 +7558,18 @@ Anyone who can read the file can see these values - store it securely and delete
   <data name="AccountStatus.ExactNever" xml:space="preserve">
     <value>Exact last logon: never on any DC</value>
   </data>
+  <data name="AccountStatus.ExactNeverOnAnswered" xml:space="preserve">
+    <value>Exact last logon: none on the domain controllers that answered</value>
+  </data>
+  <data name="AccountStatus.DcListNotRead" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so only {0} was asked.</value>
+  </data>
+  <data name="AccountStatus.NotLockedOnAsked" xml:space="preserve">
+    <value>Not locked out on {0}; it may be locked out on another domain controller.</value>
+  </data>
+  <data name="AccountStatus.ExactNeverOnAsked" xml:space="preserve">
+    <value>Exact last logon: none on {0}</value>
+  </data>
   <data name="AccountStatus.DomainControllerFailed" xml:space="preserve">
     <value>{0} did not answer: {1}</value>
   </data>
@@ -7837,6 +7855,9 @@ Anyone who can read the file can see these values - store it securely and delete
   <data name="Computers.Status.ExactNotAnswered" xml:space="preserve">
     <value>Not every domain controller answered: {0}</value>
   </data>
+  <data name="Computers.Status.ExactNotListed" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so only {0} was asked</value>
+  </data>
   <data name="Computers.Status.NotRead" xml:space="preserve">
     <value>not read yet</value>
   </data>
@@ -7992,6 +8013,12 @@ Anyone who can read the file can see these values - store it securely and delete
   </data>
   <data name="ComputerReview.ExactOn" xml:space="preserve">
     <value>{0} ({1})</value>
+  </data>
+  <data name="ComputerReview.ExactOnAskedOnly" xml:space="preserve">
+    <value>{0} ({1}; other DCs not asked)</value>
+  </data>
+  <data name="ComputerReview.NeverOnAskedOnly" xml:space="preserve">
+    <value>never on {0} (other DCs not asked)</value>
   </data>
   <data name="ComputerReview.Never" xml:space="preserve">
     <value>never</value>
@@ -18824,6 +18851,27 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   <data name="EvtLog.ReportTitle" xml:space="preserve">
     <value>Event logs – {0}</value>
   </data>
+  <data name="EvtLog.DcListUnread" xml:space="preserve">
+    <value>The list of domain controllers could not be read. Checked only: {0}. Other domain controllers may exist, and nothing can be said about them.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadSummary" xml:space="preserve">
+    <value>checked only: {0} (the list of domain controllers could not be read)</value>
+  </data>
+  <data name="EvtLog.DcCheckedOnly" xml:space="preserve">
+    <value>Checked only: {0}.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadNothing" xml:space="preserve">
+    <value>No log was read completely, and the list of domain controllers could not be read, so nothing can be said.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadRelays" xml:space="preserve">
+    <value>Other domain controllers cannot be recognised among the sources: one that only relayed attempts looks like a client.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadSources" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so {0} is the only domain controller listed. There may be others; add one by its full DNS name.</value>
+  </data>
+  <data name="EvtLog.NoRecordsListUnknown" xml:space="preserve">
+    <value>No event matches the query in what was read from {0}. The list of domain controllers could not be read, so this does not show that no domain controller has such an event.</value>
+  </data>
   <data name="EvtLock.Title" xml:space="preserve">
     <value>Lockout source – {0}</value>
   </data>
@@ -18865,6 +18913,15 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   </data>
   <data name="EvtLock.NoLockout" xml:space="preserve">
     <value>No lockout in the window.</value>
+  </data>
+  <data name="EvtLock.NotLockedNowListUnknown" xml:space="preserve">
+    <value>The account is not locked on {0}. The list of domain controllers could not be read, so it may be locked on another one.</value>
+  </data>
+  <data name="EvtLock.NoLockoutListUnknown" xml:space="preserve">
+    <value>No lockout in the window on {0}. The list of domain controllers could not be read, so there may be one on another.</value>
+  </data>
+  <data name="EvtLock.NoSourcesListUnknown" xml:space="preserve">
+    <value>No source of failed attempts was found in what could be read from {0}. The list of domain controllers could not be read, so this does not show that there is none.</value>
   </data>
   <data name="EvtLock.Policy" xml:space="preserve">
     <value>Lockout threshold: {0} bad passwords within {1}; locked for {2} ({3}).</value>
@@ -19108,6 +19165,9 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   </data>
   <data name="EvtFail.NoFindings" xml:space="preserve">
     <value>No findings in this window.</value>
+  </data>
+  <data name="EvtFail.NoFindingsListUnknown" xml:space="preserve">
+    <value>No findings in what could be read from {0}. The list of domain controllers could not be read, so this does not show that there is no attack.</value>
   </data>
   <data name="EvtFail.NoMatches" xml:space="preserve">
     <value>No finding passes the filters.</value>
@@ -20295,6 +20355,12 @@ The journal holds keyed hashes of the addresses (never the addresses), the send 
   </data>
   <data name="Readiness.DcNotListed" xml:space="preserve">
     <value>{0} is not listed in the sites of the configuration partition, so its role cannot be told.</value>
+  </data>
+  <data name="Readiness.DcListNotRead" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so the role of {0} cannot be told.</value>
+  </data>
+  <data name="Readiness.RemedyDcList" xml:space="preserve">
+    <value>Check that your account can read the configuration partition (CN=Sites), then check again.</value>
   </data>
   <data name="Readiness.Title.GlobalCatalog" xml:space="preserve">
     <value>Global catalog</value>
@@ -26425,6 +26491,9 @@ Type {2} to confirm.</value>
   <data name="AccountReview.Status.ExactNotRead" xml:space="preserve">
     <value>Could not read from: {0}.</value>
   </data>
+  <data name="AccountReview.Status.ExactNotListed" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so only {0} was asked. Accounts that are active after all: {1}.</value>
+  </data>
   <data name="AccountReview.Status.ExactStopped" xml:space="preserve">
     <value>Reading the exact last logon was stopped: the list was not changed. Press “{0}” to read it again.</value>
   </data>
@@ -27045,6 +27114,9 @@ Type {2} to confirm.</value>
   </data>
   <data name="ComputerReview.Status.ExactNotRead" xml:space="preserve">
     <value>Could not read from: {0}.</value>
+  </data>
+  <data name="ComputerReview.Status.ExactNotListed" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so only {0} was asked. Computers that were active after all: {1}.</value>
   </data>
   <data name="ComputerReview.Status.ExactStopped" xml:space="preserve">
     <value>Reading the exact last logon was stopped: the list was not changed. Press “{0}” to read it again.</value>
@@ -34383,6 +34455,24 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
   <data name="EvtHist.NoLogonsIncomplete" xml:space="preserve">
     <value>No logon events were found in what could be read ({0} of {1} domain controllers). The reading is incomplete, so this does not show that there were no logons.</value>
   </data>
+  <data name="EvtHist.SummaryListUnknown" xml:space="preserve">
+    <value>Changes: {0}, logons: {1} (failed: {2}), checked only: {3} (the list of domain controllers could not be read)</value>
+  </data>
+  <data name="EvtHist.SummaryGroupListUnknown" xml:space="preserve">
+    <value>Member changes: {0}, checked only: {1} (the list of domain controllers could not be read)</value>
+  </data>
+  <data name="EvtHist.SummaryLogonsNotReadListUnknown" xml:space="preserve">
+    <value>Changes: {0}, logons not read, checked only: {1} (the list of domain controllers could not be read)</value>
+  </data>
+  <data name="EvtHist.NoChangesListUnknown" xml:space="preserve">
+    <value>No change events were found in what could be read from {0}. The list of domain controllers could not be read, so this does not show that nothing changed.</value>
+  </data>
+  <data name="EvtHist.NoLogonsListUnknown" xml:space="preserve">
+    <value>No logon events were found in what could be read from {0}. The list of domain controllers could not be read, so this does not show that there were no logons.</value>
+  </data>
+  <data name="EvtHist.Note.NotReadListUnknown" xml:space="preserve">
+    <value>The Security log of {0} was not read completely. What happened on it may be missing here (see Domain controllers).</value>
+  </data>
   <data name="EvtHist.ReadingLogons" xml:space="preserve">
     <value>Reading the logons…</value>
   </data>
@@ -35267,6 +35357,12 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
   <data name="Quarantine.LogonNever" xml:space="preserve">
     <value>never</value>
   </data>
+  <data name="Quarantine.ExactOnAskedOnly" xml:space="preserve">
+    <value>{0} (other DCs not asked)</value>
+  </data>
+  <data name="Quarantine.LogonNeverOnAskedOnly" xml:space="preserve">
+    <value>never on {0} (other DCs not asked)</value>
+  </data>
   <data name="Quarantine.Disabled" xml:space="preserve">
     <value>Disabled</value>
   </data>
@@ -35603,6 +35699,9 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
   </data>
   <data name="Quarantine.Delete.ReadAgainFailed" xml:space="preserve">
     <value>The accounts could not be read again, so nothing was deleted</value>
+  </data>
+  <data name="Quarantine.Delete.FewerDomainControllers" xml:space="preserve">
+    <value>The last logon could not be checked again on every domain controller that answered for this plan, so nothing was deleted. Choose Back, then Next to see the plan with what can be read now.</value>
   </data>
   <data name="Quarantine.Delete.View.Days" xml:space="preserve">
     <value>In quarantine for more than (days)</value>

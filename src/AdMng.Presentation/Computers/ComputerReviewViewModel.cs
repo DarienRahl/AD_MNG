@@ -420,13 +420,24 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         StatusText = Localizer.Format(L.ComputerReview.ReadingDomainControllers, rows.Count);
         try
         {
-            var reads = await Task.Run(() => _domainControllers.ReadAsync(session, Dns(rows), [Attr.LastLogon], token), token).ConfigureAwait(true);
+            var read = await Task.Run(() => _domainControllers.ReadWithListAsync(session, Dns(rows), [Attr.LastLogon], token), token).ConfigureAwait(true);
             if (!ReferenceEquals(run, _run) || reading.IsEnded)
             {
                 return;
             }
 
+            var reads = read.Reads;
             var answered = reads.Where(r => r.Succeeded).ToList();
+            if (answered.Count == 0)
+            {
+                // Nothing was read: the list stays as it was, and no computer is said never to have logged on.
+                reading.CompleteError(
+                    PageStatusText.Failure(Localizer[L.ComputerReviewStatus.ExactFailed], DomainControllerRead.DescribeFailures(reads), Localizer[L.Feedback.RetryNext]),
+                    new PageStatusLog(L.ComputerReviewStatus.ExactFailed),
+                    new PageStatusAction(Localizer[L.Common.Retry], ReadExactLastLogonCommand));
+                return;
+            }
+
             var active = 0;
             foreach (var target in rows)
             {
@@ -442,10 +453,17 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
                     .OrderByDescending(v => v.Time)
                     .FirstOrDefault();
                 var before = row.Reports.Contains(ComputerReport.Inactive) || row.Reports.Contains(ComputerReport.NeverLoggedOn);
+                if (read.OnlyServer is not null && row.Facts.ExactLastLogon is { } earlier && (best.Time is null || earlier > best.Time))
+                {
+                    // Only one DC was asked this time: a logon seen by an earlier read stays seen.
+                    best = (row.Facts.ExactLastLogonServer ?? string.Empty, earlier);
+                }
+
                 var updated = row.Facts with
                 {
                     ExactLastLogon = best.Time,
                     ExactLastLogonServer = best.Time is null ? null : best.Server,
+                    ExactLastLogonOnlyServer = read.OnlyServer,
                     HasExactLastLogon = true,
                 };
                 Place(run, updated with { Status = run.Evaluate(updated) });
@@ -464,14 +482,21 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
             // could not be read - each named with why - it is an "attention". Their names are on screen only - the log copy
             // has the numbers.
             var failed = reads.Count - answered.Count;
-            var message = Localizer.Format(L.ComputerReview.ExactDone, answered.Count, reads.Count, active);
+            var message = read.OnlyServer is { } only
+                ? Localizer.Format(L.ComputerReviewStatus.ExactNotListed, only, active)
+                : Localizer.Format(L.ComputerReview.ExactDone, answered.Count, reads.Count, active);
             if (targets.Count > rows.Count)
             {
                 message = Localizer.Format(L.ComputerReview.ExactChecked, rows.Count, targets.Count) + " " + message;
             }
 
             var log = new PageStatusLog(L.ComputerReview.ExactDone, answered.Count, reads.Count, active);
-            if (failed == 0)
+            if (read.OnlyServer is not null)
+            {
+                // The list of DCs was not read: "1 of 1" would claim the whole domain.
+                reading.CompleteAttention(message, new PageStatusLog(L.ComputerReviewStatus.ExactNotListed, active));
+            }
+            else if (failed == 0)
             {
                 reading.CompleteDone(message, log);
             }
@@ -1180,6 +1205,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
                     HasExactLastLogon = true,
                     ExactLastLogon = existing.Facts.ExactLastLogon,
                     ExactLastLogonServer = existing.Facts.ExactLastLogonServer,
+                    ExactLastLogonOnlyServer = existing.Facts.ExactLastLogonOnlyServer,
                 };
                 facts = facts with { Status = run.Evaluate(facts) };
             }

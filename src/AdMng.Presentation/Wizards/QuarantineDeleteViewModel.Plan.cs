@@ -81,7 +81,7 @@ public sealed partial class QuarantineDeleteViewModel
 
         var executable = plan.ExecutableCount;
         var expected = executable.ToString(CultureInfo.InvariantCulture);
-        var pending = new ApprovedDelete(title, listed.QuarantineDn, executable, rows, candidates);
+        var pending = new ApprovedDelete(title, listed.QuarantineDn, executable, rows, candidates, LogonCoverage.Of(domainControllers));
         return new WizardPlan(plan, title, notes)
         {
             // Always: a delete is typed whatever the size of the plan.
@@ -184,8 +184,15 @@ public sealed partial class QuarantineDeleteViewModel
     private void Show(IReadOnlyList<QuarantineDeleteRow> rows, Recheck recheck, IReadOnlyList<int> changed)
     {
         var differs = changed.ToHashSet();
+        var controllers = recheck.DomainControllers;
+        var logonsRead = controllers is not null && controllers.Reads.Any(r => r.Succeeded);
         for (var i = 0; i < rows.Count; i++)
         {
+            if (logonsRead)
+            {
+                rows[i].ExactLastLogonOnlyServer = controllers!.OnlyServer;
+            }
+
             if (differs.Contains(i))
             {
                 rows[i].Update(recheck.Fresh[i], Localizer);
@@ -204,7 +211,8 @@ public sealed partial class QuarantineDeleteViewModel
 
     /// <summary>
     /// After the typed count: without the Recycle Bin a second Yes/No question, then the accounts once more. Anything that
-    /// changed stops the run and the plan (the operator goes back to the list, which shows it).
+    /// changed stops the run and the plan (the operator goes back to the list, which shows it), and so does a last logon
+    /// that can be read on fewer domain controllers than for the plan (the next preview says so).
     /// </summary>
     private async Task<bool> BeforeExecuteAsync(IDirectorySession session, ApprovedDelete approved)
     {
@@ -260,6 +268,15 @@ public sealed partial class QuarantineDeleteViewModel
                 return false;
             }
 
+            if (!LogonCoverage.Of(recheck.DomainControllers).Covers(approved.Coverage))
+            {
+                preview.Invalidate();
+                reading.CompleteAttention(
+                    Localizer[L.Quarantine.Delete.FewerDomainControllers],
+                    new PageStatusLog(L.Quarantine.Delete.FewerDomainControllers));
+                return false;
+            }
+
             return true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -306,8 +323,22 @@ public sealed partial class QuarantineDeleteViewModel
         string QuarantineDn,
         int Executable,
         IReadOnlyList<QuarantineDeleteRow> Rows,
-        IReadOnlyList<QuarantineDeleteCandidate> Candidates)
+        IReadOnlyList<QuarantineDeleteCandidate> Candidates,
+        LogonCoverage Coverage)
     {
         public override string ToString() => $"ApprovedDelete({Candidates.Count} accounts)";
+    }
+
+    // Which domain controllers answered about the last logon, and whether the domain's list of them was read.
+    private sealed record LogonCoverage(bool ListRead, IReadOnlySet<string> Answered)
+    {
+        public static LogonCoverage Of(DomainControllerReads reads) => new(
+            reads.ListRead,
+            reads.Reads.Where(r => r.Succeeded).Select(r => r.Server).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+        // Nothing that the plan's read covered is missing now.
+        public bool Covers(LogonCoverage earlier) => (ListRead || !earlier.ListRead) && earlier.Answered.All(Answered.Contains);
+
+        public override string ToString() => $"LogonCoverage(listRead={ListRead}, answered={Answered.Count})";
     }
 }

@@ -188,7 +188,8 @@ Inactive means a `lastLogonTimestamp` older than the number of days, or no logon
 that long ago. The attribute is replicated only when it is 9–14 days old (hence at least 30), and sign-ins to Microsoft 365
 do not update it. **Check all domain controllers** reads the exact `lastLogon` from every controller: an account that did
 sign in recently is unchecked. A controller that cannot be read is named, and the values are then only a lower bound; so
-they are when the list of domain controllers itself cannot be read (only the window's controller is then asked). A logon
+they are when the list of domain controllers itself cannot be read (only the window's controller is then asked, and the
+column *Exact last logon* says *other DCs not asked*). A logon
 seen by an earlier check stays when you check again.
 
 A change of what is searched (container, types, disabled ones, number of days) drops the list; search again.
@@ -288,10 +289,13 @@ then deletes its recovery keys. The program never reads a recovery password. **C
 **Next and Execute.** *Next* reads the OU and the checked accounts once more (the same object at the same place, still
 disabled, the same description, the same child objects, no new reason) and the last logon from all domain controllers. If
 anything differs, the rows show it, their boxes are cleared and nothing is planned. A domain controller that does not
-answer does not block; the preview says how many answered. *Execute* (Enter does not press it) always asks you to type the
-number of objects. Without the AD Recycle Bin it then asks once more (Enter answers *No*). Then the accounts are read once
-again: a change deletes nothing (go *Back* to the list, which shows it), and a read that fails or is stopped deletes
-nothing either, after which *Execute* can be pressed again.
+answer does not block; the preview says how many answered, or that the list of domain controllers could not be read and
+only the window's controller was asked (the column then says *other DCs not asked*). *Execute* (Enter does not press it)
+always asks you to type the number of objects. Without the AD Recycle Bin it then asks once more (Enter answers *No*). Then
+the accounts are read once again: a change deletes nothing (go *Back* to the list, which shows it), and a read that fails or
+is stopped deletes nothing either, after which *Execute* can be pressed again. Nothing is deleted either when that last read
+can ask fewer domain controllers than *Next* did (the list can no longer be read, or a controller that answered no longer
+does): go *Back* and press *Next* again, and the preview says what can be read.
 
 **There is no undo.** The program cannot undo a delete, and the window has no *Undo* button. Only the **AD Recycle Bin**
 brings objects back (*Tools → AD Recycle Bin…*, Ctrl+Shift+R), for as long as it keeps them (the preview says the number of days when it can

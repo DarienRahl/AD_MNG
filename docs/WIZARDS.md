@@ -190,7 +190,7 @@ tyle dni temu. Ten atrybut jest replikowany dopiero, gdy ma 9–14 dni (stąd na
 go nie aktualizuje. **Sprawdź wszystkie kontrolery domeny** odczytuje dokładne `lastLogon` z każdego kontrolera: konto,
 które jednak logowało się niedawno, zostaje odznaczone. Kontroler, z którego nie da się czytać, jest wymieniony, a wartości
 są wtedy tylko dolnym oszacowaniem; tak samo, gdy nie da się odczytać samej listy kontrolerów (zapytany zostaje wtedy tylko
-kontroler okna). Logowanie zobaczone przy wcześniejszym sprawdzeniu zostaje także po ponownym.
+kontroler okna, a kolumna *Dokładne ostatnie logowanie* dopisuje *innych DC nie zapytano*). Logowanie zobaczone przy wcześniejszym sprawdzeniu zostaje także po ponownym.
 
 Zmiana tego, co jest przeszukiwane (kontener, rodzaje, wyłączone, liczba dni), usuwa listę – trzeba ją wyszukać od nowa.
 
@@ -291,10 +291,14 @@ odzyskiwania. **Wyczyść** odznacza wszystko.
 **Dalej i Wykonaj.** *Dalej* czyta jeszcze raz jednostkę i zaznaczone konta (ten sam obiekt w tym samym miejscu, nadal
 wyłączony, ten sam opis, te same obiekty podrzędne, brak nowego powodu) oraz ostatnie logowanie ze wszystkich kontrolerów
 domeny. Jeśli coś się różni, wiersze to pokazują, ich pola są odznaczane i nic nie jest planowane. Kontroler domeny, który
-nie odpowiada, nie blokuje; podgląd podaje, ile odpowiedziało. *Wykonaj* (Enter go nie naciska) zawsze prosi o wpisanie
-liczby obiektów. Bez Kosza usługi Active Directory pyta potem jeszcze raz (Enter odpowiada *Nie*). Następnie konta są
-czytane ostatni raz: przy zmianie nic nie jest usuwane (wróćcie przyciskiem *Wstecz* do listy, która ją pokazuje), a gdy
-odczyt się nie uda albo zostanie zatrzymany, też nic nie jest usuwane i *Wykonaj* można nacisnąć ponownie.
+nie odpowiada, nie blokuje; podgląd podaje, ile odpowiedziało, albo że nie dało się odczytać listy kontrolerów domeny i
+zapytany został tylko kontroler okna (kolumna dopisuje wtedy *innych DC nie zapytano*). *Wykonaj* (Enter go nie naciska)
+zawsze prosi o wpisanie liczby obiektów. Bez Kosza usługi Active Directory pyta potem jeszcze raz (Enter odpowiada *Nie*).
+Następnie konta są czytane ostatni raz: przy zmianie nic nie jest usuwane (wróćcie przyciskiem *Wstecz* do listy, która ją
+pokazuje), a gdy odczyt się nie uda albo zostanie zatrzymany, też nic nie jest usuwane i *Wykonaj* można nacisnąć ponownie.
+Nic nie jest usuwane także wtedy, gdy przy tym ostatnim odczycie da się zapytać mniej kontrolerów domeny niż przy *Dalej*
+(listy nie da się już odczytać albo kontroler, który odpowiadał, już nie odpowiada): wróćcie przyciskiem *Wstecz* i
+naciśnijcie *Dalej* jeszcze raz, a podgląd poda, co da się odczytać.
 
 **Nie ma cofania.** Program nie może cofnąć usunięcia i w oknie nie ma przycisku *Cofnij*. Obiekty przywróci tylko **Kosz
 usługi Active Directory** (*Narzędzia → Kosz Active Directory…*, Ctrl+Shift+R), dopóki je przechowuje (podgląd podaje liczbę dni,

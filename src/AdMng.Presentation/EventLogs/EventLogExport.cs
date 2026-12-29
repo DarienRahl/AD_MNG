@@ -21,8 +21,12 @@ public sealed record EventLogExportTable(string? Heading, IReadOnlyList<string> 
 /// </summary>
 public static class EventLogExport
 {
-    /// <summary>Asks for a CSV file and writes the main table (the first) with the personal-data note; true when written.</summary>
-    public static async Task<bool> ExportCsvAsync(DialogServices services, ICsvCodec csv, string title, string fileTitle, EventLogExportTable table)
+    /// <summary>
+    /// Asks for a CSV file and writes the main table (the first) with the personal-data note; true when written.
+    /// <paramref name="notes"/> (what the table does not cover) follow the personal-data note, one line each.
+    /// </summary>
+    public static async Task<bool> ExportCsvAsync(DialogServices services, ICsvCodec csv, string title, string fileTitle, EventLogExportTable table,
+        IReadOnlyList<string>? notes = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(csv);
@@ -40,6 +44,11 @@ public static class EventLogExport
         return await WriteAsync(services, title, path, table.Rows.Count, format.Encoding, writer =>
         {
             csv.Write(writer, [localizer[L.EventLogs.PersonalDataNote]], [], delimiter, protectFormulas: true);
+            foreach (var note in notes ?? [])
+            {
+                csv.Write(writer, [note], [], delimiter, protectFormulas: true);
+            }
+
             csv.Write(writer, table.Headers, table.Rows, delimiter, protectFormulas: true);
         }).ConfigureAwait(true);
     }

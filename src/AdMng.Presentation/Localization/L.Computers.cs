@@ -83,6 +83,9 @@ public static partial class L
         public const string ObjectOwner = "Computers.Status.ObjectOwner";
         public const string StatusActions = "Computers.Status.Actions";
         public const string ExactNotAnswered = "Computers.Status.ExactNotAnswered";
+
+        /// <summary>What was skipped, without a full stop: the DC list could not be read; {0} = the one DC asked.</summary>
+        public const string ExactNotListed = "Computers.Status.ExactNotListed";
         public const string NotRead = "Computers.Status.NotRead";
         public const string SettingsTab = "Computers.Settings.Tab";
         public const string SettingsRemoteHeader = "Computers.Settings.RemoteHeader";
@@ -142,6 +145,12 @@ public static partial class L
         public const string ExactLimitConfirm = "ComputerReview.ExactLimitConfirm";
         public const string ExactChecked = "ComputerReview.ExactChecked";
         public const string ExactOn = "ComputerReview.ExactOn";
+
+        /// <summary>The newest logon of the one DC asked (the DC list was not read); {0} = the time, {1} = the DC.</summary>
+        public const string ExactOnAskedOnly = "ComputerReview.ExactOnAskedOnly";
+
+        /// <summary>No logon on the one DC asked (the DC list was not read); {0} = the DC.</summary>
+        public const string NeverOnAskedOnly = "ComputerReview.NeverOnAskedOnly";
         public const string Never = "ComputerReview.Never";
         public const string DaysAgo = "ComputerReview.DaysAgo";
         public const string ResolveSites = "ComputerReview.ResolveSites";

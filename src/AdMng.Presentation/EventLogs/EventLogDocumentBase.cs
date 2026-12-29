@@ -37,6 +37,7 @@ public abstract partial class EventLogDocumentBase : ObservableObject, IShellDoc
     private RunText? _run;
     private bool _hostsReset;
     private long? _partialEvents;
+    private PageStatus? _afterRun;
     private Problem? _problem;
     private bool _disposed;
 
@@ -207,6 +208,7 @@ public abstract partial class EventLogDocumentBase : ObservableObject, IShellDoc
         _operation = operation;
         _hostsReset = false;
         _partialEvents = null;
+        _afterRun = null;
         SetProblem(null);
         IsLoading = true;
         ProgressText = working;
@@ -218,7 +220,7 @@ public abstract partial class EventLogDocumentBase : ObservableObject, IShellDoc
             result = await work(session, running.Token).ConfigureAwait(true);
             if (result is null && ReferenceEquals(_running, running) && !operation.IsEnded)
             {
-                result = _partialEvents is { } events ? Stopped(text, events) : NotReadStatus(text);
+                result = _partialEvents is { } events ? Stopped(text, events) : NotReadStatus(text) ?? _afterRun;
             }
         }
         catch (OperationCanceledException) when (running.IsCancellationRequested)
@@ -307,6 +309,21 @@ public abstract partial class EventLogDocumentBase : ObservableObject, IShellDoc
     /// line says how many events are shown. Called from the work of a run, which then returns.
     /// </summary>
     protected void MarkPartial(long events) => _partialEvents = events;
+
+    /// <summary>
+    /// The run could not read the domain's list of DCs and read only <paramref name="servers"/>: once it ends (unless some
+    /// source failed or the operator stopped it) the line says so as an attention. Called from the work of a run.
+    /// </summary>
+    protected void MarkControllerListUnread(string servers) =>
+        _afterRun = PageStatus.Attention(Localizer.Format(L.EventLogs.DcListUnread, servers), new PageStatusLog(L.EventLogs.DcListUnread));
+
+    /// <summary>
+    /// The notes that go first when only <paramref name="servers"/> were read because the DC list was not: the warning and,
+    /// for the analyses of sources, that other DCs cannot be told from clients.
+    /// </summary>
+    protected IReadOnlyList<AnalysisNoteRow> ControllerListWarnings(string servers, bool sources = true) => sources
+        ? [new(Localizer.Format(L.EventLogs.DcListUnread, servers), true), new(Localizer[L.EventLogs.DcListUnreadRelays], true)]
+        : [new(Localizer.Format(L.EventLogs.DcListUnread, servers), true)];
 
     /// <summary>Says which stage the run is at ("reading the account") - one message of the operation, not a new one.</summary>
     protected void ReportStage(string stageKey, PageProgress progress = default, long[]? counts = null, params object[] args) =>

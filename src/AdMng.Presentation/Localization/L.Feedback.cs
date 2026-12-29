@@ -385,6 +385,9 @@ public static partial class L
         /// <summary>{0} = the domain controllers that could not be read, each with why ("dc02.contoso.test (Access is denied); …").</summary>
         public const string ExactNotRead = "AccountReview.Status.ExactNotRead";
 
+        /// <summary>The DC list could not be read; {0} = the one DC asked, {1} = the accounts that left the list.</summary>
+        public const string ExactNotListed = "AccountReview.Status.ExactNotListed";
+
         /// <summary>{0} = the text of the button that reads again.</summary>
         public const string ExactStopped = "AccountReview.Status.ExactStopped";
 
@@ -1118,6 +1121,9 @@ public static partial class L
 
         /// <summary>{0} = the domain controllers that could not be read, each with why ("dc02.contoso.test (Access is denied); …").</summary>
         public const string ExactNotRead = "ComputerReview.Status.ExactNotRead";
+
+        /// <summary>The DC list could not be read; {0} = the one DC asked, {1} = the computers that left the lists.</summary>
+        public const string ExactNotListed = "ComputerReview.Status.ExactNotListed";
 
         /// <summary>{0} = the text of the button that reads again.</summary>
         public const string ExactStopped = "ComputerReview.Status.ExactStopped";

@@ -57,6 +57,9 @@ public sealed record EventLogDomainController(string Host, bool IsPdcEmulator)
 /// </param>
 public sealed record EventLogDomainControllerList(IReadOnlyList<EventLogDomainController> Controllers, bool IsDomainList)
 {
+    /// <summary>The one DC that is read because the domain's list was not; null when it was.</summary>
+    public string? OnlyServer => IsDomainList ? null : Controllers[0].Host;
+
     public override string ToString() => IsDomainList ? "domain controllers of the domain" : "the session's domain controller only";
 }
 
@@ -143,12 +146,9 @@ public sealed class EventLogServices(
 
     /// <summary>
     /// The DCs of the session's domain (configuration partition; the PDC emulator marked), the session's DC when the list
-    /// cannot be read. Ordered: PDC emulator first, then by name.
+    /// cannot be read - <see cref="EventLogDomainControllerList.IsDomainList"/> then is false and the caller must not claim
+    /// anything about the domain's other DCs. Ordered: PDC emulator first, then by name.
     /// </summary>
-    public async Task<IReadOnlyList<EventLogDomainController>> ReadDomainControllersAsync(IDirectorySession session, CancellationToken cancellationToken) =>
-        (await ReadDomainControllerListAsync(session, cancellationToken).ConfigureAwait(false)).Controllers;
-
-    /// <summary><see cref="ReadDomainControllersAsync"/> that also says whether the domain's list was read.</summary>
     public async Task<EventLogDomainControllerList> ReadDomainControllerListAsync(IDirectorySession session, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);

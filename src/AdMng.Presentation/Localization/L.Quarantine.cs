@@ -62,6 +62,12 @@ public static partial class L
 
         // The rows.
         public const string LogonNever = "Quarantine.LogonNever";
+
+        /// <summary>– {0} the exact last logon read on the window's domain controller only.</summary>
+        public const string ExactOnAskedOnly = "Quarantine.ExactOnAskedOnly";
+
+        /// <summary>– {0} the one domain controller asked, which saw no logon.</summary>
+        public const string LogonNeverOnAskedOnly = "Quarantine.LogonNeverOnAskedOnly";
         public const string Disabled = "Quarantine.Disabled";
         public const string Gone = "Quarantine.Gone";
 
@@ -215,6 +221,9 @@ public static partial class L
 
             public const string ReadAgainStopped = "Quarantine.Delete.ReadAgainStopped";
             public const string ReadAgainFailed = "Quarantine.Delete.ReadAgainFailed";
+
+            /// <summary>The last read before Execute covered fewer domain controllers than the plan's.</summary>
+            public const string FewerDomainControllers = "Quarantine.Delete.FewerDomainControllers";
 
             // The labels of the window (used by its view); name, type, logon name and the others are those of stage 1.
             public const string ViewDays = "Quarantine.Delete.View.Days";

@@ -29,11 +29,11 @@ public sealed partial class ReadinessChecker
         await AddAsync(rows, ReadinessCodes.ConnectionPdcEmulator, () => PdcEmulatorAsync(context.Session, cancellationToken)).ConfigureAwait(false);
         var current = await CurrentControllerAsync(context, cancellationToken).ConfigureAwait(false);
         rows.Add(current is null
-            ? NotChecked(ReadinessCodes.ConnectionReadOnlyDc, Localizer.Format(L.Readiness.DcNotListed, info.Server), host: info.Server)
+            ? NotChecked(ReadinessCodes.ConnectionReadOnlyDc, Localizer.Format(NotInListKey(context), info.Server), host: info.Server)
             : current.IsReadOnly
                 ? Row(ReadinessCodes.ConnectionReadOnlyDc, ReadinessStatus.Error, Localizer.Format(L.Readiness.RodcError, info.Server), Localizer[L.Readiness.RemedyRodc], info.Server)
                 : Ok(ReadinessCodes.ConnectionReadOnlyDc, Localizer.Format(L.Readiness.RodcOk, info.Server), info.Server));
-        await AddAsync(rows, ReadinessCodes.ConnectionGlobalCatalog, () => GlobalCatalogAsync(context.Session, current, cancellationToken), info.Server).ConfigureAwait(false);
+        await AddAsync(rows, ReadinessCodes.ConnectionGlobalCatalog, () => GlobalCatalogAsync(context, current, cancellationToken), info.Server).ConfigureAwait(false);
     }
 
     private ReadinessResult Logon(SessionInfo info) => info.Authentication switch
@@ -113,9 +113,14 @@ public sealed partial class ReadinessChecker
         return context.Controllers.FirstOrDefault(c => DomainControllerCatalog.IsSameHost(c.HostName, context.Session.Info.Server));
     }
 
+    /// <summary>Why the session's DC has no entry: not in the list, or no list to look in.</summary>
+    private static string NotInListKey(RunContext context) =>
+        context.Controllers is { Count: > 0 } ? L.Readiness.DcNotListed : L.Readiness.DcListNotRead;
+
     /// <summary>The GC flag of the DC's NTDS Settings, else RootDSE <c>isGlobalCatalogReady</c>.</summary>
-    private async Task<ReadinessResult> GlobalCatalogAsync(IDirectorySession session, DirectoryDomainController? current, CancellationToken cancellationToken)
+    private async Task<ReadinessResult> GlobalCatalogAsync(RunContext context, DirectoryDomainController? current, CancellationToken cancellationToken)
     {
+        var session = context.Session;
         var server = session.Info.Server;
         var isGc = current?.IsGlobalCatalog;
         if (isGc is null)
@@ -128,7 +133,7 @@ public sealed partial class ReadinessChecker
         {
             true => Ok(ReadinessCodes.ConnectionGlobalCatalog, Localizer.Format(L.Readiness.GcOk, server), server),
             false => Row(ReadinessCodes.ConnectionGlobalCatalog, ReadinessStatus.Warning, Localizer.Format(L.Readiness.GcNo, server), Localizer[L.Readiness.RemedyGc], server),
-            _ => NotChecked(ReadinessCodes.ConnectionGlobalCatalog, Localizer.Format(L.Readiness.DcNotListed, server), host: server),
+            _ => NotChecked(ReadinessCodes.ConnectionGlobalCatalog, Localizer.Format(NotInListKey(context), server), host: server),
         };
     }
 

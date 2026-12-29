@@ -201,6 +201,13 @@ internal sealed class AccountReviewFormatter(ILocalizer localizer, TimeZoneInfo 
             return string.Empty;
         }
 
+        if (facts.ExactLastLogonOnlyServer is { } only)
+        {
+            return facts.ExactLastLogon is { } seen
+                ? Localizer.Format(L.AccountReview.ExactOnAskedOnly, Moment(seen), facts.ExactLastLogonServer ?? only)
+                : Localizer.Format(L.AccountReview.NeverOnAskedOnly, only);
+        }
+
         return facts.ExactLastLogon is { } exact
             ? Localizer.Format(L.AccountReview.ExactOn, Moment(exact), facts.ExactLastLogonServer ?? string.Empty)
             : Localizer[L.AccountReview.Never];

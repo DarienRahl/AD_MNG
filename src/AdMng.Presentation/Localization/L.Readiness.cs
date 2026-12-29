@@ -125,6 +125,11 @@ public static partial class L
         public const string RodcError = "Readiness.RodcError";
         public const string RemedyRodc = "Readiness.RemedyRodc";
         public const string DcNotListed = "Readiness.DcNotListed";
+
+        /// <summary>The list of DCs could not be read; {0} = the session's DC.</summary>
+        public const string DcListNotRead = "Readiness.DcListNotRead";
+
+        public const string RemedyDcList = "Readiness.RemedyDcList";
         public const string TitleGlobalCatalog = "Readiness.Title.GlobalCatalog";
         public const string GcOk = "Readiness.GcOk";
         public const string GcNo = "Readiness.GcNo";

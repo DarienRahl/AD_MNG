@@ -137,6 +137,24 @@ public static partial class L
         /// <summary>{0} changes, {1} DCs read, {2} DCs – logons not read.</summary>
         public const string SummaryLogonsNotRead = "EvtHist.SummaryLogonsNotRead";
 
+        /// <summary>{0} changes, {1} logons, {2} failed logons, {3} the DC checked – the DC list was not read.</summary>
+        public const string SummaryListUnknown = "EvtHist.SummaryListUnknown";
+
+        /// <summary>{0} member changes, {1} the DC checked – the DC list was not read.</summary>
+        public const string SummaryGroupListUnknown = "EvtHist.SummaryGroupListUnknown";
+
+        /// <summary>{0} changes, {1} the DC checked – logons not read, the DC list was not read.</summary>
+        public const string SummaryLogonsNotReadListUnknown = "EvtHist.SummaryLogonsNotReadListUnknown";
+
+        /// <summary>{0} the DC checked – the DC list was not read.</summary>
+        public const string NoChangesListUnknown = "EvtHist.NoChangesListUnknown";
+
+        /// <summary>{0} the DC checked – the DC list was not read.</summary>
+        public const string NoLogonsListUnknown = "EvtHist.NoLogonsListUnknown";
+
+        /// <summary>{0} the DC whose log was not read completely – the DC list was not read.</summary>
+        public const string NoteNotReadListUnknown = "EvtHist.Note.NotReadListUnknown";
+
         /// <summary>{0} DCs read, {1} DCs.</summary>
         public const string NoChanges = "EvtHist.NoChanges";
 

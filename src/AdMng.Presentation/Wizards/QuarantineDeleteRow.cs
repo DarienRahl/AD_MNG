@@ -67,6 +67,12 @@ public sealed partial class QuarantineDeleteRow : ObservableObject
     /// <summary>Why the account has no box; <see cref="QuarantineDeleteBlocks.None"/> when it can have one.</summary>
     public QuarantineDeleteBlocks Blocks { get; private set; }
 
+    /// <summary>
+    /// The one DC asked for <see cref="ExactLastLogon"/> because the domain's list could not be read (other DCs may have a
+    /// later logon), else null. Set with the value, before the texts are built.
+    /// </summary>
+    internal string? ExactLastLogonOnlyServer { get; set; }
+
     /// <summary>The second read did not find the account in the quarantine as listed any more.</summary>
     public bool IsGone { get; private set; }
 
@@ -180,7 +186,7 @@ public sealed partial class QuarantineDeleteRow : ObservableObject
         LastLogonText = LastLogon is { } logon ? Local(logon).ToString("d", culture) : localizer[L.Quarantine.LogonNever];
         ExactLastLogonText = !Candidate.Account.HasExactLastLogon
             ? string.Empty
-            : ExactLastLogon is { } exact ? Local(exact).ToString("g", culture) : localizer[L.Quarantine.LogonNever];
+            : QuarantineLogonText.Exact(localizer, ExactLastLogon is { } exact ? Local(exact) : null, ExactLastLogonOnlyServer);
         ChildrenText = string.Join(", ", Candidate.Children
             .GroupBy(c => c.Kind)
             .OrderBy(g => g.Key)

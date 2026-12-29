@@ -7243,6 +7243,12 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
   <data name="AccountReview.ExactOn" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
+  <data name="AccountReview.ExactOnAskedOnly" xml:space="preserve">
+    <value>{0} ({1}; innych DC nie zapytano)</value>
+  </data>
+  <data name="AccountReview.NeverOnAskedOnly" xml:space="preserve">
+    <value>nigdy na {0} (innych DC nie zapytano)</value>
+  </data>
   <data name="AccountReview.ManagerDisabledValue" xml:space="preserve">
     <value>{0} (wyłączony)</value>
   </data>
@@ -7552,6 +7558,18 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
   <data name="AccountStatus.ExactNever" xml:space="preserve">
     <value>Dokładne ostatnie logowanie: nigdy na żadnym DC</value>
   </data>
+  <data name="AccountStatus.ExactNeverOnAnswered" xml:space="preserve">
+    <value>Dokładne ostatnie logowanie: brak na kontrolerach domeny, które odpowiedziały</value>
+  </data>
+  <data name="AccountStatus.DcListNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc zapytano tylko {0}.</value>
+  </data>
+  <data name="AccountStatus.NotLockedOnAsked" xml:space="preserve">
+    <value>Niezablokowane na {0}; może być zablokowane na innym kontrolerze domeny.</value>
+  </data>
+  <data name="AccountStatus.ExactNeverOnAsked" xml:space="preserve">
+    <value>Dokładne ostatnie logowanie: brak na {0}</value>
+  </data>
   <data name="AccountStatus.DomainControllerFailed" xml:space="preserve">
     <value>{0} nie odpowiedział: {1}</value>
   </data>
@@ -7837,6 +7855,9 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
   <data name="Computers.Status.ExactNotAnswered" xml:space="preserve">
     <value>Nie wszystkie kontrolery domeny odpowiedziały: {0}</value>
   </data>
+  <data name="Computers.Status.ExactNotListed" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc zapytano tylko {0}</value>
+  </data>
   <data name="Computers.Status.NotRead" xml:space="preserve">
     <value>jeszcze nie odczytano</value>
   </data>
@@ -7992,6 +8013,12 @@ Każdy, kto odczyta plik, zobaczy te wartości - przechowuj go bezpiecznie i usu
   </data>
   <data name="ComputerReview.ExactOn" xml:space="preserve">
     <value>{0} ({1})</value>
+  </data>
+  <data name="ComputerReview.ExactOnAskedOnly" xml:space="preserve">
+    <value>{0} ({1}; innych DC nie zapytano)</value>
+  </data>
+  <data name="ComputerReview.NeverOnAskedOnly" xml:space="preserve">
+    <value>nigdy na {0} (innych DC nie zapytano)</value>
   </data>
   <data name="ComputerReview.Never" xml:space="preserve">
     <value>nigdy</value>
@@ -18824,6 +18851,27 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   <data name="EvtLog.ReportTitle" xml:space="preserve">
     <value>Dzienniki zdarzeń – {0}</value>
   </data>
+  <data name="EvtLog.DcListUnread" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny. Sprawdzono tylko: {0}. Mogą istnieć inne kontrolery domeny, o których nic nie można stwierdzić.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadSummary" xml:space="preserve">
+    <value>sprawdzono tylko: {0} (nie udało się odczytać listy kontrolerów domeny)</value>
+  </data>
+  <data name="EvtLog.DcCheckedOnly" xml:space="preserve">
+    <value>Sprawdzono tylko: {0}.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadNothing" xml:space="preserve">
+    <value>Żadnego dziennika nie odczytano w całości, a listy kontrolerów domeny nie udało się odczytać, więc nic nie można stwierdzić.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadRelays" xml:space="preserve">
+    <value>Innych kontrolerów domeny nie da się rozpoznać wśród źródeł: kontroler, który tylko przekazał próby, wygląda jak klient.</value>
+  </data>
+  <data name="EvtLog.DcListUnreadSources" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc jako kontroler domeny na liście jest tylko {0}. Mogą istnieć inne kontrolery domeny; można je dodać po pełnej nazwie DNS.</value>
+  </data>
+  <data name="EvtLog.NoRecordsListUnknown" xml:space="preserve">
+    <value>W tym, co odczytano z: {0}, żadne zdarzenie nie pasuje do zapytania. Listy kontrolerów domeny nie udało się odczytać, więc nie wynika z tego, że żaden kontroler domeny nie ma takiego zdarzenia.</value>
+  </data>
   <data name="EvtLock.Title" xml:space="preserve">
     <value>Skąd blokada konta – {0}</value>
   </data>
@@ -18865,6 +18913,15 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="EvtLock.NoLockout" xml:space="preserve">
     <value>Brak blokady w przedziale.</value>
+  </data>
+  <data name="EvtLock.NotLockedNowListUnknown" xml:space="preserve">
+    <value>Konto nie jest zablokowane na: {0}. Listy kontrolerów domeny nie udało się odczytać, więc może być zablokowane na innym.</value>
+  </data>
+  <data name="EvtLock.NoLockoutListUnknown" xml:space="preserve">
+    <value>Brak blokady w przedziale na: {0}. Listy kontrolerów domeny nie udało się odczytać, więc mogła być na innym.</value>
+  </data>
+  <data name="EvtLock.NoSourcesListUnknown" xml:space="preserve">
+    <value>W tym, co udało się odczytać z: {0}, nie znaleziono źródeł nieudanych prób. Listy kontrolerów domeny nie udało się odczytać, więc nie wynika z tego, że ich nie ma.</value>
   </data>
   <data name="EvtLock.Policy" xml:space="preserve">
     <value>Próg blokady: {0} złych haseł w ciągu {1}; blokada na {2} ({3}).</value>
@@ -19108,6 +19165,9 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="EvtFail.NoFindings" xml:space="preserve">
     <value>Brak ustaleń w tym przedziale.</value>
+  </data>
+  <data name="EvtFail.NoFindingsListUnknown" xml:space="preserve">
+    <value>W tym, co udało się odczytać z kontrolera domeny {0}, nie ma ustaleń. Listy kontrolerów domeny nie udało się odczytać, więc nie wynika z tego, że nie ma ataku.</value>
   </data>
   <data name="EvtFail.NoMatches" xml:space="preserve">
     <value>Żadne ustalenie nie spełnia filtrów.</value>
@@ -20295,6 +20355,12 @@ Dziennik zawiera skróty adresów z kluczem (nigdy samych adresów), czasy wysł
   </data>
   <data name="Readiness.DcNotListed" xml:space="preserve">
     <value>{0} nie występuje w lokacjach partycji konfiguracji, więc nie da się ustalić jego roli.</value>
+  </data>
+  <data name="Readiness.DcListNotRead" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc nie da się ustalić roli kontrolera {0}.</value>
+  </data>
+  <data name="Readiness.RemedyDcList" xml:space="preserve">
+    <value>Sprawdź, czy Twoje konto może odczytać partycję konfiguracji (CN=Sites), a potem sprawdź ponownie.</value>
   </data>
   <data name="Readiness.Title.GlobalCatalog" xml:space="preserve">
     <value>Wykaz globalny</value>
@@ -26425,6 +26491,9 @@ Wpisz {2}, aby potwierdzić.</value>
   <data name="AccountReview.Status.ExactNotRead" xml:space="preserve">
     <value>Nie udało się odczytać z: {0}.</value>
   </data>
+  <data name="AccountReview.Status.ExactNotListed" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc zapytano tylko {0}. Konta jednak aktywne: {1}.</value>
+  </data>
   <data name="AccountReview.Status.ExactStopped" xml:space="preserve">
     <value>Odczytywanie dokładnego ostatniego logowania zatrzymano: listy nie zmieniono. Wybierz „{0}”, aby odczytać je ponownie.</value>
   </data>
@@ -27045,6 +27114,9 @@ Wpisz {2}, aby potwierdzić.</value>
   </data>
   <data name="ComputerReview.Status.ExactNotRead" xml:space="preserve">
     <value>Nie udało się odczytać z: {0}.</value>
+  </data>
+  <data name="ComputerReview.Status.ExactNotListed" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc zapytano tylko {0}. Komputery jednak aktywne: {1}.</value>
   </data>
   <data name="ComputerReview.Status.ExactStopped" xml:space="preserve">
     <value>Odczytywanie dokładnego ostatniego logowania zatrzymano: listy nie zmieniono. Wybierz „{0}”, aby odczytać je ponownie.</value>
@@ -34383,6 +34455,24 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
   <data name="EvtHist.NoLogonsIncomplete" xml:space="preserve">
     <value>W tym, co udało się odczytać (kontrolery domeny: {0} z {1}), nie znaleziono zdarzeń logowania. Odczyt jest niepełny, więc nie wynika z tego, że logowań nie było.</value>
   </data>
+  <data name="EvtHist.SummaryListUnknown" xml:space="preserve">
+    <value>Zmiany: {0}, logowania: {1} (nieudane: {2}), sprawdzono tylko: {3} (nie udało się odczytać listy kontrolerów domeny)</value>
+  </data>
+  <data name="EvtHist.SummaryGroupListUnknown" xml:space="preserve">
+    <value>Zmiany członków: {0}, sprawdzono tylko: {1} (nie udało się odczytać listy kontrolerów domeny)</value>
+  </data>
+  <data name="EvtHist.SummaryLogonsNotReadListUnknown" xml:space="preserve">
+    <value>Zmiany: {0}, logowań nie odczytano, sprawdzono tylko: {1} (nie udało się odczytać listy kontrolerów domeny)</value>
+  </data>
+  <data name="EvtHist.NoChangesListUnknown" xml:space="preserve">
+    <value>W tym, co udało się odczytać z kontrolera domeny {0}, nie znaleziono zdarzeń zmian. Listy kontrolerów domeny nie udało się odczytać, więc nie wynika z tego, że nic się nie zmieniło.</value>
+  </data>
+  <data name="EvtHist.NoLogonsListUnknown" xml:space="preserve">
+    <value>W tym, co udało się odczytać z kontrolera domeny {0}, nie znaleziono zdarzeń logowania. Listy kontrolerów domeny nie udało się odczytać, więc nie wynika z tego, że logowań nie było.</value>
+  </data>
+  <data name="EvtHist.Note.NotReadListUnknown" xml:space="preserve">
+    <value>Dziennika Zabezpieczenia na {0} nie odczytano w całości. Może tu brakować tego, co się na nim działo (zobacz Kontrolery domeny).</value>
+  </data>
   <data name="EvtHist.ReadingLogons" xml:space="preserve">
     <value>Odczytywanie logowań…</value>
   </data>
@@ -35267,6 +35357,12 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
   <data name="Quarantine.LogonNever" xml:space="preserve">
     <value>nigdy</value>
   </data>
+  <data name="Quarantine.ExactOnAskedOnly" xml:space="preserve">
+    <value>{0} (innych DC nie zapytano)</value>
+  </data>
+  <data name="Quarantine.LogonNeverOnAskedOnly" xml:space="preserve">
+    <value>nigdy na {0} (innych DC nie zapytano)</value>
+  </data>
   <data name="Quarantine.Disabled" xml:space="preserve">
     <value>Wyłączone</value>
   </data>
@@ -35603,6 +35699,9 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
   </data>
   <data name="Quarantine.Delete.ReadAgainFailed" xml:space="preserve">
     <value>Nie udało się ponownie odczytać kont, więc niczego nie usunięto</value>
+  </data>
+  <data name="Quarantine.Delete.FewerDomainControllers" xml:space="preserve">
+    <value>Nie udało się ponownie sprawdzić ostatniego logowania na wszystkich kontrolerach domeny, które odpowiedziały przy przygotowaniu planu, więc niczego nie usunięto. Wybierz Wstecz, a potem Dalej, aby zobaczyć plan z tym, co można odczytać teraz.</value>
   </data>
   <data name="Quarantine.Delete.View.Days" xml:space="preserve">
     <value>W kwarantannie dłużej niż (dni)</value>

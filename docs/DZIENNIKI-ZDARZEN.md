@@ -54,7 +54,10 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
 ## 3. Czytnik – karta „Dzienniki zdarzeń”
 
 - **Źródła:** wszystkie kontrolery domeny (emulator PDC wyróżniony), komputery wpisane pełną nazwą DNS albo wybrane z
-  AD (*Wybierz z AD…*) i pliki `.evtx` (*Otwórz plik .evtx…*; plik czytany jest od najstarszych zdarzeń).
+  AD (*Wybierz z AD…*) i pliki `.evtx` (*Otwórz plik .evtx…*; plik czytany jest od najstarszych zdarzeń). Gdy nie da się
+  odczytać listy kontrolerów domeny z partycji konfiguracji, jako kontroler domeny na liście jest tylko kontroler okna
+  (inne można dodać po pełnej nazwie DNS). Karta mówi o tym nad źródłami; gdy ten kontroler zostanie przeszukany, wiersz
+  stanu i eksporty podają, co odczytano, i niczego nie twierdzą o innych kontrolerach domeny.
 - **Zapytanie:** kanał (lista typowych kanałów albo *Wczytaj kanały* komputera), czas (*Ostatnia godzina*, *Ostatnie 24
   godziny* – domyślnie, *Ostatnie 7 dni*, *Własny*), identyfikatory (`4625, 4740, 4768-4771`), poziomy, dostawcy,
   inspekcja sukcesów lub niepowodzeń, a dla kanału *Zabezpieczenia* także konto, SID, adres IP i stacja. Program buduje
@@ -109,6 +112,10 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
    ([KOMPUTERY.md](KOMPUTERY.md)) pokazuje **sesje** tego konta, **usługi** i **zadania zaplanowane** działające jako to
    konto (z oznaczeniem zadań z zapisanym hasłem); *Otwórz zdalne akcje* otwiera okno komputera.
 
+**Gdy nie da się odczytać listy kontrolerów domeny**, o stan konta zapytany zostaje tylko kontroler okna, a dzienniki
+czytane są z niego i z kontrolera, na którym zapisano blokadę. Podsumowanie, uwagi i eksporty podają zapytane kontrolery i
+nigdy nie mówią, że konto nie jest zablokowane albo nie ma źródeł prób gdzie indziej.
+
 Konto zablokowane można odblokować zwykłym poleceniem (przez podgląd planu zmian). Gdy okno jest połączone z usługą
 Sternik Watchdog, *Historia w Watchdogu* pokazuje dłuższą historię zmian i blokad konta.
 
@@ -130,7 +137,9 @@ zmieniają czułość. Adresy kontrolerów domeny są liczone, ale nie są ustal
 niepowodzenia NTLM ponowionego na emulatorze PDC liczy się raz, a odmowa biletu dla konta wyłączonego, wygasłego albo
 zablokowanego (4768 `0x12`) jest liczona, ale nie jest próbą hasła. Inspekcję udanych logowań sprawdza się osobno, bez
 filtra konta (jedno zdarzenie na DC). Zastrzeżenia:
-NAT, VPN i serwery pośredniczące łączą wielu użytkowników pod jednym adresem, a nazwę stacji w 4776 podaje klient.
+NAT, VPN i serwery pośredniczące łączą wielu użytkowników pod jednym adresem, a nazwę stacji w 4776 podaje klient. Gdy
+nie da się odczytać listy kontrolerów domeny, czytany jest tylko kontroler okna: podsumowanie, uwagi i eksporty to mówią,
+a pusta lista nie znaczy, że ataku nie było.
 
 ## 6. Historia konta i grup
 
@@ -168,7 +177,8 @@ Najpierw czytane są zmiany ze wszystkich DC (pokazywane od razu), potem logowan
 krótkie sprawdzenia tego, co DC rejestrują. *Zatrzymaj* zostawia to, co odczytano, i mówi, że to część. Karta
 **Kontrolery domeny** pokazuje stan, zdarzenia, zasięg i błąd każdego DC. Każdy z dwóch odczytów trzyma najwyżej 50 000
 zdarzeń; gdy było ich więcej, mówi o tym uwaga. Pusta lista nigdy nie znaczy, że nic się nie działo: mówi, ile DC
-odczytano i czy odczyt jest pełny.
+odczytano i czy odczyt jest pełny. Gdy nie da się odczytać listy kontrolerów domeny, czytany jest tylko kontroler okna:
+karta podaje jego nazwę zamiast liczby i niczego nie twierdzi o pozostałych.
 
 ### Co musi być inspekcjonowane
 

@@ -79,6 +79,12 @@
       <ScrollViewer x:Name="QueryScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,8,0">
           <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr EvtLog.SourcesHeading}" />
+          <TextBlock x:Name="ControllerListNoteText"
+                     Margin="0,0,0,6"
+                     Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                     Text="{Binding ControllerListNote, Mode=OneWay}"
+                     TextWrapping="Wrap"
+                     Visibility="{Binding HasControllerListNote, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
           <ItemsControl x:Name="SourcesList" Focusable="False" ItemsSource="{Binding Sources, Mode=OneWay}">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type evt:EventLogSourceViewModel}">

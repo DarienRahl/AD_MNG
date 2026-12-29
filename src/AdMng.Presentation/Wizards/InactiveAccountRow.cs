@@ -69,6 +69,12 @@ public sealed partial class InactiveAccountRow : ObservableObject
     /// <summary>Why the account is not checked by default (whatever the switches say).</summary>
     public QuarantineReasons Reasons { get; private set; }
 
+    /// <summary>
+    /// The one DC asked for <see cref="ExactLastLogon"/> because the domain's list could not be read (other DCs may have a
+    /// later logon), else null. Set with the value, before the texts are built.
+    /// </summary>
+    internal string? ExactLastLogonOnlyServer { get; set; }
+
     /// <summary>The second read did not find the account any more (deleted, moved or no longer offered).</summary>
     public bool IsGone { get; private set; }
 
@@ -176,7 +182,7 @@ public sealed partial class InactiveAccountRow : ObservableObject
             : localizer[L.Quarantine.LogonNever];
         ExactLastLogonText = !Account.HasExactLastLogon
             ? string.Empty
-            : Account.ExactLastLogon is { } exact ? Local(exact).ToString("g", culture) : localizer[L.Quarantine.LogonNever];
+            : QuarantineLogonText.Exact(localizer, Account.ExactLastLogon is { } exact ? Local(exact) : null, ExactLastLogonOnlyServer);
         CreatedText = Created is { } created ? Local(created).ToString("d", culture) : string.Empty;
         StateText = IsDisabled ? localizer[L.Quarantine.Disabled] : string.Empty;
         ReasonsText = IsGone

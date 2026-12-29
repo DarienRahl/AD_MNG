@@ -152,6 +152,12 @@ przed podglądem i przyciskiem *Wykonaj*.
   przywrócić: przepadają członkostwa w grupach, większość atrybutów i hasło. Z włączonym Koszem teksty się nie zmieniają.
 - **Cofanie zmian uprawnień** przywraca każdy usunięty wpis, także gdy ten sam podmiot ma szerszy wpis, który go
   obejmuje (dotąd taki wpis mógł nie wrócić).
+- **Gdy nie da się odczytać listy kontrolerów domeny,** nieudane logowania, źródło blokady konta, historia z dzienników DC,
+  przeglądarka dzienników, sprawdzenie gotowości, dokładne ostatnie logowanie i *Sprawdź na wszystkich DC* mówią to wprost,
+  podają, który kontroler domeny sprawdzono, i niczego nie twierdzą o całej domenie – także w plikach CSV i HTML. Do
+  wersji {{PREVIOUS}} włącznie wynik z jednego kontrolera wyglądał jak wynik ze wszystkich. Usuwanie kont po kwarantannie
+  nie usuwa nic, gdy tuż przed wykonaniem da się zapytać o ostatnie logowanie mniej kontrolerów domeny niż przy
+  przygotowaniu planu.
 
 ## Sternik Watchdog {{VERSION}}
 
@@ -192,7 +198,11 @@ before the delete, and there is no undo but the AD Recycle Bin
 ([chapter 5.7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/WIZARDS.md#57-deleting-after-quarantine)).
 
 With the AD Recycle Bin off (or its state unreadable), every delete confirmation and the preview of a plan that deletes
-now warn first that the object cannot be restored in full.
+now warn first that the object cannot be restored in full. When the list of domain controllers cannot be read, the event
+log tabs, the readiness check and the exact-last-logon and lock-state checks now say so, name the domain controller checked
+and claim nothing about the whole domain (up to {{PREVIOUS}} a result from one domain controller looked like one from all).
+Deleting accounts after quarantine deletes nothing when, just before it runs, fewer domain controllers can be asked about
+the last logon than for the plan.
 
 *Hardening readiness* (*Tools → Hardening readiness…*,
 [EVENT-LOGS.md, chapter 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EVENT-LOGS.md#7-hardening-readiness))

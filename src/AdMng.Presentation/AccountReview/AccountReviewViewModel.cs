@@ -638,13 +638,24 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
         try
         {
             var dns = Dns(rows);
-            var reads = await Task.Run(() => _domainControllers.ReadAsync(session, dns, [Attr.LastLogon], token), token).ConfigureAwait(true);
+            var read = await Task.Run(() => _domainControllers.ReadWithListAsync(session, dns, [Attr.LastLogon], token), token).ConfigureAwait(true);
             if (!ReferenceEquals(run, _run) || reading.IsEnded)
             {
                 return;
             }
 
+            var reads = read.Reads;
             var answered = reads.Where(r => r.Succeeded).ToList();
+            if (answered.Count == 0)
+            {
+                // Nothing was read: the list stays as it was, and no account is said never to have logged on.
+                reading.CompleteError(
+                    PageStatusText.Failure(Localizer[L.AccountReviewStatus.ExactFailed], DomainControllerRead.DescribeFailures(reads), Localizer[L.Feedback.RetryNext]),
+                    new PageStatusLog(L.AccountReviewStatus.ExactFailed),
+                    new PageStatusAction(Localizer[L.Common.Retry], ReadExactLastLogonCommand));
+                return;
+            }
+
             var active = 0;
             foreach (var row in rows)
             {
@@ -653,10 +664,17 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
                     .Where(v => v.Time is not null)
                     .OrderByDescending(v => v.Time)
                     .FirstOrDefault();
+                if (read.OnlyServer is not null && row.Facts.ExactLastLogon is { } earlier && (best.Time is null || earlier > best.Time))
+                {
+                    // Only one DC was asked this time: a logon seen by an earlier read stays seen.
+                    best = (row.Facts.ExactLastLogonServer ?? string.Empty, earlier);
+                }
+
                 var facts = row.Facts with
                 {
                     ExactLastLogon = best.Time,
                     ExactLastLogonServer = best.Time is null ? null : best.Server,
+                    ExactLastLogonOnlyServer = read.OnlyServer,
                     HasExactLastLogon = true,
                     Status = row.Facts.Status.WithExactLastLogon(best.Time),
                 };
@@ -676,6 +694,15 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
             // What happened: on how many domain controllers the value was read and how many accounts left the list;
             // with the ones that could not be read - each named with why - it is an "attention". Their names are on
             // screen only - the log copy has the numbers.
+            if (read.OnlyServer is { } only)
+            {
+                // The list of DCs was not read: "1 of 1" would claim the whole domain.
+                reading.CompleteAttention(
+                    Localizer.Format(L.AccountReviewStatus.ExactNotListed, only, active),
+                    new PageStatusLog(L.AccountReviewStatus.ExactNotListed, active));
+                return;
+            }
+
             var done = Localizer.Format(L.AccountReviewStatus.ExactDone, PageStatusText.Progress(Localizer, answered.Count, reads.Count), active);
             var log = new PageStatusLog(L.AccountReviewStatus.ExactDone, answered.Count, reads.Count, active);
             if (answered.Count == reads.Count)
@@ -1312,6 +1339,7 @@ public sealed partial class AccountReviewViewModel : WindowViewModelBase, IHasPa
                     : null),
                 ExactLastLogon = facts.HasExactLastLogon ? facts.ExactLastLogon : existing.Facts.ExactLastLogon,
                 ExactLastLogonServer = facts.HasExactLastLogon ? facts.ExactLastLogonServer : existing.Facts.ExactLastLogonServer,
+                ExactLastLogonOnlyServer = facts.HasExactLastLogon ? facts.ExactLastLogonOnlyServer : existing.Facts.ExactLastLogonOnlyServer,
                 HasExactLastLogon = facts.HasExactLastLogon || existing.Facts.HasExactLastLogon,
                 Status = facts.HasExactLastLogon || !existing.Facts.HasExactLastLogon
                     ? facts.Status

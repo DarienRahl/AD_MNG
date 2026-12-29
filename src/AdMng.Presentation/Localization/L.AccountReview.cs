@@ -52,6 +52,12 @@ public static partial class L
         public const string MustChangeValue = "AccountReview.MustChangeValue";
         public const string PasswordExpiredValue = "AccountReview.PasswordExpiredValue";
         public const string ExactOn = "AccountReview.ExactOn";
+
+        /// <summary>The newest logon of the one DC asked (the DC list was not read); {0} = the time, {1} = the DC.</summary>
+        public const string ExactOnAskedOnly = "AccountReview.ExactOnAskedOnly";
+
+        /// <summary>No logon on the one DC asked (the DC list was not read); {0} = the DC.</summary>
+        public const string NeverOnAskedOnly = "AccountReview.NeverOnAskedOnly";
         public const string ManagerDisabledValue = "AccountReview.ManagerDisabledValue";
         public const string Today = "AccountReview.Today";
         public const string Tomorrow = "AccountReview.Tomorrow";
@@ -88,6 +94,18 @@ public static partial class L
         public const string NotLockedOn = "AccountStatus.NotLockedOn";
         public const string ExactLastLogon = "AccountStatus.ExactLastLogon";
         public const string ExactNever = "AccountStatus.ExactNever";
+
+        /// <summary>No logon on the DCs that answered, some did not.</summary>
+        public const string ExactNeverOnAnswered = "AccountStatus.ExactNeverOnAnswered";
+
+        /// <summary>The DC list could not be read; {0} = the one DC asked.</summary>
+        public const string DcListNotRead = "AccountStatus.DcListNotRead";
+
+        /// <summary>{0} = the one DC asked.</summary>
+        public const string NotLockedOnAsked = "AccountStatus.NotLockedOnAsked";
+
+        /// <summary>{0} = the one DC asked.</summary>
+        public const string ExactNeverOnAsked = "AccountStatus.ExactNeverOnAsked";
         public const string DomainControllerFailed = "AccountStatus.DomainControllerFailed";
     }
 }

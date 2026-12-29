@@ -111,8 +111,13 @@ public sealed partial class AccountStatusFieldViewModel : PropertyFieldViewModel
         try
         {
             var dn = account.DistinguishedName;
-            var reads = await Task.Run(() => reader.ReadAsync(session, [dn], DomainControllerAttributes, token), token).ConfigureAwait(true);
-            DomainControllersText = Describe(reads, dn);
+            var read = await Task.Run(() => reader.ReadWithListAsync(session, [dn], DomainControllerAttributes, token), token).ConfigureAwait(true);
+            DomainControllersText = Describe(read, dn);
+            if (read.OnlyServer is { } only && scope is { IsEnded: false })
+            {
+                // Not every DC could be asked: a check that went through otherwise ends without a message.
+                scope.CompleteAttention(Localizer.Format(L.AccountStatus.DcListNotRead, only), new PageStatusLog(L.AccountStatus.DcListNotRead));
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -222,27 +227,43 @@ public sealed partial class AccountStatusFieldViewModel : PropertyFieldViewModel
     private string Estimate(string text, bool estimated) =>
         estimated ? Localizer.Format(L.AccountStatus.PasswordEstimate, text) : text;
 
-    private string Describe(IReadOnlyList<DomainControllerRead> reads, string dn)
+    private string Describe(DomainControllerReads read, string dn)
     {
         var f = Formatter;
         var lines = new List<string>();
+        var reads = read.Reads;
+        var only = read.OnlyServer;
+        if (only is not null)
+        {
+            lines.Add(Localizer.Format(L.AccountStatus.DcListNotRead, only));
+        }
+
         var answered = reads.Where(r => r.Succeeded).ToList();
-        var locked = answered
-            .Select(r => (r.Server, Object: r.Find(dn)))
-            .Where(r => r.Object is { } o && IsLockedOn(o))
-            .Select(r => $"{r.Server} ({f.Moment(r.Object!.GetFileTime(Attr.LockoutTime))})")
-            .ToList();
-        lines.Add(locked.Count > 0
-            ? Localizer.Format(L.AccountStatus.LockedOn, string.Join(", ", locked))
-            : Localizer.Format(L.AccountStatus.NotLockedOn, answered.Count));
-        var newest = answered
-            .Select(r => (r.Server, Time: r.Find(dn)?.GetFileTime(Attr.LastLogon)))
-            .Where(r => r.Time is not null)
-            .OrderByDescending(r => r.Time)
-            .FirstOrDefault();
-        lines.Add(newest.Time is { } time
-            ? Localizer.Format(L.AccountStatus.ExactLastLogon, f.Moment(time), newest.Server)
-            : Localizer[L.AccountStatus.ExactNever]);
+        if (answered.Count > 0)
+        {
+            // With no answer at all nothing is said about the lock or the logon.
+            var locked = answered
+                .Select(r => (r.Server, Object: r.Find(dn)))
+                .Where(r => r.Object is { } o && IsLockedOn(o))
+                .Select(r => $"{r.Server} ({f.Moment(r.Object!.GetFileTime(Attr.LockoutTime))})")
+                .ToList();
+            lines.Add(locked.Count > 0
+                ? Localizer.Format(L.AccountStatus.LockedOn, string.Join(", ", locked))
+                : only is not null
+                    ? Localizer.Format(L.AccountStatus.NotLockedOnAsked, only)
+                    : Localizer.Format(L.AccountStatus.NotLockedOn, answered.Count));
+            var newest = answered
+                .Select(r => (r.Server, Time: r.Find(dn)?.GetFileTime(Attr.LastLogon)))
+                .Where(r => r.Time is not null)
+                .OrderByDescending(r => r.Time)
+                .FirstOrDefault();
+            lines.Add(newest.Time is { } time
+                ? Localizer.Format(L.AccountStatus.ExactLastLogon, f.Moment(time), newest.Server)
+                : only is not null
+                    ? Localizer.Format(L.AccountStatus.ExactNeverOnAsked, only)
+                    : answered.Count < reads.Count ? Localizer[L.AccountStatus.ExactNeverOnAnswered] : Localizer[L.AccountStatus.ExactNever]);
+        }
+
         lines.AddRange(reads.Where(r => !r.Succeeded).Select(r => Localizer.Format(L.AccountStatus.DomainControllerFailed, r.Server, r.Error)));
         return string.Join(Environment.NewLine, lines);
     }

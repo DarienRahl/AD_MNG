@@ -53,7 +53,10 @@ Each tab belongs to its connection window and uses its credentials.
 ## 3. The reader – the "Event logs" tab
 
 - **Sources:** all domain controllers (the PDC emulator highlighted), computers entered by full DNS name or picked from AD
-  (*Pick from AD…*) and `.evtx` files (*Open .evtx file…*; the file is read from the oldest events).
+  (*Pick from AD…*) and `.evtx` files (*Open .evtx file…*; the file is read from the oldest events). When the list of
+  domain controllers cannot be read from the configuration partition, only the window's domain controller is listed as one
+  (others can be added by full DNS name). The tab says so above the sources; once that controller is searched, the status
+  line and the exports name what was read and claim nothing about other domain controllers.
 - **Query:** the channel (a list of common channels or *Load channels* of the computer), time (*Last hour*, *Last 24
   hours* – the default, *Last 7 days*, *Custom*), identifiers (`4625, 4740, 4768-4771`), levels, providers, auditing of
   successes or failures, and for the *Security* channel also the account, SID, IP address and workstation. The program
@@ -108,6 +111,10 @@ Each tab belongs to its connection window and uses its credentials.
    actions ([COMPUTERS.md](COMPUTERS.md)) shows this account's **sessions**, **services** and **scheduled tasks** running as
    this account (with tasks that have a saved password marked); *Open remote actions* opens the computer's window.
 
+**When the list of domain controllers cannot be read**, only the window's domain controller is asked about the account's
+state, and the logs are read from it and from the controller where the lockout was recorded. The summary, the notes and the
+exports name the controllers asked and never say that the account is not locked, or has no source of attempts, anywhere else.
+
 A locked account can be unlocked with the ordinary command (through the change plan preview). When the window is
 connected to Sternik Watchdog, *History in Watchdog* shows a longer history of account changes and lockouts.
 
@@ -129,7 +136,9 @@ filter the list, and there are also filters by kind and by text, *Top accounts*,
 (DCs only relay attempts); a copy of an NTLM failure retried on the PDC emulator counts once, and a ticket denial for a
 disabled, expired or locked-out account (4768 `0x12`) is counted but is not a password attempt. Auditing of successful
 logons is checked separately, without the account filter (one event per DC). Caveats: NAT, VPNs and proxy servers combine
-many users under one address, and the workstation name in 4776 is supplied by the client.
+many users under one address, and the workstation name in 4776 is supplied by the client. When the list of domain
+controllers cannot be read, only the window's domain controller is read: the summary, the notes and the exports say so, and
+an empty list does not mean that there was no attack.
 
 ## 6. Account and group history
 
@@ -166,7 +175,8 @@ The changes of all DCs are read first and shown as soon as they are there, then 
 short checks of what the DCs record. *Stop* keeps what was read and says that it is partial. The tab **Domain controllers**
 shows each DC's state, events, coverage and error. Each of the two reads keeps at most 50,000 events; when more were found,
 a note says so. An empty list never means that nothing happened: it says how many DCs were read and whether the read is
-complete.
+complete. When the list of domain controllers cannot be read, only the window's domain controller is read: the tab names it
+instead of counting and claims nothing about the others.
 
 ### What must be audited
 

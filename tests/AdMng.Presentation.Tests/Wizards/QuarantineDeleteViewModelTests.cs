@@ -7,6 +7,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Tests.AccountReview;
 using AdMng.Presentation.Tests.Connection;
+using AdMng.Presentation.Tests.EventLogs;
 using AdMng.Presentation.Wizards;
 using AdMng.Testing;
 
@@ -531,6 +532,80 @@ public sealed class QuarantineDeleteViewModelTests
         Assert.Equal("never", Row(window, "Jan Zwykły").ExactLastLogonText);
         await bed.ExecuteAsync(preview);
         Assert.False(bed.Session.Exists(jan));
+    }
+
+    [Theory]
+    [MemberData(nameof(ControllerListUnreadTests.Unreadable), MemberType = typeof(ControllerListUnreadTests))]
+    public async Task BeforeExecute_WithTheListOfDomainControllersLost_DeletesNothing(DirectoryErrorKind kind)
+    {
+        var bed = await QuarantineDeleteTestBed.CreateAsync();
+        var jan = bed.AddUser("Jan", "Zwykły");
+        var session = bed.Session;
+        DomainControllerSeed.Add(session, "dc02.contoso.test");
+        bed.Inner.Harness.ConnectToServer = (_, server, _) => Task.FromResult<IDirectorySession>(new FakeDomainControllerSession(session, server));
+        using var window = await bed.OpenAndFindAsync();
+        window.SelectEligibleCommand.Execute(null);
+        var preview = await QuarantineDeleteTestBed.NextAsync(window);
+        ControllerListUnreadTests.BreakDomainControllerList(session, kind);
+
+        await bed.ExecuteAsync(preview);
+
+        Assert.True(session.Exists(jan));
+        Assert.False(preview.ExecuteCommand.CanExecute(null));
+        Assert.Equal(PageStatusKind.Attention, preview.Status.Current.Kind);
+        Assert.StartsWith("The last logon could not be checked again on every domain controller", preview.Status.Current.Message, StringComparison.Ordinal);
+        Assert.Equal("Quarantine.Delete.FewerDomainControllers", preview.Status.Current.Log.ToString());
+
+        // The next preview says that only the window's DC was asked, so does the column, and it runs.
+        window.BackCommand.Execute(null);
+        var again = await QuarantineDeleteTestBed.NextAsync(window);
+        Assert.Contains("The list of domain controllers could not be read: only the domain controller of this window was asked about the last logon.", again.Notes);
+        Assert.Equal($"never on {session.Info.Server} (other DCs not asked)", QuarantineDeleteTestBed.Row(window, "Jan Zwykły").ExactLastLogonText);
+        await bed.ExecuteAsync(again);
+        Assert.False(session.Exists(jan));
+    }
+
+    [Fact]
+    public async Task BeforeExecute_WithADomainControllerThatStoppedAnswering_DeletesNothing()
+    {
+        var bed = await QuarantineDeleteTestBed.CreateAsync();
+        var jan = bed.AddUser("Jan", "Zwykły");
+        var session = bed.Session;
+        DomainControllerSeed.Add(session, "dc02.contoso.test");
+        var down = false;
+        bed.Inner.Harness.ConnectToServer = (_, server, _) => down
+            ? throw new DirectoryException(DirectoryErrorKind.ServerUnavailable, "dc02 is down")
+            : Task.FromResult<IDirectorySession>(new FakeDomainControllerSession(session, server));
+        using var window = await bed.OpenAndFindAsync();
+        window.SelectEligibleCommand.Execute(null);
+        var preview = await QuarantineDeleteTestBed.NextAsync(window);
+        down = true;
+
+        await bed.ExecuteAsync(preview);
+
+        Assert.True(session.Exists(jan));
+        Assert.False(preview.ExecuteCommand.CanExecute(null));
+        Assert.Equal("Quarantine.Delete.FewerDomainControllers", preview.Status.Current.Log.ToString());
+    }
+
+    [Theory]
+    [MemberData(nameof(ControllerListUnreadTests.Unreadable), MemberType = typeof(ControllerListUnreadTests))]
+    public async Task TheExactLastLogonCell_WithoutTheListOfDomainControllers_SaysTheOthersWereNotAsked(DirectoryErrorKind kind)
+    {
+        var bed = await QuarantineDeleteTestBed.CreateAsync();
+        var logon = bed.Now.AddDays(-200);
+        bed.AddUser("Jan", "Zwykły", values: [(Attr.LastLogon, ReviewScenario.FileTime(logon))]);
+        bed.AddUser("Ewa", "Stała");
+        ControllerListUnreadTests.BreakDomainControllerList(bed.Session, kind);
+        using var window = await bed.OpenAndFindAsync();
+        window.SelectEligibleCommand.Execute(null);
+
+        await QuarantineDeleteTestBed.NextAsync(window);
+
+        Assert.Equal(
+            $"{TimeZoneInfo.ConvertTime(logon, bed.Inner.Harness.Time.LocalTimeZone).DateTime.ToString("g", CultureInfo.GetCultureInfo("en-US"))} (other DCs not asked)",
+            QuarantineDeleteTestBed.Row(window, "Jan Zwykły").ExactLastLogonText);
+        Assert.Equal($"never on {bed.Session.Info.Server} (other DCs not asked)", QuarantineDeleteTestBed.Row(window, "Ewa Stała").ExactLastLogonText);
     }
 
     [Fact]

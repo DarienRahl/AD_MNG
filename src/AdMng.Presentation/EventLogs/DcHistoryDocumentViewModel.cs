@@ -238,7 +238,8 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
         var serviceTickets = IncludeServiceTickets && !subject.IsGroup;
 
         ReportStage(L.EventLogsStatus.StageDomainControllers);
-        var controllers = await Task.Run(() => Services.ReadDomainControllersAsync(session, token), token).ConfigureAwait(true);
+        var list = await Task.Run(() => Services.ReadDomainControllerListAsync(session, token), token).ConfigureAwait(true);
+        var controllers = list.Controllers;
         EnsureCurrent(run, token);
         // Stopped before any log was read: what an earlier run showed stays.
         token.ThrowIfCancellationRequested();
@@ -255,6 +256,7 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
         var completed = Completed(first);
         var result = new HistoryResult(subject, from, to, serviceTickets, controllers.Count)
         {
+            OnlyServer = list.OnlyServer,
             Changes = changes,
             ChangeControllers = completed.Count,
             Uncovered = first.Hosts.Count(h => h.State == EventLogHostState.Done && h.Coverage?.Covers(from, to) != true),
@@ -337,6 +339,11 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
         {
             Stop(result, events);
             return;
+        }
+
+        if (result.OnlyServer is { } only)
+        {
+            MarkControllerListUnread(only);
         }
 
         _result = result;
@@ -559,6 +566,15 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
     {
         var culture = Localizer.Culture;
         var changes = result.Changes.Count.ToString("N0", culture);
+        if (result.OnlyServer is { } only)
+        {
+            return result.Subject.IsGroup
+                ? Localizer.Format(L.EventLogsHistory.SummaryGroupListUnknown, changes, only)
+                : result.Logons is { } read
+                    ? Localizer.Format(L.EventLogsHistory.SummaryListUnknown, changes, read.Entries.Count.ToString("N0", culture), read.FailureCount.ToString("N0", culture), only)
+                    : Localizer.Format(L.EventLogsHistory.SummaryLogonsNotReadListUnknown, changes, only);
+        }
+
         if (result.Subject.IsGroup)
         {
             return Localizer.Format(L.EventLogsHistory.SummaryGroup, changes, result.ChangeControllers, result.Controllers);
@@ -579,6 +595,11 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
 
         var group = result.Subject.IsGroup;
         var read = result.Logons is null ? result.ChangeControllers : result.LogonControllers;
+        if (result.OnlyServer is { } only)
+        {
+            Warn(L.EventLogs.DcListUnread, only);
+        }
+
         if (result.Stopped)
         {
             notes.Add(new AnalysisNoteRow(Localizer[L.EventLogsHistory.NoteStopped], true));
@@ -586,7 +607,14 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
 
         if (read < result.Controllers)
         {
-            Warn(L.EventLogsHistory.NoteNotRead, result.Controllers - read, result.Controllers);
+            if (result.OnlyServer is { } unread)
+            {
+                Warn(L.EventLogsHistory.NoteNotReadListUnknown, unread);
+            }
+            else
+            {
+                Warn(L.EventLogsHistory.NoteNotRead, result.Controllers - read, result.Controllers);
+            }
         }
 
         if (result.Uncovered > 0)
@@ -641,7 +669,9 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
             ? string.Empty
             : _allChanges.Count > 0
                 ? Localizer[L.EventLogsHistory.NoMatches]
-                : Localizer.Format(changesIncomplete ? L.EventLogsHistory.NoChangesIncomplete : L.EventLogsHistory.NoChanges, result.ChangeControllers, result.Controllers);
+                : result.OnlyServer is { } only
+                    ? ListUnknownNote(L.EventLogsHistory.NoChangesListUnknown, result.ChangeControllers, only)
+                    : Localizer.Format(changesIncomplete ? L.EventLogsHistory.NoChangesIncomplete : L.EventLogsHistory.NoChanges, result.ChangeControllers, result.Controllers);
         if (result.Subject.IsGroup)
         {
             LogonsNote = string.Empty;
@@ -657,8 +687,14 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
                     ? string.Empty
                     : _allLogons.Count > 0
                         ? Localizer[L.EventLogsHistory.NoMatches]
-                        : Localizer.Format(logonsIncomplete ? L.EventLogsHistory.NoLogonsIncomplete : L.EventLogsHistory.NoLogons, result.LogonControllers, result.Controllers);
+                        : result.OnlyServer is { } askedOnly
+                            ? ListUnknownNote(L.EventLogsHistory.NoLogonsListUnknown, result.LogonControllers, askedOnly)
+                            : Localizer.Format(logonsIncomplete ? L.EventLogsHistory.NoLogonsIncomplete : L.EventLogsHistory.NoLogons, result.LogonControllers, result.Controllers);
     }
+
+    /// <summary>Nothing listed with the DC list unread: never "nothing happened" for the domain.</summary>
+    private string ListUnknownNote(string key, int read, string server) =>
+        read > 0 ? Localizer.Format(key, server) : Localizer[L.EventLogs.DcListUnreadNothing];
 
     partial void OnSearchTextChanged(string value) => ApplyFilterAsync().Forget();
 
@@ -902,16 +938,20 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
     /// <summary>The changes that pass the filters, to a CSV file the operator picks.</summary>
     [RelayCommand(CanExecute = nameof(CanExportChanges))]
     private Task ExportChangesCsvAsync() => EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv],
-        $"{Title} – {Localizer[L.EventLogsHistory.ChangesHeading]}", ChangesTable());
+        $"{Title} – {Localizer[L.EventLogsHistory.ChangesHeading]}", ChangesTable(), ExportWarnings());
 
     private bool CanExportChanges() => Changes.Count > 0;
 
     /// <summary>The logons that pass the filters, to a CSV file the operator picks.</summary>
     [RelayCommand(CanExecute = nameof(CanExportLogons))]
     private Task ExportLogonsCsvAsync() => EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv],
-        $"{Title} – {Localizer[L.EventLogsHistory.LogonsHeading]}", LogonsTable());
+        $"{Title} – {Localizer[L.EventLogsHistory.LogonsHeading]}", LogonsTable(), ExportWarnings());
 
     private bool CanExportLogons() => Logons.Count > 0;
+
+    /// <summary>What a CSV file of this history does not cover, when the DC list could not be read.</summary>
+    private IReadOnlyList<string>? ExportWarnings() =>
+        _result?.OnlyServer is { } only ? [.. ControllerListWarnings(only, sources: false).Select(w => w.Text)] : null;
 
     private EventLogExportTable ChangesTable() => new(
         null,
@@ -1009,6 +1049,9 @@ public sealed partial class DcHistoryDocumentViewModel : EventLogDocumentBase, I
     private sealed record HistoryResult(HistorySubject Subject, DateTimeOffset From, DateTimeOffset To, bool ServiceTickets, int Controllers)
     {
         public required IReadOnlyList<DirectoryChange> Changes { get; init; }
+
+        /// <summary>The one DC read because the domain's DC list was not (nothing is said about other DCs), else null.</summary>
+        public string? OnlyServer { get; init; }
 
         /// <summary>DCs whose changes were read completely.</summary>
         public required int ChangeControllers { get; init; }

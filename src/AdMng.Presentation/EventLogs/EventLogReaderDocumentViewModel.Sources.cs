@@ -31,6 +31,21 @@ public sealed partial class EventLogReaderDocumentViewModel
 
     public bool HasSourceError => SourceError is not null;
 
+    /// <summary>The one DC offered because the domain's list could not be read, else null.</summary>
+    private string? _onlyServer;
+
+    /// <summary>Above the sources: the domain's DC list could not be read, so one DC is offered; null when it was read.</summary>
+    public string? ControllerListNote => _onlyServer is { } only ? Localizer.Format(L.EventLogs.DcListUnreadSources, only) : null;
+
+    public bool HasControllerListNote => _onlyServer is not null;
+
+    private void SetOnlyServer(string? server)
+    {
+        _onlyServer = server;
+        OnPropertyChanged(nameof(ControllerListNote));
+        OnPropertyChanged(nameof(HasControllerListNote));
+    }
+
     private async Task LoadDomainControllersAsync()
     {
         if (Session is not { } session)
@@ -40,7 +55,9 @@ public sealed partial class EventLogReaderDocumentViewModel
 
         try
         {
-            var controllers = await Task.Run(() => Services.ReadDomainControllersAsync(session, CancellationToken.None)).ConfigureAwait(true);
+            var list = await Task.Run(() => Services.ReadDomainControllerListAsync(session, CancellationToken.None)).ConfigureAwait(true);
+            var controllers = list.Controllers;
+            SetOnlyServer(list.OnlyServer);
             foreach (var dc in controllers.Where(dc => !Sources.Any(s => string.Equals(s.Host, dc.Host, StringComparison.OrdinalIgnoreCase))))
             {
                 AddSource(new EventLogSourceViewModel(EventLogSourceKind.DomainController, dc.Host,
@@ -455,7 +472,7 @@ public sealed partial class EventLogReaderDocumentViewModel
     /// <summary>"Eksportuj do CSV…": the shown records (after the search box) to a file the operator picks.</summary>
     [RelayCommand(CanExecute = nameof(CanExport))]
     private Task ExportCsvAsync() =>
-        EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv], ReportTitle(), ExportTable());
+        EventLogExport.ExportCsvAsync(Services.Ui, Services.Csv, Localizer[L.EventLogs.ExportCsv], ReportTitle(), ExportTable(), ResultWarnings());
 
     /// <summary>"Eksportuj do HTML…".</summary>
     [RelayCommand(CanExecute = nameof(CanExport))]
@@ -468,10 +485,15 @@ public sealed partial class EventLogReaderDocumentViewModel
         }
 
         var notes = Hosts.Where(h => h.HasError || h.HasWarning).Select(h => h.Host + ": " + (h.ErrorText ?? h.Warning)).ToList();
+        notes.InsertRange(0, ResultWarnings() ?? []);
         return EventLogExport.ExportHtmlAsync(Services.Ui, Localizer[L.EventLogs.ExportHtml], ReportTitle(), subtitle, notes, [ExportTable()]);
     }
 
     private bool CanExport() => Rows.Count > 0 && !IsLoading;
+
+    /// <summary>What the shown records do not cover: the run read a DC source while the DC list was not known.</summary>
+    private IReadOnlyList<string>? ResultWarnings() =>
+        _resultChecked is { } checkedOnly ? [Localizer.Format(L.EventLogs.DcListUnread, checkedOnly)] : null;
 
     private string ReportTitle() => Localizer.Format(L.EventLogs.ReportTitle, Session?.Info.DomainDnsName ?? string.Empty);
 

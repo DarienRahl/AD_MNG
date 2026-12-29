@@ -1,6 +1,7 @@
 using AdMng.Core.ActiveDirectory;
 using AdMng.Core.Computers.Remote;
 using AdMng.Core.Correspondence.Outlook;
+using AdMng.Core.Directory;
 using AdMng.Core.EventLogs;
 using AdMng.Core.GroupPolicy;
 using AdMng.Core.GroupPolicy.Management;
@@ -247,6 +248,33 @@ public sealed class ReadinessFullCheckTests
         Assert.Equal(ReadinessStatus.Error, cim.Status);
         Assert.False(string.IsNullOrWhiteSpace(cim.Remedy));
         Assert.Equal("KOMPUTERY.md, rozdział 5 „Włączenie WinRM na komputerach zasadą grupy”", cim.Documentation);
+    }
+
+    [Theory]
+    [InlineData(DirectoryErrorKind.Timeout)]
+    [InlineData(DirectoryErrorKind.NoSuchObject)] // no sites container: the list is empty
+    public async Task EventLogs_AndConnection_WithTheDcListUnread_SayWhichOneDcWasChecked(DirectoryErrorKind kind)
+    {
+        var harness = await ReadinessHarness.CreateAsync();
+        harness.Session.BeforeOperation = operation =>
+        {
+            if (operation.Search?.Filter.Contains("objectClass=server", StringComparison.Ordinal) == true)
+            {
+                throw new DirectoryException(kind, "list");
+            }
+        };
+        var window = harness.B2.Sessions.Current!.Info.Server;
+
+        var report = await harness.RunAsync(ReadinessDepth.Full);
+
+        var warning = Assert.Single(report.Results, r => r.Code == ReadinessCodes.EventLogsSession && r.Host is null);
+        Assert.Equal(ReadinessStatus.Warning, warning.Status);
+        Assert.StartsWith($"Nie udało się odczytać listy kontrolerów domeny. Sprawdzono tylko: {window}.", warning.Explanation, StringComparison.Ordinal);
+        Assert.StartsWith("Sprawdź, czy Twoje konto może odczytać partycję konfiguracji", warning.Remedy, StringComparison.Ordinal);
+        Assert.Equal([window], report.Results.Where(r => r.Code == ReadinessCodes.EventLogsSecurity).Select(r => r.Host));
+        var role = report.Single(ReadinessCodes.ConnectionReadOnlyDc);
+        Assert.Equal(ReadinessStatus.NotChecked, role.Status);
+        Assert.Equal($"Nie udało się odczytać listy kontrolerów domeny, więc nie da się ustalić roli kontrolera {window}.", role.Explanation);
     }
 
     [Fact]

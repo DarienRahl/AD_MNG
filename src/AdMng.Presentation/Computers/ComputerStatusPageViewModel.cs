@@ -5,6 +5,7 @@ using AdMng.Core.Directory;
 using AdMng.Core.Ldap;
 using AdMng.Core.Model;
 using AdMng.Core.Security;
+using AdMng.Presentation.AccountReview;
 using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Localization;
 using AdMng.Presentation.PropertySheets;
@@ -112,6 +113,7 @@ public sealed partial class ComputerStatusPageViewModel : PropertyPageViewModel
                 HasExactLastLogon = previous.HasExactLastLogon,
                 ExactLastLogon = previous.ExactLastLogon,
                 ExactLastLogonServer = previous.ExactLastLogonServer,
+                ExactLastLogonOnlyServer = previous.ExactLastLogonOnlyServer,
             };
         }
 
@@ -159,15 +161,50 @@ public sealed partial class ComputerStatusPageViewModel : PropertyPageViewModel
         Error = null;
         try
         {
-            var reads = await Task.Run(() => reader.ReadAsync(Context.Session, [row.DistinguishedName], [Attr.LastLogon], token), token).ConfigureAwait(true);
+            var read = await Task.Run(() => reader.ReadWithListAsync(Context.Session, [row.DistinguishedName], [Attr.LastLogon], token), token).ConfigureAwait(true);
+            var reads = read.Reads;
+            if (!reads.Any(r => r.Succeeded))
+            {
+                // Nothing was read: the row keeps what it showed, and no logon is called the newest or missing.
+                Error = PageStatusText.Failure(
+                    localizer[L.PropertySheetStatus.ComputerExactFailed],
+                    DomainControllerRead.DescribeFailures(reads),
+                    read.OnlyServer is { } asked ? localizer.Format(L.Computers.ExactNotListed, asked) : null);
+                scope.CompleteError(
+                    Error,
+                    new PageStatusLog(L.PropertySheetStatus.ComputerExactFailed),
+                    new PageStatusAction(localizer[L.Common.Retry], ReadExactLastLogonCommand));
+                return;
+            }
+
             var best = reads.Where(r => r.Succeeded)
                 .Select(r => (r.Server, Time: r.Find(row.DistinguishedName)?.GetFileTime(Attr.LastLogon)))
                 .Where(v => v.Time is not null)
                 .OrderByDescending(v => v.Time)
                 .FirstOrDefault();
-            _row = row with { HasExactLastLogon = true, ExactLastLogon = best.Time, ExactLastLogonServer = best.Time is null ? null : best.Server };
+            if (read.OnlyServer is not null && row.ExactLastLogon is { } earlier && (best.Time is null || earlier > best.Time))
+            {
+                // Only one DC was asked this time: a logon seen by an earlier read stays seen.
+                best = (row.ExactLastLogonServer ?? string.Empty, earlier);
+            }
+
+            _row = row with
+            {
+                HasExactLastLogon = true,
+                ExactLastLogon = best.Time,
+                ExactLastLogonServer = best.Time is null ? null : best.Server,
+                ExactLastLogonOnlyServer = read.OnlyServer,
+            };
+
             var failed = reads.Where(r => !r.Succeeded).Select(r => r.Server).ToList();
-            if (failed.Count > 0)
+            if (read.OnlyServer is { } only)
+            {
+                Error = localizer.Format(L.Computers.ExactNotListed, only);
+                scope.CompleteAttention(
+                    PageStatusText.Failure(Error, null, localizer[L.PropertySheetStatus.ComputerExactPartialNext]),
+                    new PageStatusLog(L.Computers.ExactNotListed));
+            }
+            else if (failed.Count > 0)
             {
                 // What was skipped, and what the page shows all the same. The names of the servers are on screen only:
                 // the log copy has their number.

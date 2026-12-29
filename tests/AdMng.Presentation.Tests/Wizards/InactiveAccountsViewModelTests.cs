@@ -7,6 +7,7 @@ using AdMng.Presentation.Feedback;
 using AdMng.Presentation.Settings;
 using AdMng.Presentation.Tests.AccountReview;
 using AdMng.Presentation.Tests.Connection;
+using AdMng.Presentation.Tests.EventLogs;
 using AdMng.Presentation.Wizards;
 using AdMng.Testing;
 
@@ -489,6 +490,25 @@ public sealed class InactiveAccountsViewModelTests
         await bed.ChooseQuarantineAsync(window);
         var preview = await InactiveAccountsTestBed.NextAsync(window);
         Assert.Contains(preview.Notes, n => n.StartsWith("The last logon was not checked on all", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(ControllerListUnreadTests.Unreadable), MemberType = typeof(ControllerListUnreadTests))]
+    public async Task TheExactLastLogonCell_WithoutTheListOfDomainControllers_SaysTheOthersWereNotAsked(DirectoryErrorKind kind)
+    {
+        var bed = await InactiveAccountsTestBed.CreateAsync();
+        var logon = bed.Now.AddDays(-200);
+        bed.AddUser("Jan", "Zwykły", values: [(Attr.LastLogon, ReviewScenario.FileTime(logon))]);
+        bed.AddUser("Ewa", "Stała");
+        ControllerListUnreadTests.BreakDomainControllerList(bed.Session, kind);
+        using var window = await bed.OpenAndFindAsync();
+
+        await window.CheckDomainControllersCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            $"{TimeZoneInfo.ConvertTime(logon, bed.Harness.Time.LocalTimeZone).DateTime.ToString("g", CultureInfo.GetCultureInfo("en-US"))} (other DCs not asked)",
+            InactiveAccountsTestBed.Row(window, "Jan Zwykły").ExactLastLogonText);
+        Assert.Equal($"never on {bed.Session.Info.Server} (other DCs not asked)", InactiveAccountsTestBed.Row(window, "Ewa Stała").ExactLastLogonText);
     }
 
     [Fact]

@@ -125,6 +125,9 @@ public sealed record AccountReviewFacts
 
     public string? ExactLastLogonServer { get; init; }
 
+    /// <summary>The one DC asked because the domain's list could not be read (other DCs may have a later logon), else null.</summary>
+    public string? ExactLastLogonOnlyServer { get; init; }
+
     /// <summary>The exact last logon was read (also when no DC had a logon).</summary>
     public bool HasExactLastLogon { get; init; }
 

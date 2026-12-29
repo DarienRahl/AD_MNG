@@ -44,6 +44,9 @@ public sealed record ComputerReviewFacts
 
     public string? ExactLastLogonServer { get; init; }
 
+    /// <summary>The one DC asked because the domain's list could not be read (other DCs may have a later logon), else null.</summary>
+    public string? ExactLastLogonOnlyServer { get; init; }
+
     /// <summary>"Dokładne ostatnie logowanie" was read for this computer.</summary>
     public bool HasExactLastLogon { get; init; }
 
@@ -220,6 +223,13 @@ internal sealed class ComputerReviewFormatter(ILocalizer localizer, TimeZoneInfo
         if (!row.HasExactLastLogon)
         {
             return string.Empty;
+        }
+
+        if (row.ExactLastLogonOnlyServer is { } only)
+        {
+            return row.ExactLastLogon is { } seen
+                ? Localizer.Format(L.ComputerReview.ExactOnAskedOnly, Moment(seen), row.ExactLastLogonServer ?? only)
+                : Localizer.Format(L.ComputerReview.NeverOnAskedOnly, only);
         }
 
         return row.ExactLastLogon is { } exact

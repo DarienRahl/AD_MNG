@@ -202,8 +202,14 @@ public sealed partial class ReadinessChecker
             return;
         }
 
-        var controllers = await _services.EventLogs.ReadDomainControllersAsync(session, cancellationToken).ConfigureAwait(false);
-        foreach (var controller in controllers)
+        var list = await _services.EventLogs.ReadDomainControllerListAsync(session, cancellationToken).ConfigureAwait(false);
+        if (list.OnlyServer is { } only)
+        {
+            // Without the domain's list the rows below speak of one DC: the area must not look complete.
+            rows.Add(Row(ReadinessCodes.EventLogsSession, ReadinessStatus.Warning, Localizer.Format(L.EventLogs.DcListUnread, only), Localizer[L.Readiness.RemedyDcList]));
+        }
+
+        foreach (var controller in list.Controllers)
         {
             var dcRows = new List<ReadinessResult>();
             try

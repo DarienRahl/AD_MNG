@@ -647,6 +647,7 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
             var exact = answered.Select(r => r.Find(row.DistinguishedName)?.GetFileTime(Attr.LastLogon))
                 .Append(row.ExactLastLogon)
                 .Max();
+            row.ExactLastLogonOnlyServer = read.OnlyServer;
             row.SetExactLastLogon(exact, Localizer);
             if (row.Reasons.HasFlag(QuarantineReasons.RecentLogon))
             {
