@@ -49,6 +49,23 @@ obiektów, imporcie CSV, arkuszu i planie zmian okna PowerShell.
 - Sprawdzone testami na fałszywym katalogu, jeszcze nie w domenie Windows; testy interfejsu tego okna nie zostały jeszcze
   uruchomione.
 
+## Nowe: gotowość na utwardzenie
+
+**Gdzie:** *Narzędzia → Gotowość na utwardzenie…* i paleta poleceń (`events.hardening`). Instrukcja:
+[DZIENNIKI-ZDARZEN.md, rozdział 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DZIENNIKI-ZDARZEN.md#7-gotowość-na-utwardzenie).
+
+- **Kto przestanie działać** po wyłączeniu RC4, NTLMv1 albo niepodpisanego LDAP: karta czyta dzienniki *Zabezpieczenia*
+  i *Usługa katalogowa* wszystkich kontrolerów domeny z wybranego przedziału (od razu liczy zdarzenia, więc żadnego nie
+  gubi przy dużej liczbie) oraz konta z AD przez kontroler domeny okna.
+- **Kerberos:** bilety, klucze sesji, wstępne uwierzytelnianie i odmowy z DES lub RC4 według konta, usługi i adresu;
+  konta tylko z DES, bez AES albo z hasłem starszym niż klucze AES. **NTLM:** konta i stacje, NTLMv1 i LM na początku.
+  **LDAP:** klienci bez podpisywania i z prostym powiązaniem jawnym tekstem (2889) oraz podsumowania każdego kontrolera.
+- **Uczciwie o zasięgu:** przy każdej tabeli widać, czego nie odczytano, co kontrolery zapisują i kiedy pusty wynik
+  nie znaczy „nikt”. Propozycje poprawek to tylko tekst – program niczego nie zmienia. Tabele można wyeksportować do CSV.
+- **Ograniczenia:** dzienniki serwerów członkowskich i stacji, NTLM/Operational, zdarzenia KDC i powiązanie kanału LDAP
+  nie są sprawdzane; nazw pól nowszych zdarzeń 4768 i 4769 oraz kolejności danych 2886–2889 nie potwierdzono na
+  domenie Windows.
+
 ## Inne zmiany
 
 - **Usuwanie bez Kosza usługi Active Directory.** Gdy Kosz nie jest włączony (albo nie udało się odczytać jego stanu),
@@ -94,3 +111,10 @@ before the delete, and there is no undo but the AD Recycle Bin
 
 With the AD Recycle Bin off (or its state unreadable), every delete confirmation and the preview of a plan that deletes
 now warn first that the object cannot be restored in full.
+
+*Hardening readiness* (*Tools → Hardening readiness…*,
+[EVENT-LOGS.md, chapter 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/EVENT-LOGS.md#7-hardening-readiness))
+reads the Security and Directory Service logs of every domain controller and the accounts in AD and lists who will stop
+working without RC4, NTLMv1 or unsigned LDAP: DES and RC4 tickets, accounts without AES, NTLM and NTLMv1 logons and LDAP
+clients that do not sign, with coverage and audit gaps stated, proposed fixes as text and a CSV export. Read only; not yet
+run against a Windows domain.

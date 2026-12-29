@@ -5,8 +5,9 @@
 Starting with track **E**, Sternik AD reads the event logs of domain controllers, servers and workstations, as well as
 `.evtx` files – without Event Viewer and without installing anything – and **analyzes** them right away: **the lockout
 source** (with a jump to the source computer), **failed logons** (password guessing, password spraying, account
-enumeration, success after a series of failures) and the **account and group history** (changes and logons of a user,
-membership changes of a group). This is a **separate feature, independent of Sternik Watchdog**: the
+enumeration, success after a series of failures), the **account and group history** (changes and logons of a user,
+membership changes of a group) and **hardening readiness** (who will stop working without RC4, NTLMv1 or unsigned LDAP).
+This is a **separate feature, independent of Sternik Watchdog**: the
 Watchdog continuously collects selected DC events and keeps their history, whereas the event logs in Sternik AD are for
 ad hoc investigation – any channel, any computer, history reaching as far back as the log itself.
 
@@ -20,6 +21,7 @@ Developer specification (in English): [dev/e-event-logs.md](../dev/e-event-logs.
 |---|---|
 | *Tools → Event logs…*, palette `events.open` | the **Event logs** tab (the reader, chapter 3) |
 | *Tools → Failed logons…*, palette `events.failedLogons` | the **Failed logons** tab (chapter 5) |
+| *Tools → Hardening readiness…*, palette `events.hardening` | the **Hardening readiness** tab (chapter 7) |
 | The user's context menu, the *Account* tab in properties, *Account review* (locked accounts), palette `events.lockout` | **Find the lockout source…** – the **Lockout source – <account>** tab (chapter 4) |
 | *Action*, the context menu of a user or group, palette `events.history` | **History in DC logs…** – the **DC log history – <name>** tab (chapter 6) |
 | The computer's context menu, the *Status* page in properties, palette `events.computer` | **Event log of this computer** – the reader set to this computer (launching Event Viewer remains) |
@@ -45,7 +47,8 @@ Each tab belongs to its connection window and uses its credentials.
   (success). The tabs show whether these events are recorded at all (chapter 4). Auditing settings are changed in the GPO
   security settings editor
   ([GROUP-POLICY.md, chapter 10](GROUP-POLICY.md#10-security-settings-local-groups-rights-account-policies-auditing-services)).
-  The account and group history needs more subcategories (chapter 6).
+  The account and group history needs more subcategories (chapter 6), and the hardening readiness needs more auditing and a
+  diagnostic setting (chapter 7).
 
 ## 3. The reader – the "Event logs" tab
 
@@ -210,14 +213,94 @@ Watchdog, *History in Watchdog* shows the changes of the object that the service
 - Not in this stage: computer and service accounts, contacts, renames and moves of objects and changes of other attributes,
   deleted accounts, and DCs of other domains of the forest.
 
-## 7. What Sternik AD writes to disk
+## 7. Hardening readiness
+
+**Hardening readiness** answers *who will stop working* when you turn off RC4 and DES, NTLMv1 (or NTLM) or unsigned and
+clear text LDAP. It reads the logs of **every domain controller** of the window's domain for the chosen time range, and
+the accounts in AD through the window's domain controller. It changes nothing: the proposed fixes are text only.
+
+**Where:** *Tools → Hardening readiness…*, palette `events.hardening`. There is one tab per window and it does not run by
+itself: choose the range (*Last hour*, *Last 24 hours* – the default, *Last 7 days*, *Custom*) and what to check
+(*Kerberos: DES and RC4*, *NTLM and NTLMv1*, *LDAP without signing*), then press **Check**. Each step shows its result when
+it ends; *Stop* keeps what was read and says that it is partial. A read of 7 days of a busy DC can take long.
+
+### What the tab shows
+
+| Tab | Table | One row per |
+|---|---|---|
+| Kerberos | **Tickets** | account, service, source address, TGT (4768) or service ticket (4769), where the weak type was (ticket, session key, pre-authentication, refused), type |
+| Kerberos | **Accounts** | account: kind, reasons, encryption types set, password set, last logon, whether the tickets name it |
+| NTLM | **NTLM** | account, workstation, address, version, event (4624 or 4776) |
+| LDAP | **LDAP clients** | client address, identity, binding type (2889) |
+| LDAP | **LDAP per domain controller** | DC: signing not required (2886), binds of the last summary (2887), refused binds (2888), whether clients are logged |
+| Domain controllers | **Domain controllers** | DC and log: state, events read, coverage, warning, error; below it, whether each DC is seen to log the events needed (*seen*, *probably not audited*, *unknown*) |
+
+- Events are **counted** as they arrive and none is kept, so a busy DC cannot push out the only event of an account. A table
+  holds at most 20,000 rows; events of further rows are counted and a note says so.
+- **Accounts** (read from AD, enabled users and computers, and krbtgt): *DES only*, *no AES allowed* (the attribute
+  `msDS-SupportedEncryptionTypes` names DES or RC4 but no AES), *password older than the AES keys* (set before the
+  *Read-only Domain Controllers* group was created – a rule of thumb, the account *probably* has no AES key). An unset
+  attribute is **not** a reason: what a DC then allows depends on its updates and settings. The list holds at most 5,000
+  accounts; up to 200 further accounts named in the tickets are looked up to show their settings.
+- **Proposed fix** of the selected row of the table on screen: change a password, enable AES, find the client with an old
+  keytab, refuse LM and NTLM, move the application to LDAPS or SASL signing. Nothing is applied.
+- *Account properties* (and *Service account properties* for a ticket), or Enter, opens the account. *Show in model* opens the
+  Group Policy model of a DC next to a DC that does not require signing or that is probably not auditing an event.
+- **Ctrl+F** narrows the five result tables; **Export to CSV…** writes the table on screen (with the rows that pass the
+  search) to a file you choose, with a note that it holds personal data.
+
+### What has to be logged
+
+On **every** domain controller. The tab says what it saw, what it could not tell and, only after a check without a filter on
+a log that covers the range, what is *probably not audited*. It does not change any setting.
+
+| Part | Events | Needs |
+|---|---|---|
+| Kerberos | 4768, 4769 | *Kerberos Authentication Service* and *Kerberos Service Ticket Operations*, success **and** failure (a request refused for want of a common type is a failure) |
+| NTLM | 4624 | *Logon*, success |
+| NTLM | 4776 | *Credential Validation*, success |
+| LDAP clients | 2889 (*Directory Service*) | the diagnostic setting **`16 LDAP Interface Events` = 2** or higher (`HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diagnostics`) |
+| LDAP summaries | 2886, 2887, 2888 | written by the DC itself, about once a day; read from at least 25 hours before the end of the range |
+
+The audit policy is set in the GPO security settings editor
+([GROUP-POLICY.md, chapter 10](GROUP-POLICY.md#10-security-settings-local-groups-rights-account-policies-auditing-services)).
+Sternik AD does not raise the diagnostic level on the DCs: set it yourself for a while, run the check, then set it back
+(it makes the *Directory Service* log grow quickly).
+
+### How to read the result
+
+- **Kerberos.** The type of a *ticket* follows the keys of the service (for a TGT: krbtgt), the *pre-authentication* type
+  those of the account that signs in, and the *session key* type can be caused by the client or the service. The session key
+  and pre-authentication types are seen only where the DC logs them (the newer form of 4768 and 4769). A *refused* row
+  (status `0xE`) fails already.
+- **NTLM.** A 4624 on a DC is a logon **to that DC**, and it is the only event here with the NTLM version. A 4776 covers NTLM
+  checks of domain accounts for any server but has **no version**. So an empty NTLMv1 list does **not** mean that nobody uses
+  NTLMv1. `ANONYMOUS LOGON` often shows as NTLM V1 without any NTLMv1 password; it is counted apart and not listed.
+- **LDAP.** 2889 is logged only when `16 LDAP Interface Events` is 2 or higher. A 2887 counts the 24 hours before it: with a
+  count above zero and no 2889, although the read covers all of those hours, binds happen but their clients are not logged.
+  When the chosen range does not cover them (so with *Last hour*, and usually with the default 24 hours), the tab only says
+  that the range holds no 2889 – choose *Last 7 days* then. No event at all means that it cannot be told.
+- **An empty table never means that nothing is used.** With no DC read it says that nothing can be said; with a DC missing, a
+  log that does not cover the range, a stopped run, rows left out or an audit setting not proven, it says that the read is
+  incomplete.
+- **The list of domain controllers.** When it cannot be read from the configuration partition, only the window's domain
+  controller is checked; the tab says so in a note and on its status line and claims nothing about the others.
+
+### What is not read
+
+Logs of member servers and workstations (NTLM logons to them are only there), *NTLM/Operational* (8001–8004 and the newer
+NTLM auditing), the KDC events of the *System* log added by the updates that phase out RC4, LDAP channel binding
+(3039–3041, 3074, 3075), trust accounts and other domains of the forest. The events behind a row, saved results, HTML
+export, a check of the DCs' audit policy from the Group Policy model before the read and applying a fix come later.
+
+## 8. What Sternik AD writes to disk
 
 Nothing from the event logs (rule 1): events, coverage, analysis results, DNS names and messages are only in the memory of
 the tab while it is open; the program's diagnostic log does not contain event content. Only saved queries are stored
 (chapter 3). Files are created only where the operator points (CSV and HTML export). The window's password is only in
 memory (rule 2).
 
-## 8. Limitations and pilot
+## 9. Limitations and pilot
 
 - Verified with tests on fake logs (Polish accounts and computers, lockout, spraying and password guessing scenarios) and
   with UI tests on Windows; reading from real computers over RPC and from `.evtx` files – a pilot on Windows Server AD
@@ -227,5 +310,10 @@ memory (rule 2).
   Server AD must confirm the logged formats (the account and realm in 4769, the SID in a failed 4768, the case of names in
   4776 and 4625), which subcategories are on by default, the time and volume of a read on a busy DC, and that *Event Log
   Readers* is enough.
-- Further track E analyses (Kerberos and RC4, NTLM and NTLMv1, LDAP signing, Group Policy on the computer, DC health,
-  auditing integrity) – in the following stages (README, *Track E*).
+- The hardening readiness (chapter 7) is verified with tests on fake logs and a fake directory, not yet on a domain: a
+  pilot on Windows Server AD must confirm the names and values of the newer session key and pre-authentication fields of
+  4768 and 4769, the order of the values in 2886–2889, which audit subcategories are on by default, whether *Event Log
+  Readers* may read the *Directory Service* log, the time a busy DC takes, and that the creation date of *Read-only Domain
+  Controllers* marks the start of the AES keys.
+- Further track E analyses (LDAP channel binding, Group Policy on the computer, DC health, auditing integrity) – in the
+  following stages (README, *Track E*).

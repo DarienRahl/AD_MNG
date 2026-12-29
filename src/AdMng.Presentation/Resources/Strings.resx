@@ -35632,4 +35632,540 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Delete {0}</value>
   </data>
   <!-- Roadmap phase 3 – quarantine deletion : end -->
+  <!-- Track E – hardening readiness : begin -->
+  <data name="EvtHard.Title" xml:space="preserve">
+    <value>Hardening readiness</value>
+  </data>
+  <data name="EvtHard.Command" xml:space="preserve">
+    <value>Hardening readiness…</value>
+  </data>
+  <data name="EvtHard.NeverRun" xml:space="preserve">
+    <value>Choose what to check and press Check: the logs of every domain controller and the accounts in AD are read. Nothing is changed.</value>
+  </data>
+  <data name="EvtHard.Run" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="EvtHard.RangeLabel" xml:space="preserve">
+    <value>Time range</value>
+  </data>
+  <data name="EvtHard.PartsLabel" xml:space="preserve">
+    <value>What to check</value>
+  </data>
+  <data name="EvtHard.CheckKerberos" xml:space="preserve">
+    <value>Kerberos: DES and RC4</value>
+  </data>
+  <data name="EvtHard.CheckNtlm" xml:space="preserve">
+    <value>NTLM and NTLMv1</value>
+  </data>
+  <data name="EvtHard.CheckLdap" xml:space="preserve">
+    <value>LDAP without signing</value>
+  </data>
+  <data name="EvtHard.SearchPlaceholder" xml:space="preserve">
+    <value>Search accounts, services and addresses</value>
+  </data>
+  <data name="EvtHard.Section.Kerberos" xml:space="preserve">
+    <value>Kerberos</value>
+  </data>
+  <data name="EvtHard.Section.Ntlm" xml:space="preserve">
+    <value>NTLM</value>
+  </data>
+  <data name="EvtHard.Section.Ldap" xml:space="preserve">
+    <value>LDAP</value>
+  </data>
+  <data name="EvtHard.Section.Controllers" xml:space="preserve">
+    <value>Domain controllers</value>
+  </data>
+  <data name="EvtHard.NotesHeading" xml:space="preserve">
+    <value>What this read can and cannot show</value>
+  </data>
+  <data name="EvtHard.AuditHeading" xml:space="preserve">
+    <value>What the domain controllers log</value>
+  </data>
+  <data name="EvtHard.FixHeading" xml:space="preserve">
+    <value>Proposed fix (nothing is changed by the program)</value>
+  </data>
+  <data name="EvtHard.ColumnDc" xml:space="preserve">
+    <value>Domain controller</value>
+  </data>
+  <data name="EvtHard.ColumnAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="EvtHard.ColumnService" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="EvtHard.ColumnAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="EvtHard.ColumnHostName" xml:space="preserve">
+    <value>Name in DNS</value>
+  </data>
+  <data name="EvtHard.ColumnTicket" xml:space="preserve">
+    <value>Ticket</value>
+  </data>
+  <data name="EvtHard.ColumnWhere" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="EvtHard.ColumnType" xml:space="preserve">
+    <value>Encryption type</value>
+  </data>
+  <data name="EvtHard.ColumnCount" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="EvtHard.ColumnFirst" xml:space="preserve">
+    <value>First</value>
+  </data>
+  <data name="EvtHard.ColumnLast" xml:space="preserve">
+    <value>Last</value>
+  </data>
+  <data name="EvtHard.ColumnControllers" xml:space="preserve">
+    <value>Domain controllers</value>
+  </data>
+  <data name="EvtHard.ColumnKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="EvtHard.ColumnReasons" xml:space="preserve">
+    <value>Reasons</value>
+  </data>
+  <data name="EvtHard.ColumnTypesAllowed" xml:space="preserve">
+    <value>Encryption types set</value>
+  </data>
+  <data name="EvtHard.ColumnPasswordSet" xml:space="preserve">
+    <value>Password set</value>
+  </data>
+  <data name="EvtHard.ColumnLastLogon" xml:space="preserve">
+    <value>Last logon (up to 14 days old)</value>
+  </data>
+  <data name="EvtHard.ColumnSeen" xml:space="preserve">
+    <value>In the tickets</value>
+  </data>
+  <data name="EvtHard.ColumnOperatingSystem" xml:space="preserve">
+    <value>Operating system</value>
+  </data>
+  <data name="EvtHard.ColumnWorkstation" xml:space="preserve">
+    <value>Workstation</value>
+  </data>
+  <data name="EvtHard.ColumnVersion" xml:space="preserve">
+    <value>NTLM version</value>
+  </data>
+  <data name="EvtHard.ColumnEvent" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="EvtHard.ColumnIdentity" xml:space="preserve">
+    <value>Identity</value>
+  </data>
+  <data name="EvtHard.ColumnBind" xml:space="preserve">
+    <value>Bind type</value>
+  </data>
+  <data name="EvtHard.ColumnSigning" xml:space="preserve">
+    <value>Signing</value>
+  </data>
+  <data name="EvtHard.ColumnSummary" xml:space="preserve">
+    <value>Binds in the last summary (2887)</value>
+  </data>
+  <data name="EvtHard.ColumnRejected" xml:space="preserve">
+    <value>Refused binds (2888)</value>
+  </data>
+  <data name="EvtHard.ColumnDetails" xml:space="preserve">
+    <value>Clients logged (2889)</value>
+  </data>
+  <data name="EvtHard.ColumnState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="EvtHard.ColumnLog" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="EvtHard.ColumnRecords" xml:space="preserve">
+    <value>Events read</value>
+  </data>
+  <data name="EvtHard.ColumnCoverage" xml:space="preserve">
+    <value>Coverage</value>
+  </data>
+  <data name="EvtHard.ColumnWarning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="EvtHard.ColumnError" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="EvtHard.OpenAccount" xml:space="preserve">
+    <value>Account properties</value>
+  </data>
+  <data name="EvtHard.OpenService" xml:space="preserve">
+    <value>Service account properties</value>
+  </data>
+  <data name="EvtHard.AccountNotFound" xml:space="preserve">
+    <value>The account was not found in this domain.</value>
+  </data>
+  <data name="EvtHard.OpenFailed" xml:space="preserve">
+    <value>Could not open the account</value>
+  </data>
+  <data name="EvtHard.Running" xml:space="preserve">
+    <value>Checking the hardening readiness</value>
+  </data>
+  <data name="EvtHard.Failed" xml:space="preserve">
+    <value>Could not check the hardening readiness</value>
+  </data>
+  <data name="EvtHard.StageAccounts" xml:space="preserve">
+    <value>reading the accounts in AD</value>
+  </data>
+  <data name="EvtHard.StageLogs" xml:space="preserve">
+    <value>reading the logs: {0}, events: {1}</value>
+  </data>
+  <data name="EvtHard.StageEvidence" xml:space="preserve">
+    <value>checking what the domain controllers log</value>
+  </data>
+  <data name="EvtHard.StageSeen" xml:space="preserve">
+    <value>looking up the accounts named in the tickets</value>
+  </data>
+  <data name="EvtHard.Summary.Kerberos" xml:space="preserve">
+    <value>Kerberos rows with DES or RC4: {0}</value>
+  </data>
+  <data name="EvtHard.Summary.Accounts" xml:space="preserve">
+    <value>accounts at risk: {0}</value>
+  </data>
+  <data name="EvtHard.Summary.Ntlm" xml:space="preserve">
+    <value>NTLM rows: {0}</value>
+  </data>
+  <data name="EvtHard.Summary.Ldap" xml:space="preserve">
+    <value>LDAP clients: {0}</value>
+  </data>
+  <data name="EvtHard.Summary.NotRead" xml:space="preserve">
+    <value>{0}: not read</value>
+  </data>
+  <data name="EvtHard.Summary.Controllers" xml:space="preserve">
+    <value>domain controllers read completely: {0} of {1}</value>
+  </data>
+  <data name="EvtHard.Summary.NothingRead" xml:space="preserve">
+    <value>No log could be read completely (domain controllers: {0})</value>
+  </data>
+  <data name="EvtHard.Summary.ControllersListUnknown" xml:space="preserve">
+    <value>domain controllers read completely: {0} (the list of domain controllers could not be read)</value>
+  </data>
+  <data name="EvtHard.Summary.NothingReadListUnknown" xml:space="preserve">
+    <value>No log could be read completely (the list of domain controllers could not be read either)</value>
+  </data>
+  <data name="EvtHard.Reading" xml:space="preserve">
+    <value>Reading…</value>
+  </data>
+  <data name="EvtHard.NotRun" xml:space="preserve">
+    <value>Not checked yet.</value>
+  </data>
+  <data name="EvtHard.NotChecked" xml:space="preserve">
+    <value>This part was not checked.</value>
+  </data>
+  <data name="EvtHard.NothingRead" xml:space="preserve">
+    <value>No log was read completely (domain controllers: 0 of {0}), so nothing can be said.</value>
+  </data>
+  <data name="EvtHard.NothingReadListUnknown" xml:space="preserve">
+    <value>No log was read completely, and the list of domain controllers could not be read, so nothing can be said.</value>
+  </data>
+  <data name="EvtHard.NoTicketsListUnknown" xml:space="preserve">
+    <value>No use of DES or RC4 was found in what could be read from {0}. The list of domain controllers could not be read, so this does not show that there is none.</value>
+  </data>
+  <data name="EvtHard.NoNtlmListUnknown" xml:space="preserve">
+    <value>No NTLM events were found in what could be read from {0}. The list of domain controllers could not be read, so this does not show that there is none.</value>
+  </data>
+  <data name="EvtHard.NoLdapClientsListUnknown" xml:space="preserve">
+    <value>No 2889 was found in what could be read from {0}. The list of domain controllers could not be read, so this does not show that every client signs.</value>
+  </data>
+  <data name="EvtHard.NoTickets" xml:space="preserve">
+    <value>No use of DES or RC4 was found in the events read from all domain controllers ({0}).</value>
+  </data>
+  <data name="EvtHard.NoTicketsIncomplete" xml:space="preserve">
+    <value>No use of DES or RC4 was found in what could be read ({0} of {1} domain controllers). The read is incomplete, so this does not show that there is none.</value>
+  </data>
+  <data name="EvtHard.NoNtlm" xml:space="preserve">
+    <value>No NTLM events were found in the events read from all domain controllers ({0}).</value>
+  </data>
+  <data name="EvtHard.NoNtlmIncomplete" xml:space="preserve">
+    <value>No NTLM events were found in what could be read ({0} of {1} domain controllers). The read is incomplete, so this does not show that there is none.</value>
+  </data>
+  <data name="EvtHard.NoLdapClients" xml:space="preserve">
+    <value>No 2889 was read from all domain controllers ({0}). It is logged only when “16 LDAP Interface Events” is 2 or higher, so this does not show that every client signs.</value>
+  </data>
+  <data name="EvtHard.NoLdapClientsIncomplete" xml:space="preserve">
+    <value>No 2889 was found in what could be read ({0} of {1} domain controllers). The read is incomplete, so this does not show that every client signs.</value>
+  </data>
+  <data name="EvtHard.LdapClientsNotLogged" xml:space="preserve">
+    <value>Binds without signing or in clear text happen on domain controllers that do not log their clients ({0}). Raise “16 LDAP Interface Events” to 2 there to see who they are.</value>
+  </data>
+  <data name="EvtHard.LdapClientsOutsideRange" xml:space="preserve">
+    <value>Domain controllers report binds without signing or in clear text ({0}), but none of their 2889 events is in the chosen range, which does not cover all of the 24 hours their daily summary counted. Widen the range (for example to 7 days); if there is still none, raise “16 LDAP Interface Events” to 2 there.</value>
+  </data>
+  <data name="EvtHard.NoAccounts" xml:space="preserve">
+    <value>No enabled user or computer with DES only, without AES or with a password older than the AES keys was found.</value>
+  </data>
+  <data name="EvtHard.NoAccountsNoAesDate" xml:space="preserve">
+    <value>No enabled user or computer with DES only or without AES was found. The age of passwords was not judged.</value>
+  </data>
+  <data name="EvtHard.NoAccountsIncomplete" xml:space="preserve">
+    <value>No account with a reason was found in what could be read. The read is incomplete, so this does not show that there is none.</value>
+  </data>
+  <data name="EvtHard.AccountsNotRead" xml:space="preserve">
+    <value>The accounts were not read from AD, so nothing can be said about them.</value>
+  </data>
+  <data name="EvtHard.NoMatches" xml:space="preserve">
+    <value>No row matches the search.</value>
+  </data>
+  <data name="EvtHard.Seen.Client" xml:space="preserve">
+    <value>yes, as client</value>
+  </data>
+  <data name="EvtHard.Seen.Service" xml:space="preserve">
+    <value>yes, as service</value>
+  </data>
+  <data name="EvtHard.Seen.Both" xml:space="preserve">
+    <value>yes, as client and as service</value>
+  </data>
+  <data name="EvtHard.Seen.NotSeen" xml:space="preserve">
+    <value>not seen in what was read</value>
+  </data>
+  <data name="EvtHard.Seen.Unknown" xml:space="preserve">
+    <value>cannot tell: some rows are not listed</value>
+  </data>
+  <data name="EvtHard.Seen.NotRead" xml:space="preserve">
+    <value>cannot tell: no Security log was read</value>
+  </data>
+  <data name="EvtHard.Seen.Reading" xml:space="preserve">
+    <value>reading…</value>
+  </data>
+  <data name="EvtHard.TypesNotSet" xml:space="preserve">
+    <value>not set</value>
+  </data>
+  <data name="EvtHard.TypesAesSessionKey" xml:space="preserve">
+    <value>AES session keys</value>
+  </data>
+  <data name="EvtHard.PasswordNotSet" xml:space="preserve">
+    <value>never set, or must be changed</value>
+  </data>
+  <data name="EvtHard.NeverLoggedOn" xml:space="preserve">
+    <value>never</value>
+  </data>
+  <data name="EvtHard.NoReason" xml:space="preserve">
+    <value>none seen in the settings</value>
+  </data>
+  <data name="EvtHard.KindDisabled" xml:space="preserve">
+    <value>{0} (disabled)</value>
+  </data>
+  <data name="EvtHard.TypeRefused" xml:space="preserve">
+    <value>refused: no encryption type in common (0xE)</value>
+  </data>
+  <data name="EvtHard.EventNtlmLogon" xml:space="preserve">
+    <value>4624 – logon to the domain controller</value>
+  </data>
+  <data name="EvtHard.EventNtlmCheck" xml:space="preserve">
+    <value>4776 – check for any server</value>
+  </data>
+  <data name="EvtHard.Dc.Read" xml:space="preserve">
+    <value>read</value>
+  </data>
+  <data name="EvtHard.Dc.ReadPartly" xml:space="preserve">
+    <value>read partly</value>
+  </data>
+  <data name="EvtHard.Dc.NotReadBecause" xml:space="preserve">
+    <value>not read: {0}</value>
+  </data>
+  <data name="EvtHard.Dc.NotRead" xml:space="preserve">
+    <value>not read</value>
+  </data>
+  <data name="EvtHard.Dc.SigningNotRequired" xml:space="preserve">
+    <value>not required (2886, {0})</value>
+  </data>
+  <data name="EvtHard.Dc.CannotTell" xml:space="preserve">
+    <value>cannot tell: none read</value>
+  </data>
+  <data name="EvtHard.Dc.BindCounts" xml:space="preserve">
+    <value>simple: {0}, unsigned: {1} ({2})</value>
+  </data>
+  <data name="EvtHard.Dc.DetailsLogged" xml:space="preserve">
+    <value>yes, 2889 events read: {0}</value>
+  </data>
+  <data name="EvtHard.Dc.DetailsNotLogged" xml:space="preserve">
+    <value>no: binds happen, their clients are not logged</value>
+  </data>
+  <data name="EvtHard.Dc.DetailsOutsideRange" xml:space="preserve">
+    <value>no 2889 in range: the range is too short, or clients are not logged</value>
+  </data>
+  <data name="EvtHard.Dc.DetailsUnknown" xml:space="preserve">
+    <value>no 2889 read: cannot tell</value>
+  </data>
+  <data name="EvtHard.Caveat.Ntlm" xml:space="preserve">
+    <value>A 4624 on a domain controller is a logon to that controller; it is the only event here with the NTLM version. A 4776 covers NTLM checks of domain accounts for any server but has no version. So an empty NTLMv1 list does not mean that nobody uses NTLMv1.</value>
+  </data>
+  <data name="EvtHard.Caveat.Anonymous" xml:space="preserve">
+    <value>ANONYMOUS LOGON often shows as NTLM V1 although no NTLMv1 password is used. Anonymous logons are counted apart and are not listed as clients that will stop working.</value>
+  </data>
+  <data name="EvtHard.Caveat.AnonymousCounted" xml:space="preserve">
+    <value>ANONYMOUS LOGON often shows as NTLM V1 although no NTLMv1 password is used. Anonymous logons are counted apart (in what was read: {0}) and are not listed as clients that will stop working.</value>
+  </data>
+  <data name="EvtHard.Caveat.Ldap" xml:space="preserve">
+    <value>2889 is logged only when “16 LDAP Interface Events” is 2 or higher on that controller. A 2887 counts the 24 hours before it: if its count is above zero, the chosen range covers those hours and no 2889 is there, binds happen but their clients are not logged. No event at all means that it cannot be told.</value>
+  </data>
+  <data name="EvtHard.Note.Stopped" xml:space="preserve">
+    <value>The read did not finish (stopped or interrupted): what is shown is partial.</value>
+  </data>
+  <data name="EvtHard.Note.ControllerListUnknown" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so only {0} is checked. Other domain controllers may exist, and nothing can be said about them.</value>
+  </data>
+  <data name="EvtHard.Note.NotRead" xml:space="preserve">
+    <value>{0} logs not read completely: {1} of {2} domain controllers.</value>
+  </data>
+  <data name="EvtHard.Note.Coverage" xml:space="preserve">
+    <value>{0} logs that do not show that they cover the whole range (they start too late or stopped recording): {1}.</value>
+  </data>
+  <data name="EvtHard.Note.ProbablyNotAudited" xml:space="preserve">
+    <value>{0}: domain controllers where the events are probably not logged (see the audit table): {1}.</value>
+  </data>
+  <data name="EvtHard.Note.NotListed" xml:space="preserve">
+    <value>{0}: events of further rows are not listed: {1} (a table holds at most {2} rows).</value>
+  </data>
+  <data name="EvtHard.Note.AccountsCut" xml:space="preserve">
+    <value>The list of accounts at risk is cut at {0} accounts.</value>
+  </data>
+  <data name="EvtHard.Note.NamesCut" xml:space="preserve">
+    <value>Only {0} of the {1} other accounts named in the tickets were looked up; the others show no settings.</value>
+  </data>
+  <data name="EvtHard.Note.AccountsFailed" xml:space="preserve">
+    <value>The accounts could not be read from AD: {0}</value>
+  </data>
+  <data name="EvtHard.Note.NoDomainSid" xml:space="preserve">
+    <value>The domain head gives no SID, so the accounts are not checked.</value>
+  </data>
+  <data name="EvtHard.Note.AesDate" xml:space="preserve">
+    <value>A password set before {0} is taken as probably without an AES key (that is when Read-only Domain Controllers was created).</value>
+  </data>
+  <data name="EvtHard.Note.AesDateUnknown" xml:space="preserve">
+    <value>Since when the domain makes AES keys is unknown (Read-only Domain Controllers cannot be read), so the age of passwords is not judged.</value>
+  </data>
+  <data name="EvtHard.Note.AuditKerberos" xml:space="preserve">
+    <value>A domain controller logs 4768 and 4769 only with advanced auditing of Kerberos Authentication Service and Kerberos Service Ticket Operations; a refused request needs failure auditing.</value>
+  </data>
+  <data name="EvtHard.Note.NewFields" xml:space="preserve">
+    <value>The session key and pre-authentication types are seen only where the domain controller logs them (the newer form of 4768 and 4769).</value>
+  </data>
+  <data name="EvtHard.Note.HowToRead" xml:space="preserve">
+    <value>The ticket type follows the keys of the service (for a TGT: krbtgt), the pre-authentication type those of the signing-in account; the session key type can be caused by the client or the service.</value>
+  </data>
+  <data name="EvtHard.Note.AuditNtlm" xml:space="preserve">
+    <value>NTLM events need auditing of Logon (success) and Credential Validation (success) on the domain controllers.</value>
+  </data>
+  <data name="EvtHard.Note.LdapLevel" xml:space="preserve">
+    <value>LDAP clients are named only by 2889, which needs the diagnostic setting “16 LDAP Interface Events” of 2 or higher on the domain controller. The program does not change it.</value>
+  </data>
+  <data name="EvtHard.Note.Scope" xml:space="preserve">
+    <value>Only the logs of the domain controllers of this domain are read. Not read: the logs of member servers and workstations (NTLM logons to them are only there), NTLM/Operational and the KDC events of the System log; LDAP channel binding is not checked.</value>
+  </data>
+  <data name="EvtHard.Note.ReadOnly" xml:space="preserve">
+    <value>Nothing is changed: the proposed fixes are text only.</value>
+  </data>
+  <data name="EvtHard.Fix.DesOnly" xml:space="preserve">
+    <value>Clear “Use only Kerberos DES encryption types for this account”, enable AES on the account, then change the password.</value>
+  </data>
+  <data name="EvtHard.Fix.NoAes" xml:space="preserve">
+    <value>Check that the system supports AES, enable AES on the account, then change the password.</value>
+  </data>
+  <data name="EvtHard.Fix.OldPassword" xml:space="preserve">
+    <value>Change the password: it was probably set before the domain could make AES keys.</value>
+  </data>
+  <data name="EvtHard.Fix.Krbtgt" xml:space="preserve">
+    <value>Change the krbtgt password twice, with a pause longer than the maximum ticket lifetime.</value>
+  </data>
+  <data name="EvtHard.Fix.Client" xml:space="preserve">
+    <value>The account settings show no reason: check the client or application that asks for DES or RC4 (an old keytab or Kerberos library).</value>
+  </data>
+  <data name="EvtHard.Fix.ClientUnknown" xml:space="preserve">
+    <value>Check the settings of the account and the service (AES types, date of the password), then the client or application (an old keytab or Kerberos library).</value>
+  </data>
+  <data name="EvtHard.Fix.Refused" xml:space="preserve">
+    <value>The domain controller refused the request: this already does not work.</value>
+  </data>
+  <data name="EvtHard.Fix.NtlmV1" xml:space="preserve">
+    <value>Find the client by its workstation name and address; then set “LAN Manager authentication level” to refuse LM and NTLM.</value>
+  </data>
+  <data name="EvtHard.Fix.Ntlm" xml:space="preserve">
+    <value>Find out why Kerberos is not used (access by IP address, a missing SPN) before NTLM is blocked.</value>
+  </data>
+  <data name="EvtHard.Fix.Ldap" xml:space="preserve">
+    <value>Use LDAPS or SASL signing in the application; then require signing on the domain controllers.</value>
+  </data>
+  <data name="EvtHard.Fix.ForAccount" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="EvtHard.Usage.Refused" xml:space="preserve">
+    <value>refused</value>
+  </data>
+  <data name="EvtHard.Usage.Ticket" xml:space="preserve">
+    <value>ticket</value>
+  </data>
+  <data name="EvtHard.Usage.SessionKey" xml:space="preserve">
+    <value>session key</value>
+  </data>
+  <data name="EvtHard.Usage.PreAuthentication" xml:space="preserve">
+    <value>pre-authentication</value>
+  </data>
+  <data name="EvtHard.TicketKind.TicketGrantingTicket" xml:space="preserve">
+    <value>TGT (4768)</value>
+  </data>
+  <data name="EvtHard.TicketKind.ServiceTicket" xml:space="preserve">
+    <value>service ticket (4769)</value>
+  </data>
+  <data name="EvtHard.NtlmVersion.LanManager" xml:space="preserve">
+    <value>LM</value>
+  </data>
+  <data name="EvtHard.NtlmVersion.V1" xml:space="preserve">
+    <value>NTLMv1</value>
+  </data>
+  <data name="EvtHard.NtlmVersion.V2" xml:space="preserve">
+    <value>NTLMv2</value>
+  </data>
+  <data name="EvtHard.NtlmVersion.NotLogged" xml:space="preserve">
+    <value>not in the event</value>
+  </data>
+  <data name="EvtHard.Bind.Unsigned" xml:space="preserve">
+    <value>SASL without signing</value>
+  </data>
+  <data name="EvtHard.Bind.Simple" xml:space="preserve">
+    <value>simple bind in clear text</value>
+  </data>
+  <data name="EvtHard.Bind.Other" xml:space="preserve">
+    <value>other</value>
+  </data>
+  <data name="EvtHard.AccountKind.User" xml:space="preserve">
+    <value>user</value>
+  </data>
+  <data name="EvtHard.AccountKind.ServiceAccount" xml:space="preserve">
+    <value>service account</value>
+  </data>
+  <data name="EvtHard.AccountKind.Computer" xml:space="preserve">
+    <value>computer</value>
+  </data>
+  <data name="EvtHard.AccountKind.Krbtgt" xml:space="preserve">
+    <value>krbtgt</value>
+  </data>
+  <data name="EvtHard.Risk.DesOnly" xml:space="preserve">
+    <value>DES only</value>
+  </data>
+  <data name="EvtHard.Risk.NoAes" xml:space="preserve">
+    <value>no AES allowed</value>
+  </data>
+  <data name="EvtHard.Risk.OldPassword" xml:space="preserve">
+    <value>password older than the AES keys</value>
+  </data>
+  <data name="EvtHard.Table.Tickets" xml:space="preserve">
+    <value>Tickets</value>
+  </data>
+  <data name="EvtHard.Table.Accounts" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="EvtHard.Table.Ntlm" xml:space="preserve">
+    <value>NTLM</value>
+  </data>
+  <data name="EvtHard.Table.LdapClients" xml:space="preserve">
+    <value>LDAP clients</value>
+  </data>
+  <data name="EvtHard.Table.LdapDomainControllers" xml:space="preserve">
+    <value>LDAP per domain controller</value>
+  </data>
+  <data name="EvtHard.Table.DomainControllers" xml:space="preserve">
+    <value>Domain controllers</value>
+  </data>
+  <!-- Track E – hardening readiness : end -->
 </root>

@@ -285,13 +285,16 @@ Szczegóły: [ścieżka P](#ścieżka-p--urząd-certyfikacji-ad-cs-i-certyfikaty
   i komputery połączone z obiektami AD; nic nie jest zapisywane na dysku.
 - 🔓 **Źródło blokady konta i nieudane logowania** – *Skąd blokada konta…* pokazuje stan na wszystkich DC i ich
   dzienniki naraz, skąd przyszły złe hasła (z objaśnionymi kodami) i sprawdza komputer źródłowy (sesje, usługi, zadania
-  zaplanowane); osobna analiza znajduje nieudane logowania i rozpylanie haseł. W planach: gotowość na wyłączenie RC4,
-  NTLMv1 i niepodpisanego LDAP („kto przestanie działać”), zdrowie DC.
+  zaplanowane); osobna analiza znajduje nieudane logowania i rozpylanie haseł. W planach: zdrowie DC.
+- 🛡 **Gotowość na utwardzenie** – *kto przestanie działać* bez RC4, NTLMv1 lub niepodpisanego LDAP: z dzienników
+  wszystkich kontrolerów domeny i kont w AD powstaje lista kont, usług, stacji i klientów LDAP, z uczciwie opisanym
+  zasięgiem i brakami inspekcji, propozycjami poprawek jako tekst i eksportem CSV. Tylko odczyt; jeszcze nie sprawdzone
+  na domenie Windows.
 - 🕓 **Historia konta i grup** – *Historia z dzienników DC…* dla użytkownika lub grupy: logowania konta (z komputerem
   źródłowym i adresem IP) oraz zmiany konta i członkostwa w grupach – kto, kiedy i na którym DC – z dzienników
   *Zabezpieczenia* wszystkich DC; na dysk nie trafia nic poza eksportem CSV.
 
-Szczegóły: [ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-i-e2-),
+Szczegóły: [ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-e2-i-część-e3-),
 [docs/DZIENNIKI-ZDARZEN.md](docs/DZIENNIKI-ZDARZEN.md).
 
 ### ⌨ Okno PowerShell
@@ -493,7 +496,7 @@ flowchart TB
     end
     subgraph C["Ścieżki równoległe"]
         direction LR
-        W["🟡 W · Sternik Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, E2: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1, P2a, P4a: 🟡,<br/>część P3: 🟡)"] ~~~ NET["🟡 N · DNS i DHCP<br/>strefy, rekordy, zakresy<br/>(część N1 i N2: 🟡)"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1, część R2: 🟡)"] ~~~ UIX["🟡 V · Odnowa interfejsu<br/>wygląd, animacje, ikony<br/>(V1, V2: 🟡)"]
+        W["🟡 W · Sternik Watchdog<br/>monitor zmian w AD"] ~~~ U["🟡 U · Przegląd kont, uprawnienia,<br/>wiadomości e-mail i korespondencja<br/>przez Outlooka<br/>(U1a–U1d, U2, U4, U5: 🟡)"] ~~~ M365["⬜ C · Microsoft 365<br/>Entra ID, Exchange Online,<br/>Teams, SharePoint"] ~~~ TEAM["⬜ T · Współpraca zespołu<br/>wspólne przypięcia<br/>i notatki do obiektów"] ~~~ K["🟡 K · Komputery<br/>i zasady grupy (GPO)<br/>(K1–K7: 🟡)"] ~~~ EVT["🟡 E · Dzienniki zdarzeń<br/>czytnik i analiza<br/>(E1, E2: 🟡,<br/>część E3: 🟡)"] ~~~ PKI["🟡 P · Urząd certyfikacji<br/>(AD CS) i certyfikaty<br/>(P1, P2a, P4a: 🟡,<br/>część P3: 🟡)"] ~~~ NET["🟡 N · DNS i DHCP<br/>strefy, rekordy, zakresy<br/>(część N1 i N2: 🟡)"] ~~~ PWSH["🟡 R · Okno PowerShell<br/>zapytania i skrypty,<br/>zapis przez plan zmian<br/>(R1, część R2: 🟡)"] ~~~ UIX["🟡 V · Odnowa interfejsu<br/>wygląd, animacje, ikony<br/>(V1, V2: 🟡)"]
     end
     A --> B
     B ~~~ C
@@ -523,7 +526,7 @@ flowchart TB
 | C | Microsoft 365: Entra ID, Exchange Online, Teams i SharePoint (ścieżka równoległa) | Logowanie kontem administratora lub Czytelnika globalnego z automatycznym wykrywaniem ról (także kwalifikujących się w PIM) i dopasowaniem dostępnych funkcji; użytkownicy, grupy, licencje, MFA i logowania w Entra ID, skrzynki i uprawnienia w Exchange Online, Teams, SharePoint i OneDrive, powiązanie konta AD z kontem w Entra ID; Microsoft Graph i moduły PowerShell | ⬜ zaplanowane |
 | T | Współpraca zespołu (ścieżka równoległa) | Kilku administratorów na różnych komputerach pracuje razem przez usługę Sternik Watchdog: panel „Wspólne” z obiektami przypiętymi dla zespołu (z notatką, autorem, „Przekaż do…”) i notatki do obiektów widoczne dla wszystkich przy koncie, grupie czy komputerze, odświeżane na żywo | ⬜ zaplanowane |
 | K | Komputery i zasady grupy (GPO) (ścieżka równoległa) | Inwentarz i raporty komputerów, cykl życia kont komputerów, zdalne akcje przez WinRM; GPO w drzewie (tworzenie, łączenie z OU, kolejność, filtrowanie), edytor szablonów administracyjnych z najnowszych ADMX (Windows, Edge, Microsoft 365 Apps, Chrome, Firefox i inne) z aktualizacją magazynu centralnego, ustawienia zabezpieczeń, raport „co dostanie komputer”, czytelne ustawienia i diagnostyka zasad grupy, wyszukiwanie ustawień we wszystkich GPO, kopiowanie ustawień i porządki w GPO | 🟡 (K1 – komputery, K2 – GPO w drzewie, K3 – edytor ADMX z aktualizacją magazynu centralnego, K4 – ustawienia zabezpieczeń, K5 – raport „co dostanie komputer”, K6 – czytelność, wygoda edycji i diagnostyka i K7 – wyszukiwanie, kopiowanie ustawień i porządki w GPO: zaimplementowane, czekają na pilotaż na Windows Server AD) |
-| E | Dzienniki zdarzeń: czytnik i analiza (ścieżka równoległa) | Czytanie dzienników zdarzeń DC, serwerów, stacji i plików `.evtx` z poziomu programu (dowolny kanał, wspólna oś czasu wielu komputerów, objaśnione pola i obiekty AD) oraz analizy: źródło blokady konta, rozpylanie haseł, Kerberos/RC4, NTLMv1, podpisywanie LDAP („kto przestanie działać”), historia logowań, zmiany kont i grup, GPO na komputerze, zdrowie DC, integralność inspekcji; osobno od Watchdoga, bez zapisu na dysku | 🟡 (E1 – czytnik – i E2 – źródło blokady konta, nieudane logowania oraz historia konta i grup: zaimplementowane, czekają na pilotaż na Windows Server AD) |
+| E | Dzienniki zdarzeń: czytnik i analiza (ścieżka równoległa) | Czytanie dzienników zdarzeń DC, serwerów, stacji i plików `.evtx` z poziomu programu (dowolny kanał, wspólna oś czasu wielu komputerów, objaśnione pola i obiekty AD) oraz analizy: źródło blokady konta, rozpylanie haseł, Kerberos/RC4, NTLMv1, podpisywanie LDAP („kto przestanie działać”), historia logowań, zmiany kont i grup, GPO na komputerze, zdrowie DC, integralność inspekcji; osobno od Watchdoga, bez zapisu na dysku | 🟡 (E1 – czytnik –, E2 – źródło blokady konta, nieudane logowania oraz historia konta i grup – i pierwszy etap E3 – gotowość na utwardzenie dla RC4, NTLM i podpisywania LDAP –: zaimplementowane, czekają na pilotaż na Windows Server AD) |
 | P | Urząd certyfikacji (AD CS) i certyfikaty (ścieżka równoległa) | Przegląd PKI lasu na żywo z LDAP (urzędy, szablony z odczytanymi flagami i tym, kto może się zarejestrować, NTAuth, AIA, listy CRL, OID) ze zdrowiem w stylu `pkiview.msc`; przegląd bezpieczeństwa ESC1–ESC17 z naprawą w AD przez plan zmian z cofnięciem; karty *Opublikowane certyfikaty*, *Mapowania nazw* (silne mapowanie, KB5014754) i *Poświadczenia kluczy*, certyfikaty LDAPS/KDC na DC; osobne okno *Certyfikaty* z certyfikatami w katalogu, w folderze i w bazie urzędu; certyfikaty do podpisu dokumentów dla wielu osób naraz – w imieniu każdej z nich przez agenta rejestracji, z kluczem tylko w pamięci, z plikami `.pfx` i z hasłem dla każdej osoby – zamiast skryptów (pliki `.sig` w późniejszym wydaniu); wystawianie certyfikatów z szablonów urzędu, z objaśnieniem wymagań szablonu (dla użytkowników, komputerów, serwerów WWW z SAN i DC, z wniosków PKCS#10 z dowolnego systemu, w imieniu innych przez agenta rejestracji; odnowienie, żądania oczekujące) – także certyfikat HTTPS usługi Watchdog z wniosku hosta i certyfikat podpisywania kodu dla Sternika AD – jako akcja planu zmian z podglądem i audytem; praca z urzędem przez DCOM z kontem okna (wystawione, oczekujące, odwołane, zatwierdzanie, odwołanie, publikacja CRL); powiązania z Watchdogiem, dziennikami zdarzeń, GPO i powiadomieniami | 🟡 (P1 – przegląd PKI tylko do odczytu z LDAP: urzędy, NTAuth, listy CRL, zdrowie, certyfikaty LDAPS DC, szablony z uprawnieniami do rejestracji, przegląd bezpieczeństwa ESC, raport gotowości na silne mapowanie i NTAuth, karty certyfikatów na kontach: zaimplementowane, czeka na pilotaż na Windows Server AD z AD CS; P2a + P4a – okno Certyfikaty, certyfikaty do podpisu dla wielu osób (pliki .pfx; .sig później) i praca z urzędem: 🟡 wydane w 1.1.0, jeszcze nie uruchamiane na urzędzie przedsiębiorstwa; P3 – pierwsza część (naprawa uwag o szablonach certyfikatów przez plan zmian): zaimplementowana, czeka na pilotaż; P2b, reszta P3, P4b, P5: ⬜) |
 | N | DNS i DHCP (ścieżka równoległa) | Strefy i rekordy DNS na żywo z AD (wszystkie partycje, rekordy zdekodowane z `dnsRecord`, starzenie i rekordy nieaktualne, warunkowe usługi przesyłania dalej, rekordy lokalizatora DC), przejście od komputera do jego rekordów, dzierżawy i rezerwacji; ustawienia serwerów DNS oraz zakresy, dzierżawy, rezerwacje, opcje, zasady i praca awaryjna DHCP przez WinRM/CIM albo RPC z kontem okna; przegląd bezpieczeństwa i zdrowia (kto może tworzyć rekordy, DnsAdmins, DnsUpdateProxy, niezabezpieczone aktualizacje dynamiczne, DHCP na DC, poświadczenia DNS, ochrona nazw, zakresy bliskie wyczerpania) z naprawą w AD przez plan zmian z cofnięciem; powiązania z komputerami, lokacjami i podsieciami, Koszem AD, dziennikami zdarzeń i Watchdogiem | 🟡 (pierwsza część N1 – strefy i rekordy DNS z AD, z wyszukiwaniem i eksportem CSV, oraz przegląd bezpieczeństwa DNS (*Narzędzia → Przegląd bezpieczeństwa DNS…*) – i pierwsza część N2 – zmiany rekordów w strefach AD przez plan zmian: zbudowane, nikt jeszcze nie widział ich na ekranie, nie próbowano z serwerem DNS Windows; instrukcja: [DNS.md](docs/DNS.md); reszta N1 i N2, N3–N5: ⬜) |
 | R | Okno PowerShell (ścieżka równoległa) | Konsola PowerShell 7 przy każdym oknie połączenia do doraźnych zapytań, zrzutów danych z AD i skryptów: wbudowane polecenia odczytu w sesji okna (ten sam DC, poświadczenia tylko w pamięci, bez RSAT) z bezpiecznie budowanymi filtrami LDAP, wyniki jako obiekty PowerShell do otwarcia w siatce programu, z przejściem do obiektu, eksport tylko do pliku wskazanego przez operatora; zapisy nigdy wprost do AD – polecenia Sternika AD i przetłumaczone polecenia RSAT trafiają do oczekującego planu zmian z podglądem, audytem i cofnięciem, pozostałe zapisy RSAT są odrzucane; zainstalowane moduły RSAT `ActiveDirectory` i `GroupPolicy` domyślnie skierowane na DC okna (`ActiveDirectory` także z poświadczeniami okna); bez historii poleceń i transkrypcji na dysku | 🟡 (R1 – okno i polecenia odczytu oraz pierwsza część R2 – zmiany istniejących obiektów przez oczekujący plan: zbudowane, nikt jeszcze nie widział ich na ekranie; instrukcja: [POWERSHELL.md](docs/POWERSHELL.md); reszta R2, R3: ⬜) |
@@ -1019,7 +1022,7 @@ DC, historia zmian, LAPS i BitLocker.
 - 🟡 Ostatnie logowanie i stan blokady na **wszystkich** DC (zamiennik LockoutStatus.exe): zbudowane jako przycisk
   *Sprawdź na wszystkich DC* na karcie *Konto* i *Dokładne ostatnie logowanie (wszystkie DC)* w przeglądzie kont
   ([U2](#u2--przegląd-stanu-kont-)), a z licznikiem błędnych haseł i czasem ostatniego błędnego hasła na każdym DC –
-  w analizie *Skąd blokada konta* ([ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-i-e2-), E2); ⬜
+  w analizie *Skąd blokada konta* ([ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-e2-i-część-e3-), E2); ⬜
   licznik błędnych haseł na listach przeglądu kont.
 - 🟡 Karta Historia: kiedy i na którym DC zmieniono każdy atrybut (`msDS-ReplAttributeMetaData`) i członka grupy.
 - ✅ Odświeżanie list na żywo przez powiadomienia LDAP o zmianach (osobne połączenie do tego samego DC, odświeżane są
@@ -2017,7 +2020,7 @@ Propozycje na kolejne etapy – kolejność i zakres do ustalenia z zespołem.
 
 </details>
 
-### Ścieżka E – Dzienniki zdarzeń: czytnik i analiza 🟡 (E1 i E2: 🟡)
+### Ścieżka E – Dzienniki zdarzeń: czytnik i analiza 🟡 (E1, E2 i część E3: 🟡)
 
 **Cel:** czytać dzienniki zdarzeń kontrolerów domeny, serwerów i stacji oraz pliki `.evtx` **prosto ze Sternika AD** i
 dostawać gotowe odpowiedzi zamiast tysięcy wierszy: *kto blokuje to konto i skąd*, *kto przestanie działać po
@@ -2134,8 +2137,13 @@ diagnostyki zasad grupy (K6): ważność, obszar, szczegóły, zalecenie, *Napra
   [DZIENNIKI-ZDARZEN.md](docs/DZIENNIKI-ZDARZEN.md) (historia: [rozdział 6](docs/DZIENNIKI-ZDARZEN.md#6-historia-konta-i-grup),
   projekt: [e2-dc-history.md](docs/dev/e2-dc-history.md)). Sprawdzone na fałszywych dziennikach; i w testach interfejsu na Windows. Odczyt z prawdziwych DC i
   porównanie z LockoutStatus i EventCombMT – pilotaż.
-- **E3** – gotowość na utwardzenie: Kerberos i RC4, NTLM i NTLMv1, podpisywanie LDAP i powiązanie kanału – *kto
-  przestanie działać* – ze sprawdzeniem wymagań inspekcji i poprawkami przez K4 i K3.
+- 🟡 **E3** – gotowość na utwardzenie: Kerberos i RC4, NTLM i NTLMv1, podpisywanie LDAP i powiązanie kanału – *kto
+  przestanie działać* – ze sprawdzeniem wymagań inspekcji i poprawkami przez K4 i K3. Gotowy jest pierwszy etap: dzienniki
+  wszystkich DC (4768/4769, 4624/4776, 2886–2889) i konta w AD, poprawki tylko jako tekst, eksport CSV
+  ([DZIENNIKI-ZDARZEN.md, rozdział 7](docs/DZIENNIKI-ZDARZEN.md#7-gotowość-na-utwardzenie), projekt:
+  [e3-hardening-readiness.md](docs/dev/e3-hardening-readiness.md)); sprawdzone na fałszywych dziennikach, jeszcze nie w
+  domenie. Powiązania kanału, NTLM/Operational, zdarzeń KDC, dzienników serwerów członkowskich i stosowania poprawek
+  jeszcze nie ma.
 - **E4** – zdrowie DC, zasady grupy *model a rzeczywistość*, integralność inspekcji i ślady trwałości.
 - **Później (do decyzji):** reguły Sigma (licencja DRL 1.1 pozwala dołączyć wybrane reguły z zachowaniem autora w
   każdym wyniku), własny parser uszkodzonych plików `.evtx`.
@@ -3733,11 +3741,13 @@ działa.
   nie ma AD CS, więc wszystko poza sondą LDAPS sprawdzono na fałszywym katalogu; okna i zrzuty 36–39 – tylko CI na
   Windows; zgodność z `pkiview.msc`, `certtmpl.msc`, Certipy i Locksmith potwierdzi pilotaż
   ([lista](docs/CERTYFIKATY.md#11-ograniczenia-i-pilotaż)).
-- **Dzienniki zdarzeń (E1 i E2) – nie sprawdzone na Windows Server AD.** Sprawdzone testami na fałszywych
-  dziennikach i testami interfejsu na Windows; odczyt z prawdziwych komputerów przez RPC i z plików `.evtx`, rejestrowane formaty, od których zależy
-  historia, oraz zgodność z LockoutStatus, EventCombMT i Podglądem zdarzeń potwierdzi pilotaż. Odczyt działa tylko przez
-  RPC (WinRM później); pozostałe analizy ścieżki E (Kerberos i RC4, NTLM, podpisywanie LDAP, zdrowie DC) – w kolejnych
-  etapach ([DZIENNIKI-ZDARZEN.md, rozdział 8](docs/DZIENNIKI-ZDARZEN.md#8-ograniczenia-i-pilotaż)).
+- **Dzienniki zdarzeń (E1, E2 i część E3) – nie sprawdzone na Windows Server AD.** Sprawdzone testami na fałszywych
+  dziennikach i testami interfejsu na Windows; testy karty gotowości na utwardzenie są napisane, ale jeszcze nie
+  uruchomione. Odczyt z prawdziwych komputerów przez RPC i z plików `.evtx`, rejestrowane formaty, od których zależą
+  historia i gotowość na utwardzenie (nowsze pola 4768 i 4769, kolejność wartości w 2886–2889), oraz zgodność z
+  LockoutStatus, EventCombMT i Podglądem zdarzeń potwierdzi pilotaż. Odczyt działa tylko przez RPC (WinRM później);
+  powiązanie kanału LDAP, NTLM/Operational, zdarzenia KDC, dzienniki serwerów członkowskich i zdrowie DC – w kolejnych
+  etapach ([DZIENNIKI-ZDARZEN.md, rozdział 9](docs/DZIENNIKI-ZDARZEN.md#9-ograniczenia-i-pilotaż)).
 - **Okno PowerShell (R1 i pierwsza część R2) – nikt go jeszcze nie oglądał na ekranie.** Silnik, polecenia i okno
   sprawdzają testy automatyczne na Linuksie i Windows. Kolorowany tekst, listę uzupełnień, panel oczekującego planu,
   czytnik ekranu, prawdziwe rejestrowanie z zasad grupy, WDAC/AppLocker i prawdziwy Windows Server AD sprawdzi pilotaż.
@@ -4003,7 +4013,7 @@ Lokalnie (Windows): `$env:ADMNG_SCREENSHOTS_DIR = "$PWD\zrzuty"; dotnet test tes
 | 🖥 [Komputery](docs/KOMPUTERY.md) | przegląd komputerów i raporty, cykl życia kont, zdalne akcje przez WinRM, WinRM zasadą grupy |
 | 🗃 [Rzadsze karty właściwości](docs/ADUC-TABS.md) | karta *Telefonowanie* użytkowników i komputerów, *Atrybuty systemu UNIX* użytkowników i grup oraz *Zasady replikacji haseł* kontrolera domeny tylko do odczytu: co jest zapisywane, ostrzeżenia, czego karty nie robią, ograniczenia i pilotaż |
 | 🧰 [Helpdesk](docs/HELPDESK.md) | historia zmian obiektu, hasła LAPS, klucze odzyskiwania BitLocker i ich wyszukiwanie po identyfikatorze, zasady haseł użytkownika i domeny, opcje uprawnień (ochrona przed usunięciem, zmiana hasła, aktualizacja listy przez menedżera), karta *Zabezpieczenia* tylko do odczytu |
-| 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania, historia konta i grup; wymagania (zapora, grupa, inspekcja) |
+| 📋 [Dzienniki zdarzeń](docs/DZIENNIKI-ZDARZEN.md) | czytnik dzienników zdarzeń DC, serwerów, stacji i plików `.evtx`, skąd blokada konta, nieudane logowania, historia konta i grup, gotowość na utwardzenie (RC4, NTLM, niepodpisany LDAP); wymagania (zapora, grupa, inspekcja) |
 | 📜 [Zasady grupy](docs/ZASADY-GRUPY.md) | obiekty zasad grupy w drzewie, karta *Zasady grupy*, operacje na GPO, filtrowanie zabezpieczeń, filtry WMI, delegowanie, kopie zapasowe, porównanie, edytory ustawień, model „co dostanie komputer”, diagnostyka zasad grupy, wyszukiwanie i kopiowanie ustawień, porządki w GPO |
 | 🏛 [Usługi certyfikatów](docs/CERTYFIKATY.md) | przegląd PKI lasu tylko do odczytu (etap P1): węzeł *Usługi kluczy publicznych*, urzędy, NTAuth, listy CRL, zdrowie, sprawdzenie adresów HTTP, certyfikaty LDAPS kontrolerów domeny, szablony i prawa do rejestracji, przegląd bezpieczeństwa ESC i różnice względem Certipy i Locksmith, gotowość na silne mapowanie i NTAuth, karty certyfikatów na kontach, maskowanie kluczy, prywatność i sieć, pilotaż |
 | 📨 [Korespondencja](docs/KORESPONDENCJA.md) | okno *Korespondencja (Outlook)*: odbiorcy z plików i z AD, pola, wiadomość, podgląd, wysyłka przez Outlooka, dziennik „już wysłane”, zapytania do właścicieli skrzynek, odpowiedzi, rozwiązywanie problemów, pilotaż |

@@ -14,6 +14,9 @@ public enum EventLogDocumentKind
 
     /// <summary>"Historia z dzienników DC – &lt;nazwa&gt;": one tab per user or group per connection window.</summary>
     History,
+
+    /// <summary>"Gotowość na utwardzenie": one tab per connection window.</summary>
+    Hardening,
 }
 
 /// <summary>A request to open an event log document in the connection window's shell (design note e-event-logs.md 5).</summary>
@@ -78,6 +81,9 @@ public sealed class EventLogLauncher
 
     /// <summary>"Nieudane logowania".</summary>
     public bool OpenFailedLogons() => Open(new EventLogDocumentRequest(EventLogDocumentKind.FailedLogons));
+
+    /// <summary>"Gotowość na utwardzenie".</summary>
+    public bool OpenHardening() => Open(new EventLogDocumentRequest(EventLogDocumentKind.Hardening));
 
     /// <summary>The DC log history of the user or group <paramref name="objectDn"/>.</summary>
     public bool OpenHistory(string objectDn, string? name = null)

@@ -58,8 +58,11 @@ public sealed class EventLogRunResult
     /// <summary>Records read but not kept (beyond the memory limit; the oldest are dropped).</summary>
     public int Dropped { get; init; }
 
+    /// <summary>Records handed to the run's sink instead of the record buffer (0 without a sink).</summary>
+    public int Delivered { get; init; }
+
     /// <summary>Records read in total.</summary>
-    public int Total => Records.Count + Dropped;
+    public int Total => Records.Count + Dropped + Delivered;
 
     /// <summary>The final state of every source, in the order of the targets.</summary>
     public required IReadOnlyList<EventLogHostProgress> Hosts { get; init; }
@@ -75,7 +78,7 @@ public sealed class EventLogRunResult
     public bool Cancelled { get; init; }
 
     /// <summary>Counts only.</summary>
-    public override string ToString() => $"{Records.Count} records kept, {Dropped} dropped, {Hosts.Count} hosts";
+    public override string ToString() => $"{Records.Count} records kept, {Dropped} dropped, {Delivered} delivered, {Hosts.Count} hosts";
 }
 
 /// <summary>
@@ -84,7 +87,8 @@ public sealed class EventLogRunResult
 /// session, its coverage read for the channel of its first query, then its queries streamed off the UI thread. Progress per
 /// source is reported through <see cref="IProgress{T}"/>; cancellation stops every source (the result then holds what was
 /// read so far). Records are held in memory only: at most <see cref="MaxRecords"/>, the newest – the others are counted in
-/// <see cref="EventLogRunResult.Dropped"/>. Never throws for a source that cannot be read: its failure is in the result.
+/// <see cref="EventLogRunResult.Dropped"/>; a run with a sink hands every record to it and holds none. Never throws for a
+/// source that cannot be read: its failure is in the result.
 /// </summary>
 public sealed class EventLogHostRunner(IEventLogConnector connector)
 {
@@ -100,12 +104,23 @@ public sealed class EventLogHostRunner(IEventLogConnector connector)
     public int MaxParallelHosts { get; init; } = EventLogLimits.MaxParallelHosts;
 
     /// <summary>Reads every target; returns what was read (also after a cancellation).</summary>
+    /// <param name="session">The window's session.</param>
+    /// <param name="targets">The sources and their queries.</param>
+    /// <param name="progress">Receives the state of each source.</param>
+    /// <param name="cancellationToken">Stops every source.</param>
+    /// <param name="maxRecords">Records kept in memory (null: <see cref="MaxRecords"/>).</param>
+    /// <param name="sink">
+    /// Receives every record with the query (the object of the target) that read it, instead of the record buffer: the result
+    /// then keeps no record and drops none (<see cref="EventLogRunResult.Delivered"/> counts them). It is called from several
+    /// sources at once and must not throw.
+    /// </param>
     public async Task<EventLogRunResult> RunAsync(
         IDirectorySession session,
         IReadOnlyList<EventLogTarget> targets,
         IProgress<EventLogHostProgress>? progress,
         CancellationToken cancellationToken,
-        int? maxRecords = null)
+        int? maxRecords = null,
+        Action<EventLogQuery, EventLogRecord>? sink = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(targets);
@@ -133,7 +148,7 @@ public sealed class EventLogHostRunner(IEventLogConnector connector)
 
             try
             {
-                results[index] = await ReadOneAsync(session, target, buffer, progress, cancellationToken).ConfigureAwait(false);
+                results[index] = await ReadOneAsync(session, target, buffer, sink, progress, cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -148,6 +163,7 @@ public sealed class EventLogHostRunner(IEventLogConnector connector)
         {
             Records = records,
             Dropped = dropped,
+            Delivered = sink is null ? 0 : results.Sum(r => r.Records),
             Hosts = results,
             Cancelled = cancellationToken.IsCancellationRequested,
         };
@@ -157,6 +173,7 @@ public sealed class EventLogHostRunner(IEventLogConnector connector)
         IDirectorySession session,
         EventLogTarget target,
         RecordBuffer buffer,
+        Action<EventLogQuery, EventLogRecord>? sink,
         IProgress<EventLogHostProgress>? progress,
         CancellationToken cancellationToken)
     {
@@ -193,7 +210,16 @@ public sealed class EventLogHostRunner(IEventLogConnector connector)
             {
                 await foreach (var record in reader.ReadAsync(query, cancellationToken).ConfigureAwait(false))
                 {
-                    buffer.Add(fileHost is null || string.Equals(record.Host, fileHost, StringComparison.Ordinal) ? record : record with { Host = fileHost });
+                    var named = fileHost is null || string.Equals(record.Host, fileHost, StringComparison.Ordinal) ? record : record with { Host = fileHost };
+                    if (sink is null)
+                    {
+                        buffer.Add(named);
+                    }
+                    else
+                    {
+                        sink(query, named);
+                    }
+
                     if (++count % ProgressEvery == 0)
                     {
                         progress?.Report(state with { Records = count });

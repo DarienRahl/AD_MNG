@@ -5,7 +5,8 @@
 Od ścieżki **E** Sternik AD czyta dzienniki zdarzeń kontrolerów domeny, serwerów i stacji oraz pliki `.evtx` – bez
 Podglądu zdarzeń i bez instalowania czegokolwiek – i od razu je **analizuje**: **skąd blokada konta** (z przejściem
 do komputera źródłowego), **nieudane logowania** (zgadywanie haseł, rozpylanie haseł, sprawdzanie istnienia kont,
-sukces po serii niepowodzeń) oraz **historia konta i grup** (zmiany i logowania użytkownika, zmiany członków grupy).
+sukces po serii niepowodzeń), **historia konta i grup** (zmiany i logowania użytkownika, zmiany członków grupy) oraz
+**gotowość na utwardzenie** (kto przestanie działać bez RC4, NTLMv1 lub niepodpisanego LDAP).
 To **osobna funkcja, niezależna od usługi Sternik Watchdog**: Watchdog stale zbiera
 wybrane zdarzenia DC i przechowuje ich historię, a dzienniki zdarzeń w programie Sternik AD służą do doraźnego
 dochodzenia – dowolny kanał, dowolny komputer, historia sięgająca tak daleko, jak sam dziennik.
@@ -20,6 +21,7 @@ Specyfikacja dla programistów (po angielsku): [dev/e-event-logs.md](dev/e-event
 |---|---|
 | *Narzędzia → Dzienniki zdarzeń…*, paleta `events.open` | karta **Dzienniki zdarzeń** (czytnik, rozdział 3) |
 | *Narzędzia → Nieudane logowania…*, paleta `events.failedLogons` | karta **Nieudane logowania** (rozdział 5) |
+| *Narzędzia → Gotowość na utwardzenie…*, paleta `events.hardening` | karta **Gotowość na utwardzenie** (rozdział 7) |
 | Menu kontekstowe użytkownika, zakładka *Konto* we właściwościach, *Przegląd kont* (konta zablokowane), paleta `events.lockout` | **Skąd blokada konta…** – karta **Skąd blokada konta – <konto>** (rozdział 4) |
 | *Akcja*, menu kontekstowe użytkownika lub grupy, paleta `events.history` | **Historia z dzienników DC…** – karta **Historia z dzienników DC – <nazwa>** (rozdział 6) |
 | Menu kontekstowe komputera, strona *Stan* we właściwościach, paleta `events.computer` | **Dziennik zdarzeń tego komputera** – czytnik ustawiony na ten komputer (uruchamianie Podglądu zdarzeń zostaje) |
@@ -46,7 +48,8 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
   (niepowodzenie); 4624 – *Logowanie* (sukces). Karty pokazują, czy te zdarzenia w ogóle są rejestrowane (rozdział 4).
   Ustawienia inspekcji zmienia się w edytorze ustawień zabezpieczeń GPO
   ([ZASADY-GRUPY.md, rozdział 10](ZASADY-GRUPY.md#10-ustawienia-zabezpieczeń-grupy-lokalne-prawa-zasady-kont-inspekcja-usługi)).
-  Historia konta i grup potrzebuje więcej podkategorii (rozdział 6).
+  Historia konta i grup potrzebuje więcej podkategorii (rozdział 6), a gotowość na utwardzenie – dodatkowej inspekcji i
+  ustawienia diagnostycznego (rozdział 7).
 
 ## 3. Czytnik – karta „Dzienniki zdarzeń”
 
@@ -213,14 +216,99 @@ usługą Sternik Watchdog, *Historia w Watchdogu* pokazuje zmiany obiektu, któr
 - Nie w tym etapie: konta komputerów i usług, kontakty, zmiany nazw i przeniesienia obiektów oraz zmiany innych atrybutów,
   konta usunięte i DC innych domen lasu.
 
-## 7. Co Sternik AD zapisuje na dysku
+## 7. Gotowość na utwardzenie
+
+**Gotowość na utwardzenie** odpowiada, *kto przestanie działać*, gdy wyłączysz RC4 i DES, NTLMv1 (albo NTLM) lub LDAP bez
+podpisywania i z jawnym hasłem. Czyta dzienniki **wszystkich kontrolerów domeny** okna z wybranego przedziału oraz konta w
+AD przez kontroler domeny okna. Niczego nie zmienia: proponowane poprawki to tylko tekst.
+
+**Gdzie:** *Narzędzia → Gotowość na utwardzenie…*, paleta `events.hardening`. Jedna karta na okno i nie czyta sama:
+wybierz przedział (*Ostatnia godzina*, *Ostatnie 24 godziny* – domyślnie, *Ostatnie 7 dni*, *Własny*) i co sprawdzić
+(*Kerberos: DES i RC4*, *NTLM i NTLMv1*, *LDAP bez podpisywania*), potem naciśnij **Sprawdź**. Każdy krok pokazuje swój
+wynik, gdy się skończy; *Zatrzymaj* zostawia to, co odczytano, i mówi, że to część. Odczyt 7 dni na zapracowanym DC może
+trwać długo.
+
+### Co pokazuje karta
+
+| Zakładka | Tabela | Jeden wiersz to |
+|---|---|---|
+| Kerberos | **Bilety** | konto, usługa, adres źródłowy, TGT (4768) albo bilet usługi (4769), gdzie był słaby typ (bilet, klucz sesji, wstępne uwierzytelnianie, odmowa), typ |
+| Kerberos | **Konta** | konto: rodzaj, powody, ustawione typy szyfrowania, data ustawienia hasła, ostatnie logowanie, czy wymieniają je bilety |
+| NTLM | **NTLM** | konto, stacja, adres, wersja, zdarzenie (4624 albo 4776) |
+| LDAP | **Klienci LDAP** | adres klienta, tożsamość, rodzaj powiązania (2889) |
+| LDAP | **LDAP według kontrolerów domeny** | DC: podpisywanie niewymagane (2886), powiązania z ostatniego podsumowania (2887), odrzucone powiązania (2888), czy klienci są zapisywani |
+| Kontrolery domeny | **Kontrolery domeny** | DC i dziennik: stan, odczytane zdarzenia, zasięg, ostrzeżenie, błąd; niżej: czy widać, że każdy DC rejestruje potrzebne zdarzenia (*zarejestrowane*, *prawdopodobnie nie jest inspekcjonowane*, *nie wiadomo*) |
+
+- Zdarzenia są **zliczane** w miarę napływania i żadne nie jest przechowywane, więc zapracowany DC nie wypchnie jedynego
+  zdarzenia jakiegoś konta. Tabela mieści najwyżej 20 000 wierszy; zdarzenia dalszych wierszy są zliczane i mówi o tym
+  uwaga.
+- **Konta** (odczytane z AD: włączeni użytkownicy i komputery oraz krbtgt): *tylko DES*, *AES niedozwolony* (atrybut
+  `msDS-SupportedEncryptionTypes` wymienia DES lub RC4, a żadnego AES), *hasło starsze niż klucze AES* (ustawione przed
+  utworzeniem grupy *Read-only Domain Controllers* – to reguła praktyczna, konto *prawdopodobnie* nie ma klucza AES).
+  Nieustawiony atrybut **nie** jest powodem: co wtedy dopuszcza DC, zależy od jego aktualizacji i ustawień. Lista mieści
+  najwyżej 5000 kont; do 200 dalszych kont wymienionych w biletach jest wyszukiwanych, aby pokazać ich ustawienia.
+- **Proponowana poprawka** zaznaczonego wiersza widocznej tabeli: zmienić hasło, włączyć AES, znaleźć klienta ze starym
+  plikiem keytab, odrzucać LM i NTLM, przełączyć aplikację na LDAPS albo podpisywanie SASL. Nic nie jest stosowane.
+- *Właściwości konta* (a dla biletu także *Właściwości konta usługi*) albo Enter otwiera konto. *Pokaż w modelu* otwiera
+  model zasad grupy DC obok kontrolera, który nie wymaga podpisywania albo prawdopodobnie nie inspekcjonuje zdarzenia.
+- **Ctrl+F** zawęża pięć tabel wyników; **Eksportuj do CSV…** zapisuje widoczną tabelę (z wierszami przepuszczonymi przez
+  wyszukiwanie) do wskazanego pliku, z uwagą, że zawiera dane osobowe.
+
+### Co musi być rejestrowane
+
+Na **każdym** kontrolerze domeny. Karta mówi, co widziała, czego nie da się stwierdzić i – tylko po sprawdzeniu bez filtra
+w dzienniku obejmującym przedział – co *prawdopodobnie nie jest inspekcjonowane*. Niczego nie przestawia.
+
+| Część | Zdarzenia | Czego trzeba |
+|---|---|---|
+| Kerberos | 4768, 4769 | *Usługa uwierzytelniania Kerberos* i *Operacje biletów usługi Kerberos*, sukces **i** niepowodzenie (odmowa z braku wspólnego typu to niepowodzenie) |
+| NTLM | 4624 | *Logowanie*, sukces |
+| NTLM | 4776 | *Weryfikacja poświadczeń*, sukces |
+| Klienci LDAP | 2889 (*Usługa katalogowa*) | ustawienie diagnostyczne **`16 LDAP Interface Events` = 2** albo więcej (`HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diagnostics`) |
+| Podsumowania LDAP | 2886, 2887, 2888 | DC zapisuje je sam, mniej więcej raz na dobę; czytane są co najmniej od 25 godzin przed końcem przedziału |
+
+Zasady inspekcji ustawia się w edytorze ustawień zabezpieczeń GPO
+([ZASADY-GRUPY.md, rozdział 10](ZASADY-GRUPY.md#10-ustawienia-zabezpieczeń-grupy-lokalne-prawa-zasady-kont-inspekcja-usługi)).
+Sternik AD nie podnosi poziomu diagnostyki na DC: ustaw go samodzielnie na pewien czas, sprawdź, a potem przywróć
+poprzedni (dziennik *Usługa katalogowa* szybko wtedy rośnie).
+
+### Jak czytać wynik
+
+- **Kerberos.** Typ *biletu* zależy od kluczy usługi (dla TGT: krbtgt), typ *wstępnego uwierzytelniania* od kluczy
+  logującego się konta, a typ *klucza sesji* może wynikać z klienta lub z usługi. Typy klucza sesji i wstępnego
+  uwierzytelniania widać tylko tam, gdzie DC je zapisuje (nowsza postać 4768 i 4769). Wiersz z *odmową* (status `0xE`) już
+  teraz nie działa.
+- **NTLM.** 4624 na DC to logowanie **na tym DC** i tylko w nim jest wersja NTLM. 4776 obejmuje sprawdzenia NTLM kont
+  domeny dla dowolnego serwera, ale **nie ma w nim wersji**. Pusta lista NTLMv1 **nie** oznacza więc, że nikt nie używa
+  NTLMv1. `ANONYMOUS LOGON` często pojawia się jako NTLM V1, choć nie jest używane hasło NTLMv1; jest liczone osobno i nie
+  trafia na listę.
+- **LDAP.** 2889 jest zapisywane tylko przy `16 LDAP Interface Events` równym co najmniej 2. 2887 liczy 24 godziny przed
+  sobą: z liczbą większą od zera i bez 2889, choć odczyt obejmuje te godziny w całości, oznacza, że powiązania występują,
+  ale ich klienci nie są zapisywani. Gdy przedział ich nie obejmuje (tak jest przy *Ostatniej godzinie* i zwykle przy
+  domyślnych 24 godzinach), karta mówi tylko, że w przedziale nie ma 2889 – wybierz wtedy *Ostatnie 7 dni*. Brak
+  jakiegokolwiek zdarzenia oznacza, że nie da się tego stwierdzić.
+- **Pusta tabela nigdy nie znaczy, że nic nie jest używane.** Gdy nie odczytano żadnego DC, mówi, że nic nie można
+  stwierdzić; gdy brakuje DC, dziennik nie obejmuje przedziału, odczyt zatrzymano, pominięto wiersze albo nie ma dowodu, że
+  inspekcja działa, mówi, że odczyt jest niepełny.
+- **Lista kontrolerów domeny.** Gdy nie da się jej odczytać z partycji konfiguracji, sprawdzany jest tylko kontroler domeny
+  okna; karta mówi to w uwadze i w wierszu stanu i niczego nie twierdzi o pozostałych.
+
+### Czego nie czyta
+
+Dzienników serwerów członkowskich i stacji roboczych (logowania NTLM na nich widać tylko tam), dziennika
+*NTLM/Operational* (8001–8004 i nowsza inspekcja NTLM), zdarzeń KDC z dziennika *System* dodanych przez aktualizacje
+wycofujące RC4, powiązania kanału LDAP (3039–3041, 3074, 3075), kont zaufań ani innych domen lasu. Zdarzenia stojące za
+wierszem, zapisane wyniki, eksport HTML, sprawdzenie zasad inspekcji DC z modelu zasad grupy przed odczytem i stosowanie
+poprawki – później.
+
+## 8. Co Sternik AD zapisuje na dysku
 
 Nic z dzienników zdarzeń (zasada 1): zdarzenia, zasięgi, wyniki analiz, nazwy DNS i komunikaty są tylko w pamięci karty,
 dopóki jest otwarta; dziennik diagnostyczny programu nie zawiera treści zdarzeń. Zapisywane są tylko zapisane zapytania
 (rozdział 3). Pliki powstają wyłącznie tam, gdzie wskaże je operator (eksport CSV i HTML). Hasło okna jest tylko w
 pamięci (zasada 2).
 
-## 8. Ograniczenia i pilotaż
+## 9. Ograniczenia i pilotaż
 
 - Sprawdzone testami na fałszywych dziennikach (polskie konta i komputery, scenariusze blokad, rozpylania i
   zgadywania haseł) i testach interfejsu na Windows; odczyt z prawdziwych komputerów przez RPC i z plików `.evtx` –
@@ -230,5 +318,10 @@ pamięci (zasada 2).
   na Windows Server AD musi potwierdzić rejestrowane formaty (konto i obszar w 4769, SID w nieudanym 4768, wielkość liter
   w nazwach w 4776 i 4625), które podkategorie są włączone domyślnie, czas i rozmiar odczytu na zapracowanym DC oraz to,
   że wystarcza grupa *Czytelnicy dziennika zdarzeń*.
-- Kolejne analizy ścieżki E (Kerberos i RC4, NTLM i NTLMv1, podpisywanie LDAP, zasady grupy na komputerze, zdrowie DC,
-  integralność inspekcji) – w następnych etapach (README, *Ścieżka E*).
+- Gotowość na utwardzenie (rozdział 7) jest sprawdzona testami na fałszywych dziennikach i fałszywym katalogu, jeszcze nie
+  w domenie: pilotaż na Windows Server AD musi potwierdzić nazwy i wartości nowszych pól klucza sesji i wstępnego
+  uwierzytelniania w 4768 i 4769, kolejność wartości w 2886–2889, które podkategorie inspekcji są włączone domyślnie, czy
+  *Czytelnicy dziennika zdarzeń* mogą czytać dziennik *Usługa katalogowa*, czas odczytu na zapracowanym DC oraz to, że data
+  utworzenia grupy *Read-only Domain Controllers* wyznacza początek kluczy AES.
+- Kolejne analizy ścieżki E (powiązanie kanału LDAP, zasady grupy na komputerze, zdrowie DC, integralność inspekcji) – w
+  następnych etapach (README, *Ścieżka E*).

@@ -96,6 +96,22 @@ public static class EventLogText
 
     public static string HistoryFilterKey(HistoryResultFilter filter) => $"EvtHist.Filter.{filter}";
 
+    public static string HardeningUsageKey(KerberosUsage usage) => $"EvtHard.Usage.{usage}";
+
+    public static string HardeningTicketKindKey(KerberosTicketKind kind) => $"EvtHard.TicketKind.{kind}";
+
+    /// <summary>Null: the event has no version (4776).</summary>
+    public static string HardeningNtlmVersionKey(NtlmVersion? version) => version is { } v ? $"EvtHard.NtlmVersion.{v}" : "EvtHard.NtlmVersion.NotLogged";
+
+    public static string HardeningBindKey(LdapBindType type) => $"EvtHard.Bind.{type}";
+
+    public static string HardeningAccountKindKey(AccountKeyKind kind) => $"EvtHard.AccountKind.{kind}";
+
+    /// <summary>One reason (not a combination).</summary>
+    public static string HardeningRiskKey(AccountKeyRisk risk) => $"EvtHard.Risk.{risk}";
+
+    public static string HardeningTableKey(HardeningTable table) => $"EvtHard.Table.{table}";
+
     private static string ChannelKey(string suffix) => $"EvtLog.Channel.{suffix}";
 
     /// <summary>The note keys of the lockout analysis (every constant of <see cref="LockoutNoteKeys"/>).</summary>
@@ -162,6 +178,13 @@ public static class EventLogText
                 .Distinct(StringComparer.Ordinal))
             .Concat(Enum.GetValues<LogonMethod>().Select(LogonMethodKey))
             .Concat(Enum.GetValues<HistoryResultFilter>().Select(HistoryFilterKey))
+            .Concat(Enum.GetValues<KerberosUsage>().Select(HardeningUsageKey))
+            .Concat(Enum.GetValues<KerberosTicketKind>().Select(HardeningTicketKindKey))
+            .Concat(Enum.GetValues<NtlmVersion>().Select(v => HardeningNtlmVersionKey(v)).Append(HardeningNtlmVersionKey(null)))
+            .Concat(Enum.GetValues<LdapBindType>().Select(HardeningBindKey))
+            .Concat(Enum.GetValues<AccountKeyKind>().Select(HardeningAccountKindKey))
+            .Concat(Enum.GetValues<AccountKeyRisk>().Where(r => r != AccountKeyRisk.None).Select(HardeningRiskKey))
+            .Concat(Enum.GetValues<HardeningTable>().Select(HardeningTableKey))
             .Concat([OutcomeKey(null), OutcomeKey(EventAuditOutcome.Success), OutcomeKey(EventAuditOutcome.Failure)]))
         {
             yield return key;

@@ -80,6 +80,7 @@ public sealed partial class XamlSourceTests
         "EventLogs/DcHistoryView.xaml",
         "EventLogs/EventLogReaderView.xaml",
         "EventLogs/FailedLogonsView.xaml",
+        "EventLogs/HardeningView.xaml",
         "EventLogs/LockoutView.xaml",
         "GroupPolicy/AdministrativeTemplatesEditorView.xaml",
         "GroupPolicy/CentralStoreUpdateWindow.xaml",

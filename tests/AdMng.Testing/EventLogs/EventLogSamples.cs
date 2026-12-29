@@ -13,7 +13,7 @@ namespace AdMng.Testing.EventLogs;
 /// as event XML in the <c>EventRecord.ToXml()</c> shape (<see cref="SecurityXml"/>) and parsed by
 /// <see cref="EventXmlParser"/>, so the samples hold exactly what a real read would.
 /// </summary>
-public static class EventLogSamples
+public static partial class EventLogSamples
 {
     public const string Dc01 = "DC01.contoso.test";
     public const string Dc02 = "DC02.contoso.test";
@@ -275,7 +275,8 @@ public static class EventLogSamples
         EventXml(computer, SecurityChannel, SecurityAuditing, SecurityAuditingGuid, eventId, recordId, time, level: 0, task,
             success ? AuditSuccessKeywords : AuditFailureKeywords, data, version);
 
-    /// <summary>A record of any channel in the <c>EventRecord.ToXml()</c> shape with named <c>EventData</c>.</summary>
+    /// <summary>A record of any channel in the <c>EventRecord.ToXml()</c> shape with named <c>EventData</c> (an empty name
+    /// writes an unnamed value, as the classic Directory Service events have).</summary>
     public static string EventXml(string computer, string channel, string provider, string? providerGuid, int eventId, long recordId,
         DateTimeOffset time, byte level, int task, string keywords, IEnumerable<(string Name, string? Value)> data, int version = 0,
         Guid? activityId = null, string? userSid = null)
@@ -329,7 +330,11 @@ public static class EventLogSamples
             foreach (var (name, value) in data)
             {
                 writer.WriteStartElement("Data", EventNamespace);
-                writer.WriteAttributeString("Name", name);
+                if (name.Length > 0)
+                {
+                    writer.WriteAttributeString("Name", name);
+                }
+
                 writer.WriteString(value ?? "-");
                 writer.WriteEndElement();
             }

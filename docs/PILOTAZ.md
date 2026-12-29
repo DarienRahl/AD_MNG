@@ -139,8 +139,12 @@ Ograniczenia i szczegóły: [ZASADY-GRUPY.md, rozdział 15](ZASADY-GRUPY.md#15-o
 | E6 | Plik `.evtx` zapisany na DC („Zapisz wszystkie zdarzenia jako…”) | zdarzenia i opisy jak w Podglądzie zdarzeń | Podgląd zdarzeń |
 | E7 | Konto testowe: utworzone, zresetowane hasło, dodane do grupy, zablokowane i odblokowane, potem *Historia z dzienników DC…* z *Uwzględnij bilety usług* | zmiany z czasem, wykonawcą i kontrolerem domeny jak w Podglądzie zdarzeń; logowania z komputerem i adresem, z których logowano; formaty pól 4768, 4769, 4776 i 4625 rozpoznane | Podgląd zdarzeń |
 | E8 | Grupa testowa: dodanie i usunięcie członka na dwóch różnych DC, potem *Historia z dzienników DC…* | oba wpisy, każdy z DC, na którym wykonano zmianę, i z wykonawcą | Podgląd zdarzeń |
+| E9 | Konto testowe usługi z SPN, tylko z RC4 (*Obsługiwane typy szyfrowania* bez AES), i konto z hasłem sprzed domeny z AES; zażądanie biletu (np. `klist get` z SPN usługi), potem *Gotowość na utwardzenie* z ostatniej godziny | wiersz biletu z RC4 (usługa, konto, adres) i konta z powodami *AES niedozwolony* oraz *hasło starsze niż klucze AES*; nazwy pól 4768 i 4769 (typ biletu, klucza sesji, wstępnego uwierzytelniania) rozpoznane | Podgląd zdarzeń |
+| E10 | Dostęp do udziału kontrolera domeny po adresie IP (NTLM), potem *Gotowość na utwardzenie* → *NTLM* | wiersze 4624 (z wersją NTLM) i 4776 (bez wersji) z kontem i stacją; logowania anonimowe tylko liczone | Podgląd zdarzeń |
+| E11 | Na testowym DC „16 LDAP Interface Events” = 2; powiązanie bez podpisywania i proste powiązanie jawnym tekstem (np. `ldp.exe` na porcie 389), sprawdzenie, potem przywrócenie poziomu | klient z adresem, tożsamością i rodzajem powiązania; wiersz DC z podsumowaniami 2886–2888; kolejność wartości w 2886–2889 zgodna z opisem zdarzeń; zapisz, czy *Czytelnicy dziennika zdarzeń* czytają dziennik *Usługa katalogowa* | Podgląd zdarzeń |
+| E12 | *Gotowość na utwardzenie*, gdy jeden DC jest niedostępny i gdy inspekcja Kerberos jest wyłączona na testowym DC | pusta tabela mówi, że odczyt jest niepełny (nigdy, że nikt nie używa); uwaga i tabela inspekcji wskazują DC; czas odczytu zapracowanego DC zanotowany | – |
 
-Ograniczenia: [DZIENNIKI-ZDARZEN.md, rozdział 8](DZIENNIKI-ZDARZEN.md#8-ograniczenia-i-pilotaż).
+Ograniczenia: [DZIENNIKI-ZDARZEN.md, rozdział 9](DZIENNIKI-ZDARZEN.md#9-ograniczenia-i-pilotaż).
 
 ### 3.5 Usługi certyfikatów (P1, P2a + P4a)
 

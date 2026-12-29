@@ -141,8 +141,12 @@ Limitations and details: [GROUP-POLICY.md, chapter 15](GROUP-POLICY.md#15-limita
 | E6 | An `.evtx` file saved on a DC ("Save All Events As…") | events and descriptions as in Event Viewer | Event Viewer |
 | E7 | A test account: created, password reset, added to a group, locked out and unlocked, then *History in DC logs…* with *Include service tickets* | the changes with time, actor and domain controller as in Event Viewer; the logons with the computer and address they came from; the fields of 4768, 4769, 4776 and 4625 understood | Event Viewer |
 | E8 | A test group: a member added and removed on two different DCs, then *History in DC logs…* | both entries, each with the DC where the change was made and who did it | Event Viewer |
+| E9 | A test service account with an SPN, RC4 only (*supported encryption types* without AES), and an account whose password is older than the domain's AES keys; request a ticket (e.g. `klist get` with the service's SPN), then *Hardening readiness* for the last hour | a ticket row with RC4 (service, account, address) and the accounts with the reasons *no AES allowed* and *password older than the AES keys*; the names of the 4768 and 4769 fields (ticket, session key, pre-authentication type) understood | Event Viewer |
+| E10 | Access a domain controller's share by IP address (NTLM), then *Hardening readiness* → *NTLM* | 4624 rows (with the NTLM version) and 4776 rows (without one) with the account and workstation; anonymous logons only counted | Event Viewer |
+| E11 | On a test DC set `16 LDAP Interface Events` = 2; an unsigned bind and a simple bind in clear text (e.g. `ldp.exe` on port 389), run the check, then restore the level | the client with its address, identity and binding type; the DC row with the summaries 2886–2888; the order of the values in 2886–2889 as the events describe it; note whether *Event Log Readers* can read the *Directory Service* log | Event Viewer |
+| E12 | *Hardening readiness* with one DC unreachable and with Kerberos auditing switched off on a test DC | an empty table says that the read is incomplete (never that nobody uses it); the note and the audit table name the DC; write down the time a busy DC takes | – |
 
-Limitations: [EVENT-LOGS.md, chapter 8](EVENT-LOGS.md#8-limitations-and-pilot).
+Limitations: [EVENT-LOGS.md, chapter 9](EVENT-LOGS.md#9-limitations-and-pilot).
 
 ### 3.5 Certificate Services (P1, P2a + P4a)
 

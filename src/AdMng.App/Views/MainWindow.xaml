@@ -575,6 +575,7 @@
         <MenuItem b:CommandMenu.Id="tools.watchdog" />
         <MenuItem b:CommandMenu.Id="events.open" />
         <MenuItem b:CommandMenu.Id="events.failedLogons" />
+        <MenuItem b:CommandMenu.Id="events.hardening" />
         <MenuItem b:CommandMenu.Id="tools.readiness" />
         <MenuItem b:CommandMenu.Id="tools.dns" />
         <MenuItem b:CommandMenu.Id="tools.dnsReview" />
@@ -1148,7 +1149,7 @@
             <DataTemplate DataType="{x:Type gpclean:GpoCleanupDocumentViewModel}">
               <gpv:GpoCleanupView />
             </DataTemplate>
-            <!-- Event logs (track E): the reader, the lockout source, the failed logons, the account history. -->
+            <!-- Event logs (track E): the reader, the lockout source, the failed logons, the account history, the hardening readiness. -->
             <DataTemplate DataType="{x:Type evt:EventLogReaderDocumentViewModel}">
               <evtv:EventLogReaderView />
             </DataTemplate>
@@ -1160,6 +1161,9 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type evt:DcHistoryDocumentViewModel}">
               <evtv:DcHistoryView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type evt:HardeningDocumentViewModel}">
+              <evtv:HardeningView />
             </DataTemplate>
             <!-- Gotowość środowiska (stage S). -->
             <DataTemplate DataType="{x:Type rd:ReadinessDocumentViewModel}">
