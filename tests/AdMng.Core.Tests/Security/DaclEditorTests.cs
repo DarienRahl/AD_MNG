@@ -156,6 +156,28 @@ public class DaclEditorTests
         Assert.Equal(2, undone.Applied.Removed.Count);
     }
 
+    [Theory]
+    [InlineData(true)] // both entries removed, the broader one first
+    [InlineData(false)] // only the narrower one removed: the broader one stays
+    public void Inverse_PutsBackANarrowerAce_AlsoWhereABroaderOneCoversIt(bool both)
+    {
+        var broad = new FakeAce(FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag, 0xF01FF, Helpdesk);
+        var narrow = new FakeAce(FakeAce.AccessAllowed, SecurityDescriptorAce.ContainerInheritFlag, 0x10, Helpdesk);
+        var descriptor = FakeSecurityDescriptor.Build(Owner, null, AdminsFull, broad, narrow);
+        Assert.True(DaclEditor.TryReadExplicit(descriptor, out var before));
+        var removed = DaclEditor.Apply(descriptor, new AclChange([], both ? [before[1], before[2]] : [before[2]]) { KeepsOrder = true });
+
+        var undone = DaclEditor.Apply(removed.Descriptor, removed.Applied.Inverse());
+
+        Assert.True(DaclEditor.TryReadExplicit(undone.Descriptor, out var after));
+        Assert.Equal(before.Select(a => a.Mask).Order(), after.Select(a => a.Mask).Order());
+        Assert.Equal(both ? 2 : 1, undone.Applied.Added.Count);
+
+        // Without it (a forward delta) the covered entry is not written again, and an identical one never is.
+        Assert.False(DaclEditor.Apply(descriptor, new AclChange([before[2]], [])).Changed);
+        Assert.False(DaclEditor.Apply(descriptor, new AclChange([before[2]], []) { AddsExactEntries = true }).Changed);
+    }
+
     [Fact]
     public void Apply_KeepsUnknownAceTypesByteForByte()
     {

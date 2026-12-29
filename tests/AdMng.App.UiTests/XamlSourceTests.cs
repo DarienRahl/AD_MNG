@@ -74,6 +74,8 @@ public sealed partial class XamlSourceTests
         "Computers/ComputerReviewWindow.xaml",
         "Computers/RemoteComputerWindow.xaml",
         "Correspondence/CorrespondenceWindow.xaml",
+        "Delegation/DelegateControlWindow.xaml",
+        "Delegation/DelegationReviewWindow.xaml",
         "Dhcp/DhcpLeasesView.xaml",
         "Dhcp/DhcpServerView.xaml",
         "Dhcp/DhcpServersView.xaml",

@@ -277,6 +277,12 @@ public sealed class ResultRowViewModel
 /// </summary>
 internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator errors, IAttributeFormatter formatter, ISchemaCatalog schema, TimeProvider? time = null)
 {
+    /// <summary>
+    /// The names of object types in the entries of permission steps, when the caller has them (the delegation review);
+    /// null: <see cref="AceText"/> names the ones it knows.
+    /// </summary>
+    public Func<Guid, AceObjectTypeUse, string?>? ObjectTypeName { get; init; }
+
     public List<PreviewObjectViewModel> Build(ChangePlan plan)
     {
         // The objects whose protection an entry of a container serves: the entry follows their check boxes.
@@ -424,13 +430,13 @@ internal sealed class PreviewBuilder(ILocalizer localizer, ErrorTranslator error
                     var stepIssues = change.Issues;
                     foreach (var ace in acl.Removed)
                     {
-                        Add(action, AceText.Trustee(ace, localizer), localizer.Format(L.Computers.AclRemoved, AceText.Describe(ace, localizer)), string.Empty, stepIssues, isChange: true);
+                        Add(action, AceText.Trustee(ace, localizer), localizer.Format(L.Computers.AclRemoved, AceText.Describe(ace, localizer, schema, ObjectTypeName)), string.Empty, stepIssues, isChange: true);
                         stepIssues = [];
                     }
 
                     foreach (var ace in acl.Added)
                     {
-                        Add(action, AceText.Trustee(ace, localizer), string.Empty, localizer.Format(L.Computers.AclAdded, AceText.Describe(ace, localizer)), stepIssues, isChange: true);
+                        Add(action, AceText.Trustee(ace, localizer), string.Empty, localizer.Format(L.Computers.AclAdded, AceText.Describe(ace, localizer, schema, ObjectTypeName)), stepIssues, isChange: true);
                         stepIssues = [];
                     }
 

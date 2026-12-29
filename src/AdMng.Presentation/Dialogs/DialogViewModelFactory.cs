@@ -93,6 +93,18 @@ public interface IDialogViewModelFactory
     /// </summary>
     Permissions.PermissionOptionsViewModel CreatePermissionOptions(IReadOnlyList<string> distinguishedNames);
 
+    /// <summary>
+    /// For <c>IDelegationDialogs.ShowDelegateControlAsync</c> (modal): the Delegate Control wizard of the OU or domain at
+    /// <paramref name="containerDn"/> (docs/dev/p6-delegation.md 5 and 7).
+    /// </summary>
+    Delegation.DelegateControlViewModel CreateDelegateControl(string containerDn);
+
+    /// <summary>
+    /// For <c>IDelegationDialogs.ShowDelegationReviewAsync</c> (modeless, one per connection window): the delegation review,
+    /// with <paramref name="containerDn"/> preset as its root (null: the domain; docs/dev/p6-delegation.md 4 and 7).
+    /// </summary>
+    Delegation.DelegationReviewViewModel CreateDelegationReview(string? containerDn = null);
+
     /// <summary>The grid of <c>Out-AdmGrid</c> (track R, stage R1; modeless, one per call) over the objects the command made into a table.</summary>
     PowerShell.PowerShellGridViewModel CreatePowerShellGrid(Core.PowerShell.PowerShellGridTable table);
 
@@ -318,6 +330,20 @@ public sealed class DialogViewModelFactory(
 
     public Permissions.PermissionOptionsViewModel CreatePermissionOptions(IReadOnlyList<string> distinguishedNames) =>
         new(services, distinguishedNames);
+
+    public Delegation.DelegateControlViewModel CreateDelegateControl(string containerDn)
+    {
+        var wizard = new Delegation.DelegateControlViewModel(services, engines);
+        wizard.StartAt(containerDn);
+        return wizard;
+    }
+
+    public Delegation.DelegationReviewViewModel CreateDelegationReview(string? containerDn = null)
+    {
+        var review = new Delegation.DelegationReviewViewModel(services, engines, connector);
+        review.StartAt(containerDn);
+        return review;
+    }
 
     public AccountReview.AccountReviewViewModel CreateAccountReview() =>
         new(services, views, engines.Csv, _domainControllers, messages, _filters, _grantSources) { EventLogs = eventLogs };

@@ -484,6 +484,38 @@ public static class IssueCodes
     /// A manager ({0} its name) who cannot be read may still hold the entry: nothing tells which entry of the DACL is theirs.
     /// </summary>
     public const string GroupManagerEntryMayRemain = "GroupManagerEntryMayRemain";
+
+    // Delegation (docs/dev/p6-delegation.md 5); arguments as documented.
+
+    /// <summary>A picked principal ({0} its name) does not exist any more.</summary>
+    public const string DelegationPrincipalNotFound = "DelegationPrincipalNotFound";
+
+    /// <summary>The principal ({0} its name) has no SID (a contact), so no rights can be given to it.</summary>
+    public const string DelegationPrincipalWithoutSid = "DelegationPrincipalWithoutSid";
+
+    /// <summary>The principal ({0} its name) is a distribution group, which cannot hold rights.</summary>
+    public const string DelegationDistributionGroup = "DelegationDistributionGroup";
+
+    /// <summary>The principal ({0} its name) is a user or computer account, not a group.</summary>
+    public const string DelegationAccountPrincipal = "DelegationAccountPrincipal";
+
+    /// <summary>The target ({0} its name) is Tier 0 or holds Tier 0 objects.</summary>
+    public const string DelegationTier0Target = "DelegationTier0Target";
+
+    /// <summary>The principal ({0} its name) is Tier 0 or a member of a Tier 0 group.</summary>
+    public const string DelegationTier0Principal = "DelegationTier0Principal";
+
+    /// <summary>The principal ({0} its name) is one that nearly everybody is (Domain Users, Domain Computers …).</summary>
+    public const string DelegationBroadPrincipal = "DelegationBroadPrincipal";
+
+    /// <summary>The Tier 0 checks could not run.</summary>
+    public const string DelegationTier0NotChecked = "DelegationTier0NotChecked";
+
+    /// <summary>Removal: the entry's trustee ({0} its name or SID) is not a domain SID, so Windows setup or a product may have set it.</summary>
+    public const string DelegationNonDomainTrustee = "DelegationNonDomainTrustee";
+
+    /// <summary>Removal: the object ({0} its name) is Tier 0.</summary>
+    public const string DelegationTier0Object = "DelegationTier0Object";
 }
 
 /// <summary>One step for one object. Steps of an object run sequentially in list order.</summary>

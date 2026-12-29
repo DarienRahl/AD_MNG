@@ -45,6 +45,7 @@ internal static class TreeMenu
                 AddComparisonItems(items, shell, container);
                 AddGroupPolicyItems(items, shell, container);
                 AddCertificateItems(items, shell, container);
+                AddDelegationItems(items, shell, container);
                 AddHelpdeskItems(items, shell, container);
                 items.Add(new Separator());
                 if (container.IsPinnedEntry)
@@ -236,6 +237,22 @@ internal static class TreeMenu
 
         items.Add(new Separator());
         items.Add(Item(L.CertificatesWindow.IssueForObjectsCommand, shell.IssueCertificatesCommand, container.Dn));
+    }
+
+    /// <summary>
+    /// "Delegate Control…" and "Delegation review…" of the domain and of an OU (docs/dev/p6-delegation.md 8), where ADUC
+    /// offers delegation too.
+    /// </summary>
+    private static void AddDelegationItems(List<Control> items, ShellViewModel shell, ContainerNodeViewModel container)
+    {
+        if (container.Kind is not (ObjectKind.Domain or ObjectKind.OrganizationalUnit))
+        {
+            return;
+        }
+
+        items.Add(new Separator());
+        items.Add(Item(L.Delegation.DelegateControlCommand, shell.ShowDelegateControlCommand, container.Dn));
+        items.Add(Item(L.Delegation.ReviewCommand, shell.ShowDelegationReviewCommand, container.Dn));
     }
 
     /// <summary>

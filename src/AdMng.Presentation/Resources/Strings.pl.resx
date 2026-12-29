@@ -36754,4 +36754,381 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Różnice</value>
   </data>
   <!-- Roadmap phase 4 – compare : end -->
+  <!-- Roadmap phase 6 – delegation : begin -->
+  <data name="Issue.DelegationPrincipalNotFound" xml:space="preserve">
+    <value>Obiekt „{0}” już nie istnieje.</value>
+  </data>
+  <data name="Issue.DelegationPrincipalWithoutSid" xml:space="preserve">
+    <value>Obiekt „{0}” nie ma identyfikatora zabezpieczeń (np. kontakt), więc nie można nadać mu uprawnień.</value>
+  </data>
+  <data name="Issue.DelegationDistributionGroup" xml:space="preserve">
+    <value>Grupa „{0}” jest grupą dystrybucyjną i nie może mieć uprawnień. Wybierz grupę zabezpieczeń.</value>
+  </data>
+  <data name="Issue.DelegationAccountPrincipal" xml:space="preserve">
+    <value>„{0}” to konto, a nie grupa. Deleguj grupie, żeby uprawnienia zależały od jej członków.</value>
+  </data>
+  <data name="Issue.DelegationTier0Target" xml:space="preserve">
+    <value>Obiekt „{0}” jest obiektem warstwy 0 (Tier 0) albo zawiera takie obiekty (kontrolery domeny, uprzywilejowane konta lub grupy): te uprawnienia sięgają kontroli nad domeną.</value>
+  </data>
+  <data name="Issue.DelegationTier0Principal" xml:space="preserve">
+    <value>„{0}” to uprzywilejowany obiekt warstwy 0 (Tier 0) albo członek grupy warstwy 0.</value>
+  </data>
+  <data name="Issue.DelegationBroadPrincipal" xml:space="preserve">
+    <value>„{0}” obejmuje prawie wszystkich w domenie.</value>
+  </data>
+  <data name="Issue.DelegationTier0NotChecked" xml:space="preserve">
+    <value>Nie udało się sprawdzić uprzywilejowanych obiektów i podmiotów (Tier 0).</value>
+  </data>
+  <data name="Issue.DelegationNonDomainTrustee" xml:space="preserve">
+    <value>„{0}” nie jest obiektem domeny: ten wpis mógł ustawić instalator systemu Windows albo inny produkt.</value>
+  </data>
+  <data name="Issue.DelegationTier0Object" xml:space="preserve">
+    <value>„{0}” to uprzywilejowany obiekt warstwy 0 (Tier 0).</value>
+  </data>
+  <data name="Delegation.Command.DelegateControl" xml:space="preserve">
+    <value>Deleguj kontrolę…</value>
+  </data>
+  <data name="Delegation.Command.Review" xml:space="preserve">
+    <value>Przegląd delegacji…</value>
+  </data>
+  <data name="Delegation.Ace.DescendantsOf" xml:space="preserve">
+    <value>(tylko obiekty podrzędne klasy {0})</value>
+  </data>
+  <data name="Delegation.Ace.ThisAndDescendantsOf" xml:space="preserve">
+    <value>(ten obiekt i obiekty podrzędne klasy {0})</value>
+  </data>
+  <data name="Delegation.Ace.Descendants" xml:space="preserve">
+    <value>(tylko dla obiektów podrzędnych)</value>
+  </data>
+  <data name="Delegation.Ace.ThisAndChildren" xml:space="preserve">
+    <value>(także dla bezpośrednich obiektów podrzędnych)</value>
+  </data>
+  <data name="Delegation.Ace.Children" xml:space="preserve">
+    <value>(tylko dla bezpośrednich obiektów podrzędnych)</value>
+  </data>
+  <data name="Delegation.Ace.ThisAndChildrenOf" xml:space="preserve">
+    <value>(ten obiekt i bezpośrednie obiekty podrzędne klasy {0})</value>
+  </data>
+  <data name="Delegation.Ace.ChildrenOf" xml:space="preserve">
+    <value>(tylko bezpośrednie obiekty podrzędne klasy {0})</value>
+  </data>
+  <data name="Delegation.Ace.NoObject" xml:space="preserve">
+    <value>(nie dotyczy żadnego obiektu)</value>
+  </data>
+  <data name="Delegation.Task.ManageUsers" xml:space="preserve">
+    <value>Tworzenie, usuwanie i zarządzanie kontami użytkowników</value>
+  </data>
+  <data name="Delegation.Task.ResetPasswords" xml:space="preserve">
+    <value>Resetowanie haseł użytkowników i wymuszanie zmiany przy następnym logowaniu</value>
+  </data>
+  <data name="Delegation.Task.ReadUsers" xml:space="preserve">
+    <value>Odczyt wszystkich informacji o użytkownikach</value>
+  </data>
+  <data name="Delegation.Task.ManageGroups" xml:space="preserve">
+    <value>Tworzenie, usuwanie i zarządzanie grupami</value>
+  </data>
+  <data name="Delegation.Task.ModifyMembership" xml:space="preserve">
+    <value>Zmiana członkostwa grupy</value>
+  </data>
+  <data name="Delegation.Task.JoinComputers" xml:space="preserve">
+    <value>Dołączanie komputerów (tworzenie obiektów komputerów)</value>
+  </data>
+  <data name="Delegation.Task.LinkPolicies" xml:space="preserve">
+    <value>Zarządzanie łączami zasad grupy</value>
+  </data>
+  <data name="Delegation.Control.Title" xml:space="preserve">
+    <value>Deleguj kontrolę</value>
+  </data>
+  <data name="Delegation.Control.WindowTitle" xml:space="preserve">
+    <value>Deleguj kontrolę – {0}</value>
+  </data>
+  <data name="Delegation.Control.Reading" xml:space="preserve">
+    <value>Odczytywanie kontenera…</value>
+  </data>
+  <data name="Delegation.Control.ReadingPrincipals" xml:space="preserve">
+    <value>Odczytywanie podmiotów…</value>
+  </data>
+  <data name="Delegation.Control.NotFound" xml:space="preserve">
+    <value>Kontener już nie istnieje.</value>
+  </data>
+  <data name="Delegation.Control.NotContainer" xml:space="preserve">
+    <value>Kontrolę można delegować na jednostce organizacyjnej lub domenie.</value>
+  </data>
+  <data name="Delegation.Control.Target" xml:space="preserve">
+    <value>Delegowanie kontroli nad</value>
+  </data>
+  <data name="Delegation.Control.Principals" xml:space="preserve">
+    <value>Użytkownicy, grupy i komputery otrzymujące prawa</value>
+  </data>
+  <data name="Delegation.Control.AddPrincipals" xml:space="preserve">
+    <value>Dodaj…</value>
+  </data>
+  <data name="Delegation.Control.RemovePrincipal" xml:space="preserve">
+    <value>Usuń</value>
+  </data>
+  <data name="Delegation.Control.Tasks" xml:space="preserve">
+    <value>Delegowane zadania</value>
+  </data>
+  <data name="Delegation.Control.Entries" xml:space="preserve">
+    <value>Wpisy, które zostaną zapisane</value>
+  </data>
+  <data name="Delegation.Control.EntriesEmpty" xml:space="preserve">
+    <value>Dodaj podmioty i wybierz zadania, aby zobaczyć wpisy.</value>
+  </data>
+  <data name="Delegation.Control.Summary" xml:space="preserve">
+    <value>Podmioty: {0}, zadania: {1}, wpisy: {2}</value>
+  </data>
+  <data name="Delegation.Control.ChangeTitle" xml:space="preserve">
+    <value>Delegowanie kontroli: {0}</value>
+  </data>
+  <data name="Delegation.Control.NoteInheritance" xml:space="preserve">
+    <value>Obiekty z wyłączonym dziedziczeniem (w tym konta chronione) nie otrzymają tych wpisów.</value>
+  </data>
+  <data name="Delegation.Control.NoteReduced" xml:space="preserve">
+    <value>Wpis, który obiekt już ma lub który obejmuje inny wybrany wpis, nie jest zapisywany ponownie.</value>
+  </data>
+  <data name="Delegation.Confirm" xml:space="preserve">
+    <value>Operacja „{0}” wymaga potwierdzenia. Aby ją wykonać, wpisz nazwę domeny {1}.</value>
+  </data>
+  <data name="Delegation.ConfirmUndo" xml:space="preserve">
+    <value>Cofnięcie operacji „{0}” wymaga potwierdzenia. Aby je wykonać, wpisz nazwę domeny {1}.</value>
+  </data>
+  <data name="Delegation.Principal.NotFound" xml:space="preserve">
+    <value>Już nie istnieje.</value>
+  </data>
+  <data name="Delegation.Principal.NoSid" xml:space="preserve">
+    <value>Brak identyfikatora zabezpieczeń: nie może mieć praw.</value>
+  </data>
+  <data name="Delegation.Principal.Distribution" xml:space="preserve">
+    <value>Grupa dystrybucyjna: nie może mieć praw.</value>
+  </data>
+  <data name="Delegation.Principal.Account" xml:space="preserve">
+    <value>To konto, a nie grupa.</value>
+  </data>
+  <data name="Delegation.Principal.Tier0" xml:space="preserve">
+    <value>Podmiot uprzywilejowany (warstwa 0).</value>
+  </data>
+  <data name="Delegation.Principal.Broad" xml:space="preserve">
+    <value>Obejmuje prawie wszystkich w domenie.</value>
+  </data>
+  <data name="Delegation.Principal.NotChecked" xml:space="preserve">
+    <value>Nie udało się sprawdzić warstwy 0.</value>
+  </data>
+  <data name="Delegation.Review.Title" xml:space="preserve">
+    <value>Przegląd delegacji</value>
+  </data>
+  <data name="Delegation.Review.WindowTitle" xml:space="preserve">
+    <value>Przegląd delegacji – {0}</value>
+  </data>
+  <data name="Delegation.Review.Root" xml:space="preserve">
+    <value>Zakres przeglądu</value>
+  </data>
+  <data name="Delegation.Review.PickRoot" xml:space="preserve">
+    <value>Wybierz…</value>
+  </data>
+  <data name="Delegation.Review.AllObjects" xml:space="preserve">
+    <value>Wszystkie obiekty, nie tylko domena, jednostki organizacyjne i kontenery</value>
+  </data>
+  <data name="Delegation.Review.IncludeDefaults" xml:space="preserve">
+    <value>Także wpisy domyślne i obsługiwane przez program</value>
+  </data>
+  <data name="Delegation.Review.Start" xml:space="preserve">
+    <value>Przejrzyj</value>
+  </data>
+  <data name="Delegation.Review.ChooseOuOrDomain" xml:space="preserve">
+    <value>Wybierz jednostkę organizacyjną lub domenę.</value>
+  </data>
+  <data name="Delegation.Review.NotRead" xml:space="preserve">
+    <value>Wybierz zakres i naciśnij Przejrzyj.</value>
+  </data>
+  <data name="Delegation.Review.NoneFound" xml:space="preserve">
+    <value>Nie znaleziono żadnej delegacji.</value>
+  </data>
+  <data name="Delegation.Review.NoMatch" xml:space="preserve">
+    <value>Żaden wpis nie pasuje do filtrów.</value>
+  </data>
+  <data name="Delegation.Review.Reading" xml:space="preserve">
+    <value>Odczytywanie uprawnień… odczytane obiekty: {0}, wpisy: {1}</value>
+  </data>
+  <data name="Delegation.Review.Summary" xml:space="preserve">
+    <value>Wpisy: {0}; odczytane obiekty: {1}. Zakres: {2}.</value>
+  </data>
+  <data name="Delegation.Review.SummaryFiltered" xml:space="preserve">
+    <value>Wyświetlane wpisy: {0} z {1}; odczytane obiekty: {2}.</value>
+  </data>
+  <data name="Delegation.Review.Stopped" xml:space="preserve">
+    <value>Zatrzymano. Lista nie jest pełna.</value>
+  </data>
+  <data name="Delegation.Review.Failed" xml:space="preserve">
+    <value>Nie udało się odczytać uprawnień.</value>
+  </data>
+  <data name="Delegation.Review.NoteIncomplete" xml:space="preserve">
+    <value>Lista nie jest pełna.</value>
+  </data>
+  <data name="Delegation.Review.NoteUnreadable" xml:space="preserve">
+    <value>Obiekty, których uprawnień nie udało się odczytać: {0}.</value>
+  </data>
+  <data name="Delegation.Review.NoteLimit" xml:space="preserve">
+    <value>Przegląd kończy się na {0} wpisach: wybierz mniejszy zakres.</value>
+  </data>
+  <data name="Delegation.Review.NoteNames" xml:space="preserve">
+    <value>Nie udało się sprawdzić części nazw: wyświetlane są ich identyfikatory SID.</value>
+  </data>
+  <data name="Delegation.Filter.Prompt" xml:space="preserve">
+    <value>Filtruj według obiektu, podmiotu lub prawa</value>
+  </data>
+  <data name="Delegation.Filter.Principal" xml:space="preserve">
+    <value>Podmiot</value>
+  </data>
+  <data name="Delegation.Filter.PrincipalAll" xml:space="preserve">
+    <value>Wszystkie podmioty</value>
+  </data>
+  <data name="Delegation.Filter.Tier0Only" xml:space="preserve">
+    <value>Tylko obiekty warstwy 0</value>
+  </data>
+  <data name="Delegation.Filter.GroupByPrincipal" xml:space="preserve">
+    <value>Grupuj według podmiotu</value>
+  </data>
+  <data name="Delegation.Filter.GroupByPrincipalHint" xml:space="preserve">
+    <value>Podczas odczytu wiersze są pokazywane bez nagłówków.</value>
+  </data>
+  <data name="Delegation.Filter.Clear" xml:space="preserve">
+    <value>Wyczyść filtry</value>
+  </data>
+  <data name="Delegation.Group.Summary" xml:space="preserve">
+    <value>Wpisy: {0}</value>
+  </data>
+  <data name="Delegation.Access.Owner" xml:space="preserve">
+    <value>Właściciel</value>
+  </data>
+  <data name="Delegation.Rights.Owner" xml:space="preserve">
+    <value>właściciel obiektu: może odczytywać i zmieniać jego uprawnienia</value>
+  </data>
+  <data name="Delegation.Class.Delegation" xml:space="preserve">
+    <value>Delegacja</value>
+  </data>
+  <data name="Delegation.Class.InheritedFromAbove" xml:space="preserve">
+    <value>Odziedziczony z góry</value>
+  </data>
+  <data name="Delegation.Class.ManagedSetting" xml:space="preserve">
+    <value>Ustawienie obsługiwane przez program</value>
+  </data>
+  <data name="Delegation.Class.SchemaDefault" xml:space="preserve">
+    <value>Domyślny ze schematu</value>
+  </data>
+  <data name="Delegation.Class.Provisioning" xml:space="preserve">
+    <value>Z konfiguracji domeny</value>
+  </data>
+  <data name="Delegation.Class.BuiltInTrustee" xml:space="preserve">
+    <value>Wbudowany podmiot</value>
+  </data>
+  <data name="Delegation.Blocked.Owner" xml:space="preserve">
+    <value>Właściciela nie można tu usunąć.</value>
+  </data>
+  <data name="Delegation.Blocked.Inherited" xml:space="preserve">
+    <value>Odziedziczony spoza zakresu: zmień go na obiekcie, z którego pochodzi.</value>
+  </data>
+  <data name="Delegation.Blocked.Setting" xml:space="preserve">
+    <value>Część ustawienia obsługiwanego przez program: użyj pól wyboru we właściwościach obiektu.</value>
+  </data>
+  <data name="Delegation.Blocked.Default" xml:space="preserve">
+    <value>Wpis domyślny schematu, konfiguracji domeny lub wbudowanego podmiotu.</value>
+  </data>
+  <data name="Delegation.Blocked.Unsupported" xml:space="preserve">
+    <value>Wpis ma warunek lub flagi, których program nie potrafi wyrazić.</value>
+  </data>
+  <data name="Delegation.Row.NotDomainTrustee" xml:space="preserve">
+    <value>Mógł zostać ustawiony przez instalator systemu Windows lub inny produkt</value>
+  </data>
+  <data name="Delegation.Row.Tier0" xml:space="preserve">
+    <value>Warstwa 0</value>
+  </data>
+  <data name="Delegation.Column.ObjectDn" xml:space="preserve">
+    <value>Obiekt (nazwa wyróżniająca)</value>
+  </data>
+  <data name="Delegation.Column.Object" xml:space="preserve">
+    <value>Obiekt</value>
+  </data>
+  <data name="Delegation.Column.Kind" xml:space="preserve">
+    <value>Rodzaj</value>
+  </data>
+  <data name="Delegation.Column.Principal" xml:space="preserve">
+    <value>Podmiot</value>
+  </data>
+  <data name="Delegation.Column.Sid" xml:space="preserve">
+    <value>SID</value>
+  </data>
+  <data name="Delegation.Column.Access" xml:space="preserve">
+    <value>Zezwalaj lub odmawiaj</value>
+  </data>
+  <data name="Delegation.Column.Rights" xml:space="preserve">
+    <value>Prawa</value>
+  </data>
+  <data name="Delegation.Column.Mask" xml:space="preserve">
+    <value>Maska dostępu</value>
+  </data>
+  <data name="Delegation.Column.ObjectType" xml:space="preserve">
+    <value>Typ obiektu (GUID)</value>
+  </data>
+  <data name="Delegation.Column.AppliesTo" xml:space="preserve">
+    <value>Dotyczy</value>
+  </data>
+  <data name="Delegation.Column.Class" xml:space="preserve">
+    <value>Rodzaj wpisu</value>
+  </data>
+  <data name="Delegation.Column.InheritedFrom" xml:space="preserve">
+    <value>Odziedziczony z</value>
+  </data>
+  <data name="Delegation.Column.Tier0" xml:space="preserve">
+    <value>Warstwa 0</value>
+  </data>
+  <data name="Delegation.Remove.Button" xml:space="preserve">
+    <value>Usuń zaznaczone…</value>
+  </data>
+  <data name="Delegation.Remove.ButtonCount" xml:space="preserve">
+    <value>Usuń zaznaczone ({0})…</value>
+  </data>
+  <data name="Delegation.Remove.Planning" xml:space="preserve">
+    <value>Sprawdzanie zmian…</value>
+  </data>
+  <data name="Delegation.Remove.ChangeTitle" xml:space="preserve">
+    <value>Usuwanie wpisów delegacji</value>
+  </data>
+  <data name="Delegation.Remove.NoteIdentical" xml:space="preserve">
+    <value>Usunięcie wpisu usuwa wszystkie identyczne jawne wpisy obiektu.</value>
+  </data>
+  <data name="Delegation.Remove.Nothing" xml:space="preserve">
+    <value>Nie ma czego usuwać: wpisów już nie ma.</value>
+  </data>
+  <data name="Delegation.Remove.Failed" xml:space="preserve">
+    <value>Nie udało się przygotować usunięcia.</value>
+  </data>
+  <data name="Delegation.Remove.Rereading" xml:space="preserve">
+    <value>Ponowne odczytywanie zmienionych obiektów…</value>
+  </data>
+  <data name="Delegation.Remove.RereadFailed" xml:space="preserve">
+    <value>Nie udało się ponownie odczytać zmienionych obiektów. Naciśnij Przejrzyj, aby odczytać listę od nowa.</value>
+  </data>
+  <data name="Delegation.Export.Command" xml:space="preserve">
+    <value>Eksportuj do CSV…</value>
+  </data>
+  <data name="Delegation.Export.FileName" xml:space="preserve">
+    <value>Delegacje {0}</value>
+  </data>
+  <data name="Delegation.Export.Incomplete" xml:space="preserve">
+    <value>Zapisane wiersze: {0} do {1}. Przegląd nie był pełny: plik zawiera tylko to, co odczytano.</value>
+  </data>
+  <data name="Delegation.Control.NoPrincipals" xml:space="preserve">
+    <value>Nie wybrano jeszcze nikogo: dodaj użytkowników, grupy lub komputery, które mają otrzymać prawa.</value>
+  </data>
+  <data name="Delegation.Control.RemoveName" xml:space="preserve">
+    <value>Usuń z listy: {0}</value>
+  </data>
+  <data name="Delegation.Column.Select" xml:space="preserve">
+    <value>Wybór</value>
+  </data>
+  <data name="Delegation.Column.Note" xml:space="preserve">
+    <value>Uwaga</value>
+  </data>
+  <!-- Roadmap phase 6 – delegation : end -->
 </root>

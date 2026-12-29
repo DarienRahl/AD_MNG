@@ -1,0 +1,312 @@
+<!--
+  "Delegate Control…" of an OU or the domain (DelegateControlViewModel, modal; docs/dev/p6-delegation.md 5.1 and 8).
+  Two steps in one window. Details: on the left the OU or domain, the users, groups and computers that get the rights
+  (chosen with the object picker, removed here) and the common tasks of ADUC; on the right the exact entries the choice
+  would write. Preview: the change plan in the body of the change plan preview (ChangePlanPreviewBody) - rows, PowerShell,
+  results, Undo - executed like every plan (rule 5); it only adds entries. Execute is not the default button: Enter was
+  just used to check the changes. A Tier 0 or broad principal or target is confirmed by typing the domain's name.
+  Feedback (track V): one status line at the top (PageStatus) - reading the container and the principals (with Stop),
+  checking the changes (with Stop), why something cannot be done, the counts at rest; while the plan is shown it is the
+  preview's. "Next" and "Execute" are action buttons: while what they started runs they are its Cancel.
+-->
+<Window x:Class="AdMng.App.Delegation.DelegateControlWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AdMng.App.Controls"
+        xmlns:dlg="clr-namespace:AdMng.Presentation.Delegation;assembly=AdMng.Presentation"
+        xmlns:icons="clr-namespace:AdMng.Presentation.Icons;assembly=AdMng.Presentation"
+        xmlns:l="clr-namespace:AdMng.App.Localization"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:views="clr-namespace:AdMng.App.Views"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Width="1220"
+        Height="760"
+        MinWidth="960"
+        MinHeight="640"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="{Binding ReadAgainCommand}" />
+  </Window.InputBindings>
+
+  <Window.Resources>
+    <sys:Double x:Key="GridViewColumnHeaderMinHeight">28</sys:Double>
+
+    <!-- The commands of the rows: a row that leaves the list must not look its window up any more. -->
+    <c:BindingProxy x:Key="WindowProxy" Data="{Binding}" />
+
+    <Style x:Key="PrincipalRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
+    </Style>
+
+    <Style x:Key="EntryRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="2,2" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, Mode=OneWay}" />
+    </Style>
+
+    <!-- "Cancel" while the fields are shown, "Close" while the plan is shown. -->
+    <Style x:Key="CancelOrCloseButton" TargetType="Button" BasedOn="{StaticResource Ad.DialogButton}">
+      <Setter Property="Content" Value="{l:Tr Common.Cancel}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsPreviewStep, Mode=OneWay}" Value="True">
+          <Setter Property="Content" Value="{l:Tr Common.Close}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+    <!--
+      Footer. "Next" (the check of the changes) and "Execute" are action buttons: while what they started runs, the same
+      button is its Cancel. The close button of the window is one for both steps, and asks like the title bar's.
+    -->
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Ad.DialogFooter}">
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <Button x:Name="BackButton"
+                Command="{Binding BackCommand}"
+                Content="{l:Tr Common.Back}"
+                Style="{StaticResource Ad.DialogButton}"
+                Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <c:ActionButton x:Name="NextButton"
+                        CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                        Command="{Binding NextCommand}"
+                        Content="{l:Tr Common.Next}"
+                        IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                        IsDefault="{Binding IsDetailsStep, Mode=OneWay}"
+                        IsRunning="{Binding IsBusy, Mode=OneWay}"
+                        Style="{StaticResource Ad.AccentDialogActionButton}"
+                        Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+          <StackPanel DataContext="{Binding Preview}" Orientation="Horizontal">
+            <c:ActionButton x:Name="ExecuteButton"
+                            CancelCommand="{Binding Status.CancelCommand, Mode=OneWay}"
+                            Command="{Binding ExecuteCommand}"
+                            Content="{l:Tr PlanPreview.Execute}"
+                            IsCancelling="{Binding Status.IsCancelling, Mode=OneWay}"
+                            IsRunning="{Binding IsExecutingStep, Mode=OneWay}"
+                            Style="{StaticResource Ad.AccentDialogActionButton}"
+                            Visibility="{Binding IsExecuteStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+            <Button x:Name="UndoButton"
+                    Command="{Binding UndoCommand}"
+                    Content="{l:Tr PlanPreview.Undo}"
+                    Style="{StaticResource Ad.DialogButton}"
+                    Visibility="{Binding IsResultsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+          </StackPanel>
+        </StackPanel>
+        <Button x:Name="CloseButton"
+                Command="{Binding CancelCommand}"
+                IsCancel="True"
+                Style="{StaticResource CancelOrCloseButton}" />
+      </StackPanel>
+    </Border>
+
+    <!--
+      Status line (design note 6.1): at the top, declared after the footer, so Tab goes from the button that started the
+      operation to what the line offers.
+    -->
+    <c:StatusLine x:Name="PageStatus"
+                  Margin="16,8,16,0"
+                  CloseCommand="{Binding Status.CloseCommand, Mode=OneWay}"
+                  DockPanel.Dock="Top"
+                  Status="{Binding Status.Current, Mode=OneWay}" />
+
+    <Grid>
+      <!-- ===== Details ===== -->
+      <Grid x:Name="DetailsPanel" Visibility="{Binding IsDetailsStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="460" MinWidth="420" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- The target, the principals and the tasks -->
+        <Grid Margin="24,8,16,16">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="110" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <StackPanel>
+            <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Delegation.Control.Target}" />
+            <TextBlock x:Name="TargetNameText" FontWeight="SemiBold" Text="{Binding TargetName, Mode=OneWay}" TextWrapping="Wrap" />
+            <TextBlock x:Name="TargetPathText"
+                       Style="{StaticResource Ad.SecondaryText}"
+                       Text="{Binding TargetPath, Mode=OneWay}"
+                       ToolTip="{Binding TargetPath, Mode=OneWay, TargetNullValue=''}" />
+          </StackPanel>
+
+          <DockPanel Grid.Row="1" Margin="0,16,0,6">
+            <Button x:Name="AddPrincipalsButton"
+                    Margin="8,0,0,0"
+                    Command="{Binding AddPrincipalsCommand}"
+                    Content="{l:Tr Delegation.Control.AddPrincipals}"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource Ad.DialogButton}" />
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Delegation.Control.Principals}" TextWrapping="Wrap" />
+          </DockPanel>
+
+          <Grid Grid.Row="2">
+            <ListView x:Name="PrincipalsList"
+                      AutomationProperties.Name="{l:Tr Delegation.Control.Principals}"
+                      IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                      ItemContainerStyle="{StaticResource PrincipalRow}"
+                      ItemsSource="{Binding Principals, Mode=OneWay}"
+                      KeyboardNavigation.TabNavigation="Continue">
+              <ListView.InputBindings>
+                <KeyBinding Key="Delete"
+                            Command="{Binding Data.RemovePrincipalCommand, Source={StaticResource WindowProxy}}"
+                            CommandParameter="{Binding SelectedItem, ElementName=PrincipalsList}" />
+              </ListView.InputBindings>
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="230" Header="{l:Tr Common.Name}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type dlg:DelegationPrincipalRow}">
+                        <DockPanel Width="215">
+                          <c:ObjectIconView Margin="0,2,8,0"
+                                            VerticalAlignment="Top"
+                                            DockPanel.Dock="Left"
+                                            Icon="{Binding Icon, Mode=OneWay}"
+                                            Size="16" />
+                          <StackPanel>
+                            <TextBlock Text="{Binding Name, Mode=OneWay}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding DistinguishedName, Mode=OneWay, TargetNullValue=''}" />
+                            <TextBlock Style="{StaticResource Ad.SecondaryText}"
+                                       Text="{Binding Account, Mode=OneWay}"
+                                       Visibility="{Binding Account, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}" />
+                            <TextBlock x:Name="PrincipalNote"
+                                       Style="{StaticResource Ad.SecondaryText}"
+                                       Text="{Binding Note, Mode=OneWay}"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding HasNote, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}" />
+                          </StackPanel>
+                        </DockPanel>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="80" DisplayMemberBinding="{Binding KindText, Mode=OneWay}" Header="{l:Tr Delegation.Column.Kind}" />
+                  <GridViewColumn Width="80">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type dlg:DelegationPrincipalRow}">
+                        <Button x:Name="RemovePrincipalButton"
+                                Command="{Binding Data.RemovePrincipalCommand, Source={StaticResource WindowProxy}}"
+                                CommandParameter="{Binding}"
+                                Content="{l:Tr Delegation.Control.RemovePrincipal}">
+                          <AutomationProperties.Name>
+                            <MultiBinding Converter="{StaticResource Ad.Format}">
+                              <l:TrBinding Key="Delegation.Control.RemoveName" />
+                              <Binding Mode="OneWay" Path="Name" />
+                            </MultiBinding>
+                          </AutomationProperties.Name>
+                        </Button>
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <!-- Principals still to be chosen: only once the container was read. -->
+            <Grid Visibility="{Binding IsReady, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+              <c:EmptyState x:Name="NoPrincipals"
+                            ActionCommand="{Binding AddPrincipalsCommand}"
+                            ActionText="{l:Tr Delegation.Control.AddPrincipals}"
+                            FocusTarget="{Binding ElementName=PrincipalsList}"
+                            Icon="{x:Static icons:ObjectIcon.Group}"
+                            Message="{l:Tr Delegation.Control.NoPrincipals}"
+                            Visibility="{Binding Principals.Count, Mode=OneWay, Converter={StaticResource Ad.EmptyToVisible}}" />
+            </Grid>
+          </Grid>
+
+          <StackPanel Grid.Row="3" Margin="0,16,0,0">
+            <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Delegation.Control.Tasks}" />
+            <ItemsControl x:Name="TasksList"
+                          AutomationProperties.Name="{l:Tr Delegation.Control.Tasks}"
+                          Focusable="False"
+                          IsEnabled="{Binding CanEdit, Mode=OneWay}"
+                          ItemsSource="{Binding Tasks, Mode=OneWay}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type dlg:DelegationTaskChoice}">
+                  <CheckBox Margin="0,0,0,2"
+                            AutomationProperties.Name="{Binding Text, Mode=OneWay, TargetNullValue=''}"
+                            IsChecked="{Binding IsSelected}">
+                    <TextBlock Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Grid>
+
+        <!-- The entries the choice would write -->
+        <DockPanel Grid.Column="1" Margin="0,8,16,16">
+          <ContentControl x:Name="ErrorNote"
+                          Margin="0,8,0,0"
+                          DockPanel.Dock="Bottom"
+                          Style="{StaticResource Ad.Note.Error}"
+                          Visibility="{Binding Error, Mode=OneWay, Converter={StaticResource Ad.EmptyToCollapsed}}">
+            <TextBlock x:Name="ErrorText" AutomationProperties.LiveSetting="Assertive" Text="{Binding Error, Mode=OneWay}" TextWrapping="Wrap" />
+          </ContentControl>
+          <TextBlock Style="{StaticResource Ad.SectionHeader}" DockPanel.Dock="Top" Text="{l:Tr Delegation.Control.Entries}" />
+          <Grid>
+            <ListView x:Name="EntriesList"
+                      AutomationProperties.Name="{l:Tr Delegation.Control.Entries}"
+                      ItemContainerStyle="{StaticResource EntryRow}"
+                      ItemsSource="{Binding Entries, Mode=OneWay}"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling">
+              <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                  <GridViewColumn Width="180" Header="{l:Tr Delegation.Column.Principal}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type dlg:DelegationPlannedEntryRow}">
+                        <TextBlock Width="165" Text="{Binding Principal, Mode=OneWay}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="90" DisplayMemberBinding="{Binding AccessText, Mode=OneWay}" Header="{l:Tr Delegation.Column.Access}" />
+                  <GridViewColumn Width="250" Header="{l:Tr Delegation.Column.Rights}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type dlg:DelegationPlannedEntryRow}">
+                        <TextBlock Width="235" Text="{Binding Rights, Mode=OneWay}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                  <GridViewColumn Width="180" Header="{l:Tr Delegation.Column.AppliesTo}">
+                    <GridViewColumn.CellTemplate>
+                      <DataTemplate DataType="{x:Type dlg:DelegationPlannedEntryRow}">
+                        <TextBlock Width="165" Text="{Binding AppliesTo, Mode=OneWay}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </GridViewColumn.CellTemplate>
+                  </GridViewColumn>
+                </GridView>
+              </ListView.View>
+            </ListView>
+            <c:EmptyState x:Name="NoEntries"
+                          FocusTarget="{Binding ElementName=EntriesList}"
+                          Icon="{x:Static icons:ObjectIcon.OrganizationalUnit}"
+                          Message="{Binding EntriesHint, Mode=OneWay}" />
+          </Grid>
+        </DockPanel>
+      </Grid>
+
+      <!-- ===== Preview: the change plan, executed here ===== -->
+      <DockPanel x:Name="PreviewPanel" Visibility="{Binding IsPreviewStep, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+        <TextBlock x:Name="ChangeTitleText"
+                   Margin="16,12,16,0"
+                   DataContext="{Binding Preview}"
+                   DockPanel.Dock="Top"
+                   Style="{StaticResource Ad.Title}"
+                   Text="{Binding ChangeTitle, Mode=OneWay}"
+                   TextTrimming="CharacterEllipsis" />
+        <views:ChangePlanPreviewBody x:Name="PreviewBody" Margin="16,8,16,8" DataContext="{Binding Preview}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

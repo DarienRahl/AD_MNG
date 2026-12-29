@@ -51,6 +51,7 @@ public sealed partial class ShellViewModel
             new("object.batchEdit", L.Commands.BatchEdit, obj, "Ctrl+Shift+B", BatchEditCommand),
             .. CardsCommandDescriptors(),
             .. PermissionCommandDescriptors(),
+            .. DelegationCommandDescriptors(),
             .. BasketCommandDescriptors(),
             new("object.copyRows", L.Copy.Rows, obj, "Ctrl+C", CopyRowsCommand),
             new("object.copyRowsWithHeaders", L.Copy.RowsWithHeaders, obj, string.Empty, CopyRowsWithHeadersCommand),

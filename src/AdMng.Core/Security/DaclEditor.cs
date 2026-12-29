@@ -16,7 +16,8 @@ public sealed record DaclEditResult(byte[] Descriptor, AclChange Applied)
 /// Applies an <see cref="AclChange"/> to the DACL of a binary self-relative descriptor (K1 design note 3.1):
 /// <list type="bullet">
 /// <item>an added ACE that is already present – an explicit ACE with the same qualifier, flags, trustee and object types
-/// whose mask covers the added mask – is a no-op; a removed ACE that is absent is a no-op;</item>
+/// whose mask covers the added mask, or, for a change that <see cref="AclChange.AddsExactEntries">adds exact
+/// entries</see>, the very same mask – is a no-op; a removed ACE that is absent is a no-op;</item>
 /// <item>a removed ACE removes every explicit ACE equal to it (<see cref="AceSpec.SameAce"/>);</item>
 /// <item>inherited ACEs are never touched, and ACEs of other types (callback, unknown) are kept byte for byte;</item>
 /// <item>the result is in canonical order: explicit deny ACEs, explicit allow ACEs (each group in its original order, new
@@ -62,7 +63,8 @@ public static class DaclEditor
         var added = new List<AceSpec>();
         foreach (var spec in change.Added)
         {
-            if (entries.Any(e => e.Spec is { } existing && Covers(existing, spec)))
+            if (entries.Any(e => e.Spec is { } existing
+                && (change.AddsExactEntries ? existing.SameAce(spec) : Covers(existing, spec))))
             {
                 continue;
             }
@@ -89,7 +91,8 @@ public static class DaclEditor
             .ToList();
         var control = (ushort)(dacl.Control & KeptControlBits);
         var result = SecurityDescriptorWriter.Build(control, null, null, ordered, dacl.Revision);
-        return new DaclEditResult(result, new AclChange(added, removed) { KeepsOrder = change.KeepsOrder });
+        var applied = new AclChange(added, removed) { KeepsOrder = change.KeepsOrder, AddsExactEntries = change.AddsExactEntries };
+        return new DaclEditResult(result, applied);
     }
 
     /// <summary>

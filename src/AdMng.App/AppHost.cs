@@ -246,6 +246,11 @@ public static class AppHost
         // ---- Permission options of the selected objects, phase 5 (docs/dev/p5-acl.md; modeless, a window per call) ----
         services.AddWindow<Presentation.Permissions.PermissionOptionsViewModel, Permissions.PermissionOptionsWindow>();
 
+        // Delegation, phase 6 (docs/dev/p6-delegation.md 8): the Delegate Control wizard (modal) and the delegation review
+        // (modeless, one per connection window).
+        services.AddWindow<Presentation.Delegation.DelegateControlViewModel, Delegation.DelegateControlWindow>();
+        services.AddWindow<Presentation.Delegation.DelegationReviewViewModel, Delegation.DelegationReviewWindow>();
+
         // ---- Certyfikaty, P2a + P4a (docs/dev/p-certificate-services.md 3.4; opened through ToolWindows, one per connection window) ----
         services.AddWindow<Presentation.Pki.Certificates.CertificatesViewModel, Views.Pki.CertificatesWindow>();
 

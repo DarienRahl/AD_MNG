@@ -459,6 +459,8 @@
         <MenuItem b:CommandMenu.Id="object.assignCards" />
         <MenuItem b:CommandMenu.Id="object.issueCertificates" />
         <MenuItem b:CommandMenu.Id="object.permissionOptions" />
+        <MenuItem b:CommandMenu.Id="object.delegateControl" />
+        <MenuItem b:CommandMenu.Id="object.delegationReview" />
         <MenuItem b:CommandMenu.Id="object.mailAddresses" />
         <MenuItem b:CommandMenu.Id="object.memberMailAddresses" />
         <MenuItem b:CommandMenu.Id="object.changeUpnSuffix" />

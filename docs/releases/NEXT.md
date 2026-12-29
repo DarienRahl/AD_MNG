@@ -97,11 +97,34 @@ poleceń) i *Porównaj OU…* (menu kontekstowe jednostki organizacyjnej w drzew
   je na fałszywym katalogu, nie na domenie Windows Server. Nie porównuje drukarek i folderów udostępnionych ani łączy
   zasad grupy.
 
+## Nowe: delegowanie kontroli i przegląd delegacji
+
+**Gdzie:** menu kontekstowe domeny lub jednostki organizacyjnej w drzewie, menu *Akcja* i paleta poleceń (*Deleguj
+kontrolę…* i *Przegląd delegacji…*).
+
+- **Deleguj kontrolę** (jak *Delegate Control…* w ADUC): użytkownicy, grupy i komputery z wyboru obiektów i typowe zadania
+  (zarządzanie kontami użytkowników lub grupami, resetowanie haseł, odczyt informacji o użytkownikach, członkostwo grup,
+  dołączanie komputerów, łącza zasad grupy). Przed zapisem widać dokładne wpisy; zapis idzie przez plan zmian z podglądem,
+  kontrolą konfliktu i cofaniem i nie dotyka wpisów odziedziczonych, właściciela ani inspekcji.
+- **Przegląd delegacji** czyta na żywo z kontrolera domeny okna wpisy dostępu, które nie są domyślne (bez wpisów
+  domyślnych schematu, konfiguracji domeny, wbudowanych podmiotów i ustawień obsługiwanych przez program): podmiot, prawa
+  słownie, czego dotyczą i na którym obiekcie są ustawione, z filtrami, grupowaniem i eksportem CSV. Zaznaczone jawne
+  wpisy można usunąć – przez plan zmian, z cofaniem.
+- **Potwierdzenia:** dla kontenerów i podmiotów warstwy 0, dla grup, w których są prawie wszyscy, oraz przy usuwaniu
+  wpisów na obiektach warstwy 0 i wpisów podmiotów spoza domeny (np. *Everyone*) trzeba wpisać nazwę domeny, także przy
+  cofaniu. Instrukcja:
+  [DELEGATION.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DELEGATION.md).
+- **Ograniczenia:** tylko jednostki organizacyjne i domena; zadania odpowiadają opublikowanym szablonom ADUC, ale nie
+  porównano ich z prawdziwym ADUC. Sprawdzone na katalogu testowym i w laboratorium Samba, nie w domenie Windows Server,
+  a okien nikt jeszcze nie oglądał na ekranie.
+
 ## Inne zmiany
 
 - **Usuwanie bez Kosza usługi Active Directory.** Gdy Kosz nie jest włączony (albo nie udało się odczytać jego stanu),
   każde potwierdzenie usunięcia i podgląd planu, który usuwa, ostrzegają najpierw, że obiektu nie da się w pełni
   przywrócić: przepadają członkostwa w grupach, większość atrybutów i hasło. Z włączonym Koszem teksty się nie zmieniają.
+- **Cofanie zmian uprawnień** przywraca każdy usunięty wpis, także gdy ten sam podmiot ma szerszy wpis, który go
+  obejmuje (dotąd taki wpis mógł nie wrócić).
 
 ## Sternik Watchdog {{VERSION}}
 
@@ -160,3 +183,9 @@ changed. No Windows DHCP server was tried. Guide:
 with copy and CSV export; the existing *Copy memberships* wizard adds one account's groups to the other. *Compare OUs…*
 lists the objects only in one of two organizational units and those that differ in chosen attributes, with counts and CSV
 export. Read only apart from that wizard; not yet run against a Windows domain.
+
+*Delegate Control…* and *Delegation review…* (context menu of an OU and the domain, *Action*, command palette) grant ADUC's
+common tasks to users, groups and computers with the exact entries shown first, and list the access entries that are not
+defaults, with filters and CSV export, removing chosen ones; both write only through a change plan with preview, conflict
+check and undo, and ask for the domain's name for Tier 0 containers and principals (also tried against the Samba lab, not
+yet against a Windows domain; [DELEGATION.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/en/DELEGATION.md)).

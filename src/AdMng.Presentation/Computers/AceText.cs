@@ -1,6 +1,9 @@
 using System.Globalization;
 using AdMng.Core.ActiveDirectory;
+using AdMng.Core.Schema;
 using AdMng.Core.Security;
+using AdMng.Core.SecurityView;
+using AdMng.Presentation.Delegation;
 using AdMng.Presentation.Localization;
 
 namespace AdMng.Presentation.Computers;
@@ -64,18 +67,63 @@ public static class AceText
         (0x80000, L.Computers.AclRightWriteOwner, null),
     ];
 
-    /// <summary><c>Zezwalaj – resetowanie hasła</c>, <c>Odmawiaj – zapis description (także dla obiektów podrzędnych)</c>.</summary>
-    public static string Describe(AceSpec ace, ILocalizer localizer)
+    /// <summary>
+    /// <c>Zezwalaj – resetowanie hasła</c>, <c>Odmawiaj – zapis description (także dla obiektów podrzędnych)</c>. An entry
+    /// for the descendant objects of one class names the class (<c>tylko obiekty podrzędne klasy „Użytkownik”</c>).
+    /// </summary>
+    /// <param name="ace">The entry.</param>
+    /// <param name="localizer">The UI language.</param>
+    /// <param name="schema">The display names of attributes, when the caller has them.</param>
+    /// <param name="objectTypeName">
+    /// Names of the object types of the caller (the delegation review). Without them the classes and attributes the
+    /// delegation tasks write are named (<see cref="DelegationText"/>), and anything else reads as before.
+    /// </param>
+    public static string Describe(
+        AceSpec ace, ILocalizer localizer, ISchemaCatalog? schema = null, Func<Guid, AceObjectTypeUse, string?>? objectTypeName = null)
     {
         ArgumentNullException.ThrowIfNull(ace);
         ArgumentNullException.ThrowIfNull(localizer);
-        var rights = Rights(ace, localizer);
-        if ((ace.Flags & SecurityDescriptorAce.ContainerInheritFlag) != 0)
+        var names = objectTypeName;
+        if (names is null && ace.ObjectType is { } objectType && DelegationText.IsTaskType(objectType))
         {
-            rights += " " + localizer[L.Computers.AclInherited];
+            names = (type, use) => use switch
+            {
+                AceObjectTypeUse.ChildClass => DelegationText.ClassName(localizer, type),
+                AceObjectTypeUse.Property => DelegationText.AttributeName(localizer, type, schema),
+                _ => null,
+            };
+        }
+
+        var rights = Rights(ace, localizer, names);
+        if (Inheritance(ace, localizer, objectTypeName) is { } inheritance)
+        {
+            rights += " " + inheritance;
         }
 
         return localizer.Format(ace.Qualifier == AceQualifier.Allow ? L.Computers.AclAllow : L.Computers.AclDeny, rights);
+    }
+
+    /// <summary>
+    /// What the entry applies to beside or instead of the object itself, as <see cref="PermissionScope"/> reads its flags:
+    /// "(also for child objects)", "(child objects only)" for an inherit-only entry, the direct ones when it does not
+    /// propagate further, the class it is restricted to. Null for an entry of the object alone.
+    /// </summary>
+    private static string? Inheritance(AceSpec ace, ILocalizer localizer, Func<Guid, AceObjectTypeUse, string?>? objectTypeName)
+    {
+        var scope = PermissionScope.Of(ace.Flags, ace.InheritedObjectType);
+        var className = scope.ClassType is { } type
+            ? objectTypeName?.Invoke(type, AceObjectTypeUse.ChildClass) ?? DelegationText.ClassName(localizer, type) ?? type.ToString("D")
+            : null;
+        var key = (scope.ThisObject, scope.Descendants) switch
+        {
+            (true, PermissionDescendants.None) => null,
+            (true, PermissionDescendants.All) => className is null ? L.Computers.AclInherited : L.Delegation.AceThisAndDescendantsOf,
+            (false, PermissionDescendants.All) => className is null ? L.Delegation.AceDescendants : L.Delegation.AceDescendantsOf,
+            (true, PermissionDescendants.Children) => className is null ? L.Delegation.AceThisAndChildren : L.Delegation.AceThisAndChildrenOf,
+            (false, PermissionDescendants.Children) => className is null ? L.Delegation.AceChildren : L.Delegation.AceChildrenOf,
+            _ => L.Delegation.AceNoObject,
+        };
+        return key is null ? null : className is null ? localizer[key] : localizer.Format(key, className);
     }
 
     /// <summary>

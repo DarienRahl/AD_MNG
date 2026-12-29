@@ -58,6 +58,12 @@ public sealed record ChangePlanPreviewRequest(ChangePlan Plan, string Title)
     /// must not throw.
     /// </summary>
     public Func<Task<bool>>? BeforeExecute { get; init; }
+
+    /// <summary>
+    /// The names of object types in the entries of permission steps (the delegation review read them from the directory);
+    /// null: the ones <see cref="Computers.AceText"/> knows.
+    /// </summary>
+    public Func<Guid, Computers.AceObjectTypeUse, string?>? ObjectTypeName { get; init; }
 }
 
 /// <summary>A typed confirmation before a plan runs.</summary>
@@ -475,7 +481,10 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     {
         Notes = _recycleBinOff && RecycleBinWarning.Deletes(_plan) ? [RecycleBinWarning.Text(Localizer), .. _request.Notes] : _request.Notes;
         var session = Session;
-        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time);
+        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time)
+        {
+            ObjectTypeName = _request.ObjectTypeName,
+        };
         Rows = [.. builder.Build(_plan).SelectMany(o => o.Rows)];
         var steps = _plan.Objects.Sum(o => o.Changes.Count);
         Summary = Localizer.Format(L.PlanPreview.Summary, _plan.Objects.Count, steps, _plan.Server ?? session?.Info.Server ?? string.Empty);
@@ -492,7 +501,10 @@ public sealed partial class ChangePlanPreviewViewModel : WindowViewModelBase, IH
     {
         Result = result;
         var session = Session;
-        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time);
+        var builder = new PreviewBuilder(Localizer, Errors, Services.Sessions.Formatter, session?.Schema ?? OpenedSessionSchema ?? Core.Schema.SchemaCatalog.Empty, Services.Time)
+        {
+            ObjectTypeName = _request.ObjectTypeName,
+        };
         ResultRows = [.. result.Objects.Select(o =>
         {
             var row = builder.BuildResult(o);

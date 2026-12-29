@@ -12,6 +12,7 @@ using AdMng.Presentation.Computers;
 using AdMng.Presentation.Connection;
 using AdMng.Presentation.Connections;
 using AdMng.Presentation.Correspondence;
+using AdMng.Presentation.Delegation;
 using AdMng.Presentation.Dialogs;
 using AdMng.Presentation.Dhcp;
 using AdMng.Presentation.DnsZones;
@@ -88,6 +89,9 @@ public static class ServiceCollectionExtensions
 
         // Group membership synchronisation (docs/dev/p3-group-sync.md 11): the window's view model.
         services.AddAdMngGroupSync();
+
+        // Delegation review and Delegate Control (docs/dev/p6-delegation.md 7): the windows' view models.
+        services.AddAdMngDelegation();
 
         // The read-only reports of phase 4 (docs/dev/p4-reports.md 5): large groups, object counts, membership of many users.
         services.AddAdMngReports();

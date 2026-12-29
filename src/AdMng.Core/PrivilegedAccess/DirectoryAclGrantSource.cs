@@ -120,32 +120,7 @@ internal sealed class AclTarget
 /// <summary>One run of <see cref="DirectoryAclGrantSource"/>.</summary>
 internal sealed class DirectoryAclScan
 {
-    private const string DefaultSecurityDescriptorAttribute = "defaultSecurityDescriptor";
-    private const string LdapDisplayNameAttribute = "lDAPDisplayName";
     private const string CreatorSidAttribute = "mS-DS-CreatorSID";
-
-    /// <summary>Trustees whose rights are the defaults of every domain (never reported).</summary>
-    private static readonly HashSet<string> DefaultTrusteeSids = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "S-1-5-18",     // SYSTEM
-        "S-1-5-10",     // PRINCIPAL SELF
-        "S-1-3-0",      // CREATOR OWNER
-        "S-1-3-1",      // CREATOR GROUP
-        "S-1-3-4",      // OWNER RIGHTS
-        "S-1-5-9",      // Enterprise Domain Controllers
-        "S-1-5-32-544", // Administrators
-    };
-
-    /// <summary>Domain RIDs of default trustees: Domain Admins, Domain Controllers, Read-only DCs, Key Admins.</summary>
-    private static readonly uint[] DefaultTrusteeDomainRids =
-        [WellKnownRids.DomainAdmins, WellKnownRids.DomainControllers, WellKnownRids.ReadOnlyDomainControllers, WellKnownRids.KeyAdmins];
-
-    /// <summary>Forest root RIDs of default trustees: Schema/Enterprise Admins, Enterprise Read-only DCs, Enterprise Key Admins.</summary>
-    private static readonly uint[] DefaultTrusteeRootRids =
-        [WellKnownRids.SchemaAdmins, WellKnownRids.EnterpriseAdmins, WellKnownRids.EnterpriseReadOnlyDomainControllers, WellKnownRids.EnterpriseKeyAdmins];
-
-    private const string AccountOperatorsSid = "S-1-5-32-548";
-    private const string PrintOperatorsSid = "S-1-5-32-550";
 
     private static readonly string[] SdAttributes = [Attr.NtSecurityDescriptor, Attr.ObjectClass, Attr.Name, Attr.ObjectSid];
 
@@ -211,8 +186,10 @@ internal sealed class DirectoryAclScan
             }
         }
 
-        _provisioningTrustees[GroupGraph.Key(users)] = new(StringComparer.OrdinalIgnoreCase) { AccountOperatorsSid, PrintOperatorsSid };
-        _provisioningTrustees[GroupGraph.Key(computers)] = new(StringComparer.OrdinalIgnoreCase) { AccountOperatorsSid, PrintOperatorsSid };
+        _provisioningTrustees[GroupGraph.Key(users)] =
+            new(StringComparer.OrdinalIgnoreCase) { DefaultAccessRules.AccountOperatorsSid, DefaultAccessRules.PrintOperatorsSid };
+        _provisioningTrustees[GroupGraph.Key(computers)] =
+            new(StringComparer.OrdinalIgnoreCase) { DefaultAccessRules.AccountOperatorsSid, DefaultAccessRules.PrintOperatorsSid };
         if (_options.DomainSid is { } domain)
         {
             _provisioningTrustees[GroupGraph.Key(policies)] = new(StringComparer.OrdinalIgnoreCase)
@@ -734,28 +711,12 @@ internal sealed class DirectoryAclScan
                 ObjectClasses.ManagedServiceAccount, ObjectClasses.GroupManagedServiceAccount, ObjectClasses.DelegatedManagedServiceAccount]);
         }
 
-        if (classes.Count == 0)
+        var defaults = await DefaultAccessRules
+            .ReadClassDefaultsAsync(_session, classes, _options.DomainSid, _options.RootDomainSid, PageSize, cancellationToken)
+            .ConfigureAwait(false);
+        foreach (var (name, aces) in defaults)
         {
-            return;
-        }
-
-        var filter = LdapFilter.And(
-            LdapFilter.Equal(Attr.ObjectClass, "classSchema"),
-            LdapFilter.Or(classes.Order(StringComparer.OrdinalIgnoreCase).Select(c => LdapFilter.Equal(LdapDisplayNameAttribute, c))));
-        try
-        {
-            await foreach (var definition in SearchAsync(_session.Info.SchemaNamingContext, SearchScope.OneLevel, filter,
-                [LdapDisplayNameAttribute, DefaultSecurityDescriptorAttribute], cancellationToken).ConfigureAwait(false))
-            {
-                if (definition.GetString(LdapDisplayNameAttribute) is { Length: > 0 } name)
-                {
-                    _defaults[name] = Sddl.ParseDacl(definition.GetString(DefaultSecurityDescriptorAttribute), _options.DomainSid, _options.RootDomainSid);
-                }
-            }
-        }
-        catch (DirectoryException ex) when (ex.Kind == DirectoryErrorKind.NoSuchObject)
-        {
-            // No schema to read: only the default trustees are left out.
+            _defaults[name] = aces;
         }
     }
 
@@ -1042,73 +1003,19 @@ internal sealed class DirectoryAclScan
     }
 
     /// <summary>
-    /// A default trustee (SYSTEM, Administrators, Domain/Enterprise Admins, the DCs …), the object itself, or a trustee AD
-    /// sets up on this object (<see cref="_provisioningTrustees"/>).
+    /// A default trustee (<see cref="DefaultAccessRules.IsDefaultTrustee"/>), the object itself, or a trustee AD sets up on
+    /// this object (<see cref="_provisioningTrustees"/>).
     /// </summary>
-    private bool IsDefaultTrustee(string sid, AclTarget target)
-    {
-        if (DefaultTrusteeSids.Contains(sid)
-            || (target.Sid is { } own && string.Equals(own, sid, StringComparison.OrdinalIgnoreCase))
-            || (_provisioningTrustees.TryGetValue(GroupGraph.Key(target.Dn), out var provisioned) && provisioned.Contains(sid))
-            || (target.Kind == AclTargetKind.PublicKey && IsPublicKeyProvisioningTrustee(sid, target)))
-        {
-            return true;
-        }
+    private bool IsDefaultTrustee(string sid, AclTarget target) =>
+        (target.Sid is { } own && string.Equals(own, sid, StringComparison.OrdinalIgnoreCase))
+        || (_provisioningTrustees.TryGetValue(GroupGraph.Key(target.Dn), out var provisioned) && provisioned.Contains(sid))
+        || (target.Kind == AclTargetKind.PublicKey && IsPublicKeyProvisioningTrustee(sid, target))
+        || DefaultAccessRules.IsDefaultTrustee(sid, _options.DomainSid, _options.RootDomainSid);
 
-        if (!sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) || AdConvert.GetRid(sid) is not { } rid)
-        {
-            return false;
-        }
-
-        var prefix = sid[..sid.LastIndexOf('-')];
-        if (_options.DomainSid is { } domainSid && string.Equals(prefix, domainSid, StringComparison.OrdinalIgnoreCase))
-        {
-            if (DefaultTrusteeDomainRids.Contains(rid))
-            {
-                return true;
-            }
-        }
-
-        var root = _options.RootDomainSid;
-        return DefaultTrusteeRootRids.Contains(rid)
-            && (root is null ? PrivilegedGroupCatalog.IsDomainSid(prefix) : string.Equals(prefix, root, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>
-    /// An explicit ACE the class's defaultSecurityDescriptor gives every new object (CREATOR OWNER there is the owner
-    /// here - AD puts the creator in - or the joiner of a computer created through the quota): same trustee, type, object
-    /// types, no more rights and no wider inheritance.
-    /// </summary>
-    private bool IsDefault(AclTarget target, SecurityDescriptorAce ace)
-    {
-        if (target.StructuralClass is null || !_defaults.TryGetValue(target.StructuralClass, out var defaults))
-        {
-            return false;
-        }
-
-        var mask = DirectoryAccessMask.Normalize(ace.Mask);
-        foreach (var candidate in defaults)
-        {
-            var creator = candidate.Sid == "S-1-3-0";
-            if (candidate.IsAllow != ace.IsAllow
-                || !(string.Equals(candidate.Sid, ace.Sid, StringComparison.OrdinalIgnoreCase)
-                    || (creator && (string.Equals(target.Owner, ace.Sid, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(target.Creator, ace.Sid, StringComparison.OrdinalIgnoreCase))))
-                || candidate.ObjectType != ace.ObjectType
-                || candidate.InheritedObjectType != ace.InheritedObjectType
-                || (mask & ~DirectoryAccessMask.Normalize(candidate.Mask)) != 0)
-            {
-                continue;
-            }
-
-            if (creator || ((ace.IsInheritOnly || !candidate.IsInheritOnly) && (!ace.IsContainerInherit || candidate.IsContainerInherit)))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <summary>An explicit ACE the class's defaultSecurityDescriptor gives every new object.</summary>
+    private bool IsDefault(AclTarget target, SecurityDescriptorAce ace) =>
+        target.StructuralClass is not null && _defaults.TryGetValue(target.StructuralClass, out var defaults)
+        && DefaultAccessRules.MatchesSchemaDefault(defaults, ace, target.Owner, target.Creator);
 
     /// <summary>
     /// An inherited ACE whose source is scanned: the nearest scanned ancestor holds an inheritable ACE of the same trustee
