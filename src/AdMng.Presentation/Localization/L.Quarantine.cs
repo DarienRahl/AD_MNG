@@ -50,6 +50,12 @@ public static partial class L
         /// <summary>– {0} the smallest, {1} the largest number of days.</summary>
         public const string DaysInvalid = "Quarantine.DaysInvalid";
 
+        /// <summary>– {0} the accounts handed over from the account review.</summary>
+        public const string HandedOver = "Quarantine.HandedOver";
+
+        /// <summary>– {0} the handed accounts that are not in the list.</summary>
+        public const string HandedOverNotListed = "Quarantine.HandedOverNotListed";
+
         public const string ContainerOutside = "Quarantine.ContainerOutside";
         public const string ChooseQuarantine = "Quarantine.ChooseQuarantine";
         public const string TargetInvalid = "Quarantine.TargetInvalid";
@@ -119,6 +125,7 @@ public static partial class L
         public const string ViewIncludeDisabled = "Quarantine.View.IncludeDisabled";
         public const string ViewInactiveDays = "Quarantine.View.InactiveDays";
         public const string ViewFind = "Quarantine.View.Find";
+        public const string ViewSearchAll = "Quarantine.View.SearchAll";
         public const string ViewSectionExclusions = "Quarantine.View.SectionExclusions";
         public const string ViewExcludeServiceAccounts = "Quarantine.View.ExcludeServiceAccounts";
         public const string ViewExcludeRecentlyCreated = "Quarantine.View.ExcludeRecentlyCreated";

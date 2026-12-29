@@ -28,6 +28,8 @@ public static class AccountReviewColumns
     public const string Login = "Login";
     public const string Location = "Location";
     public const string LockedSince = "LockedSince";
+    public const string BadPasswords = "BadPasswords";
+    public const string LastBadPassword = "LastBadPassword";
     public const string PasswordExpires = "PasswordExpires";
     public const string PasswordDays = "PasswordDays";
     public const string PasswordLastSet = "PasswordLastSet";
@@ -49,9 +51,9 @@ public static class AccountReviewColumns
     /// <summary>Every column id (localization keys <c>AccountReview.Column.{id}</c>).</summary>
     public static IReadOnlyList<string> All { get; } =
     [
-        Name, Login, Location, LockedSince, PasswordExpires, PasswordDays, PasswordLastSet, PasswordAge, AccountExpires,
-        AccountDays, LastLogon, LogonDays, ExactLastLogon, Created, Mail, Manager, Department, Groups, Problems, Description,
-        DistinguishedName,
+        Name, Login, Location, LockedSince, BadPasswords, LastBadPassword, PasswordExpires, PasswordDays, PasswordLastSet,
+        PasswordAge, AccountExpires, AccountDays, LastLogon, LogonDays, ExactLastLogon, Created, Mail, Manager, Department,
+        Groups, Problems, Description, DistinguishedName,
     ];
 
     /// <summary>The columns of a check's list: name, login, what the check is about, location.</summary>
@@ -59,7 +61,7 @@ public static class AccountReviewColumns
     {
         IReadOnlyList<string> middle = check switch
         {
-            AccountCheck.Locked => [LockedSince, LastLogon, Mail],
+            AccountCheck.Locked => [LockedSince, BadPasswords, LastBadPassword, LastLogon, Mail],
             AccountCheck.PasswordExpired or AccountCheck.PasswordExpiring => [PasswordExpires, PasswordDays, PasswordLastSet, Mail],
             AccountCheck.MustChangePassword => [Created, LastLogon, Mail],
             AccountCheck.AccountExpired or AccountCheck.AccountExpiring => [AccountExpires, AccountDays, Manager, Mail],
@@ -102,6 +104,8 @@ internal sealed class AccountReviewFormatter(ILocalizer localizer, TimeZoneInfo 
             AccountReviewColumns.Login => obj.GetString(Attr.SamAccountName) ?? string.Empty,
             AccountReviewColumns.Location => ParentPath(facts.DistinguishedName),
             AccountReviewColumns.LockedSince => Moment(s.LockedSince),
+            AccountReviewColumns.BadPasswords => BadPasswords(facts),
+            AccountReviewColumns.LastBadPassword => LastBadPassword(facts),
             AccountReviewColumns.PasswordExpires => PasswordExpires(s),
             AccountReviewColumns.PasswordDays => s.Password is PasswordState.Expires or PasswordState.Expired ? Days(s.PasswordDaysLeft) : string.Empty,
             AccountReviewColumns.PasswordLastSet => s.Password == PasswordState.MustChange ? Localizer[L.AccountReview.MustChangeValue] : Moment(s.PasswordLastSet),
@@ -130,6 +134,8 @@ internal sealed class AccountReviewFormatter(ILocalizer localizer, TimeZoneInfo 
         return column switch
         {
             AccountReviewColumns.LockedSince => Ticks(s.LockedSince),
+            AccountReviewColumns.BadPasswords => facts.BadPasswords?.HighestCount ?? -1,
+            AccountReviewColumns.LastBadPassword => Ticks(facts.BadPasswords?.LastAttempt),
             AccountReviewColumns.PasswordExpires or AccountReviewColumns.PasswordDays => Ticks(s.PasswordExpiresAt),
             AccountReviewColumns.PasswordLastSet or AccountReviewColumns.PasswordAge => Ticks(s.PasswordLastSet),
             AccountReviewColumns.AccountExpires or AccountReviewColumns.AccountDays => s.AccountExpiresAt?.UtcTicks ?? long.MaxValue,
@@ -211,6 +217,76 @@ internal sealed class AccountReviewFormatter(ILocalizer localizer, TimeZoneInfo 
         return facts.ExactLastLogon is { } exact
             ? Localizer.Format(L.AccountReview.ExactOn, Moment(exact), facts.ExactLastLogonServer ?? string.Empty)
             : Localizer[L.AccountReview.Never];
+    }
+
+    // The wrong passwords per DC (docs/dev/p3-daily-small.md 3): the DCs with a count and those that did not give the
+    // account. The counts are per DC and are never added up.
+    private string BadPasswords(AccountReviewFacts facts)
+    {
+        if (facts.BadPasswords is not { } report)
+        {
+            return string.Empty;
+        }
+
+        if (facts.BadPasswordsOnlyServer is { } only)
+        {
+            return report.Servers.All(s => s.State != BadPasswordReadState.Read)
+                ? Localizer.Format(L.AccountReview.BadPasswordsNotFoundOnAsked, only)
+                : report.HighestCount > 0
+                    ? Localizer.Format(L.AccountReview.BadPasswordsOnAsked, report.HighestCount.ToString("N0", Culture), only)
+                    : Localizer.Format(L.AccountReview.BadPasswordsNoneOnAsked, only);
+        }
+
+        var parts = new List<string>();
+        if (report.HighestCount == 0 && report.Servers.Any(s => s.State == BadPasswordReadState.Read))
+        {
+            // Nothing is counted now (a successful logon resets the count of a DC); only on the DCs that answered.
+            parts.Add(Localizer[report.NotRead.Count == 0 ? L.AccountReview.BadPasswordsNone : L.AccountReview.BadPasswordsNoneOnAnswered]);
+        }
+
+        foreach (var server in report.Servers)
+        {
+            var text = server.State switch
+            {
+                BadPasswordReadState.NotRead => Localizer.Format(L.AccountReview.BadPasswordNotRead, server.Server),
+                BadPasswordReadState.NotFound => Localizer.Format(L.AccountReview.BadPasswordNotFound, server.Server),
+                _ when server.Count > 0 => Localizer.Format(L.AccountReview.BadPasswordCount, server.Server, server.Count.ToString("N0", Culture)),
+                _ => null,
+            };
+            if (text is not null)
+            {
+                parts.Add(text);
+            }
+        }
+
+        return string.Join("; ", parts);
+    }
+
+    // The newest wrong password of the DCs that gave the account, with the DC that has it.
+    private string LastBadPassword(AccountReviewFacts facts)
+    {
+        if (facts.BadPasswords is not { } report)
+        {
+            return string.Empty;
+        }
+
+        if (report.Servers.All(s => s.State != BadPasswordReadState.Read))
+        {
+            return Localizer[L.Common.Unknown];
+        }
+
+        var newest = report.LastAttempt;
+        var server = newest is null ? string.Empty : report.Servers.First(s => s.LastAttempt == newest).Server;
+        if (facts.BadPasswordsOnlyServer is { } only)
+        {
+            return newest is null
+                ? Localizer.Format(L.AccountReview.NeverOnAskedOnly, only)
+                : Localizer.Format(L.AccountReview.ExactOnAskedOnly, Moment(newest), server);
+        }
+
+        return newest is null
+            ? Localizer[report.NotRead.Count == 0 ? L.AccountReview.Never : L.AccountReview.NeverOnAnswered]
+            : Localizer.Format(L.AccountReview.ExactOn, Moment(newest), server);
     }
 
     private string Manager(AccountReviewFacts facts)

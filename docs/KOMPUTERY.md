@@ -57,7 +57,8 @@ pierwszeństwo przed katalogiem.
 
 **Kolumny i szczegóły.** Każdy kafelek ma własne kolumny: nazwa z ikoną typu (stacja, serwer, kontroler domeny,
 wyłączony), nazwa DNS, typ, system, wersja, stan wsparcia z datą, ostatnie logowanie, dokładne ostatnie logowanie,
-lokacja i podsieć, twórca (`mS-DS-CreatorSID`), właściciel (`managedBy`), lokalizacja, opis i OU. Panel szczegółów pokazuje
+lokacja i podsieć, twórca (`mS-DS-CreatorSID`), właściciel (`managedBy`), lokalizacja, opis i OU. Każda lista ma kolumnę
+*Właściciel* (z dopiskiem, gdy właściciel jest wyłączony lub usunięty), także w eksporcie CSV. Panel szczegółów pokazuje
 wszystkie fakty o zaznaczonym komputerze, ustalenia raportów i wiersz katalogu. Kliknięcie nagłówka sortuje listę.
 
 **Akcje** (dla zaznaczenia, a gdzie ma to sens – dla całej listy):

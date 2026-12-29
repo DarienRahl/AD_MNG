@@ -907,8 +907,9 @@ i koszyk, adresy e-mail wielu odbiorców oraz synchronizacja członków grupy.
   bloku z Excela, wypełnianie w dół, cofanie w siatce, oznaczone zmiany i konflikty, a zapis tylko przez plan zmian z
   podglądem i *Cofnij*. Sprawdzone testami na fałszywym katalogu; jeszcze nie na kontrolerze domeny Windows Server.
   Instrukcja: [docs/SHEET.md](docs/SHEET.md), projekt: [docs/dev/p3-sheet-editor.md](docs/dev/p3-sheet-editor.md).
-- 🟡 **Nieaktywne konta i komputery** (*Narzędzia → Nieaktywne konta…*, paleta poleceń albo menu kontekstowe domeny,
-  jednostki organizacyjnej lub kontenera w drzewie): wyszukuje nieaktywne konta użytkowników i komputerów (na życzenie
+- 🟡 **Nieaktywne konta i komputery** (*Narzędzia → Nieaktywne konta…*, paleta poleceń, menu kontekstowe domeny,
+  jednostki organizacyjnej lub kontenera w drzewie albo *Kreator nieaktywnych kont…* na listach nieaktywnych, nigdy nie
+  logowanych i wyłączonych w przeglądzie kont): wyszukuje nieaktywne konta użytkowników i komputerów (na życzenie
   sprawdzane na wszystkich kontrolerach domeny), a zaznaczone wyłącza, dopisuje im datowaną notatkę w opisie i przenosi
   do jednostki kwarantanny, przez plan zmian z podglądem, wpisaniem liczby obiektów i *Cofnij*; wbudowane konta,
   kontrolery domeny i zarządzane konta usług nigdy nie trafiają na listę. *Narzędzia → Usuń konta z kwarantanny…* usuwa
@@ -1049,10 +1050,10 @@ DC, historia zmian, LAPS i BitLocker.
   ([HELPDESK.md, rozdział 6](docs/HELPDESK.md#6-karta-zabezpieczenia)); ⬜ edycja uprawnień, dostęp skuteczny,
   inspekcja.
 - 🟡 Ostatnie logowanie i stan blokady na **wszystkich** DC (zamiennik LockoutStatus.exe): zbudowane jako przycisk
-  *Sprawdź na wszystkich DC* na karcie *Konto* i *Dokładne ostatnie logowanie (wszystkie DC)* w przeglądzie kont
+  *Sprawdź na wszystkich DC* na karcie *Konto*, *Dokładne ostatnie logowanie (wszystkie DC)* w przeglądzie kont
   ([U2](#u2--przegląd-stanu-kont-)), a z licznikiem błędnych haseł i czasem ostatniego błędnego hasła na każdym DC –
-  w analizie *Skąd blokada konta* ([ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-e2-i-część-e3-), E2); ⬜
-  licznik błędnych haseł na listach przeglądu kont.
+  *Próby z błędnym hasłem (wszystkie DC)* na zablokowanych kontach przeglądu i analiza *Skąd blokada konta*
+  ([ścieżka E](#ścieżka-e--dzienniki-zdarzeń-czytnik-i-analiza--e1-e2-i-część-e3-), E2).
 - 🟡 Karta Historia: kiedy i na którym DC zmieniono każdy atrybut (`msDS-ReplAttributeMetaData`) i członka grupy.
 - ✅ Odświeżanie list na żywo przez powiadomienia LDAP o zmianach (osobne połączenie do tego samego DC, odświeżane są
   tylko zmienione obiekty); ⬜ zapasowe odpytywanie USN, gdy DC odmawia powiadomień.
@@ -1383,6 +1384,13 @@ Profesorze” we wklejonym formatowaniu z logo osadzonym, bezpośrednio przez SM
   wszystkich kontrolerów domeny (lista z partycji konfiguracji), każdy przez własną, krótkotrwałą sesję przypiętą do
   tego DC; konta aktywne mimo wszystko znikają z list, kontroler, z którego nie udało się odczytać, jest wymieniony w
   komunikacie razem z powodem (np. upływ limitu czasu albo odmowa dostępu).
+- ✅ *Próby z błędnym hasłem (wszystkie DC)* na liście „Zablokowane teraz”: `badPwdCount` i `badPasswordTime` wybranych kont
+  z każdego kontrolera domeny, pokazane osobno dla każdego DC i nigdy nie sumowane; kontroler, którego nie dało się
+  odczytać, jest wymieniony, a gdy nie da się odczytać listy kontrolerów, zapytany zostaje tylko kontroler okna i lista to
+  mówi.
+- ✅ Listy „Nieaktywne”, „Nigdy nie logowane” i „Wyłączone” przekazują zaznaczenie (albo całą listę) kreatorowi nieaktywnych
+  kont (*Kreator nieaktywnych kont…*), który czyta konta od nowa i ocenia je własnymi regułami
+  ([docs/WIZARDS.md, rozdział 5](docs/WIZARDS.md#5-nieaktywne-konta-i-komputery)).
 - ✅ Zestawy sprawdzeń zapisywane pod nazwą (np. „Poranny przegląd helpdesku”): sprawdzenia, N dni i zakres (DN w postaci
   przenośnej `{domain}`) – bez danych katalogu.
 - ✅ Karta *Konto* okna właściwości – sekcja *Stan konta*: blokada (od kiedy), wygaśnięcie hasła z liczbą dni (z FGPP;
@@ -1396,9 +1404,7 @@ Profesorze” we wklejonym formatowaniu z logo osadzonym, bezpośrednio przez SM
   serwer, atrybuty konstruowane w wyszukiwaniu poddrzewa, blokada po 5 błędnych hasłach, wygaśnięcia, flagi,
   przełożony wyłączony, członkostwo zagnieżdżone, lista DC).
 - ✅ *Wyślij wiadomość…* z list przeglądu (szablon pasujący do sprawdzenia, z N dni przeglądu) i z karty Konto – okno
-  wysyłki z U1. 🟡 Kreator nieaktywnych kont (faza 3, *Nieaktywne konta…* w *Narzędziach*); przekazania kont z list
-  przeglądu do kreatora jeszcze nie ma – stamtąd wyłącza się z listy lub w edytorze zbiorczym.
-  ⬜ Liczba błędnych haseł i ostatnia nieudana próba na każdym DC (faza 5).
+  wysyłki z U1.
 - 🟡 Do weryfikacji na Windows Server: zgodność z `Get-ADUser` (`LockedOut`, `PasswordExpired`,
   `msDS-UserPasswordExpiryTimeComputed`, `AccountExpirationDate`, `LastLogonDate`) także dla kont objętych FGPP, czas
   przeglądu 10 000 kont, test „żadnych danych katalogu na dysku” po przeglądzie.
@@ -1410,7 +1416,7 @@ kafelki z licznikami, a kliknięcie kafelka otwiera listę kont z kolumnami wła
 
 | Sprawdzenie | Skąd dane | Co dalej |
 |---|---|---|
-| Zablokowane teraz | `lockoutTime` + bit 0x10 w `msDS-User-Account-Control-Computed`; na żądanie stan na wszystkich DC (liczba błędnych haseł, ostatnia próba, DC – faza 5) | odblokuj, wiadomość „konto zablokowane / odblokowane” |
+| Zablokowane teraz | `lockoutTime` + bit 0x10 w `msDS-User-Account-Control-Computed`; na żądanie liczba błędnych haseł i ostatnie błędne hasło na każdym DC (`badPwdCount`, `badPasswordTime`) | odblokuj, wiadomość „konto zablokowane / odblokowane” |
 | Hasło wygasło / wygasa w ≤ N dni | `msDS-UserPasswordExpiryTimeComputed` | wiadomość „hasło wygasa dnia …”, wymuszenie zmiany hasła |
 | Konto wygasło / wygasa w ≤ N dni | `accountExpires` („koniec dnia”, jak na karcie Konto) | przedłuż (data wygaśnięcia), wiadomość do użytkownika lub przełożonego |
 | Wyłączone | UAC 0x2 | kreator nieaktywnych kont (faza 3) |
@@ -1422,7 +1428,8 @@ kafelki z licznikami, a kliknięcie kafelka otwiera listę kont z kolumnami wła
 | Konta uprzywilejowane z problemem | `adminCount = 1` lub członkostwo (zagnieżdżone) w grupach chronionych + któreś z powyższych | raport dla bezpieczeństwa |
 
 - Z każdej listy: otwórz właściwości, przekaż do edycji zbiorczej, **przekaż do wysyłki wiadomości z pasującym
-  szablonem**, eksport CSV na żądanie. Zestawy sprawdzeń można zapisać pod nazwą (np. „Poranny przegląd helpdesku”).
+  szablonem**, eksport CSV na żądanie; z list nieaktywnych, nigdy nie logowanych i wyłączonych także do kreatora
+  nieaktywnych kont. Zestawy sprawdzeń można zapisać pod nazwą (np. „Poranny przegląd helpdesku”).
 - **Pojedyncze konto:** na karcie Konto okna właściwości podsumowanie stanu – blokada (także na innych DC), data
   wygaśnięcia hasła i liczba dni do niej, wygaśnięcie konta, ostatnie logowanie – z przyciskiem *Wyślij wiadomość…*.
 - Atrybutów konstruowanych nie da się użyć w filtrze, więc przegląd filtruje wstępnie na serwerze, gdzie się da (jak

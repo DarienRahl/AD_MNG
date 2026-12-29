@@ -1,10 +1,11 @@
 <!--
   "Inactive accounts" (InactiveAccountsViewModel, modal; docs/dev/p3-inactive-wizard.md 9): find the inactive users and
   computers of the domain or one container, then disable them, note the reason in the description and move them to the
-  quarantine OU. Two steps in one window. Details: on the left what is searched (with "Find"), which accounts are left
-  unchecked and where the checked ones go (the quarantine OU and the note); on the right one row per account - a box, the
-  last logon, why it is left unchecked and where it is - with "Select suggested", "Clear" and the exact last logon of all
-  domain controllers. Nothing is read before "Find".
+  quarantine OU. Opened from the account review it searches only the handed accounts, says so above the fields and offers
+  "Search all accounts" (docs/dev/p3-daily-small.md 4). Two steps in one window. Details: on the left what is searched
+  (with "Find"), which accounts are left unchecked and where the checked ones go (the quarantine OU and the note); on the
+  right one row per account - a box, the last logon, why it is left unchecked and where it is - with "Select suggested",
+  "Clear" and the exact last logon of all domain controllers. Nothing is read before "Find".
   Preview: the change plan in the body of the change plan preview (ChangePlanPreviewBody) - rows, PowerShell, results,
   Undo - executed like every plan (rule 5). Execute is not the default button.
   Feedback (track V): one status line at the top (PageStatus) - reading the accounts (with Stop), the exact last logon (with
@@ -184,6 +185,23 @@
           <ScrollViewer x:Name="FieldsScroll" Focusable="False" VerticalScrollBarVisibility="Auto">
             <!-- "Find" stands between the two locked groups of fields: while it reads, it is its own Cancel. -->
             <StackPanel Margin="24,8,16,16">
+              <!-- Accounts handed over from the account review: only those are searched until "Search all accounts". -->
+              <StackPanel x:Name="HandOverPanel"
+                          Margin="0,0,0,16"
+                          Visibility="{Binding IsHandedOver, Mode=OneWay, Converter={StaticResource Ad.BoolToVisibility}}">
+                <ContentControl x:Name="HandOverNote" Style="{StaticResource Ad.Note.Info}">
+                  <TextBlock x:Name="HandOverText"
+                             AutomationProperties.LiveSetting="Polite"
+                             Text="{Binding HandedOverText, Mode=OneWay}"
+                             TextWrapping="Wrap" />
+                </ContentControl>
+                <Button x:Name="SearchAllButton"
+                        Margin="0,8,0,0"
+                        HorizontalAlignment="Left"
+                        Command="{Binding SearchAllCommand}"
+                        Content="{l:Tr Quarantine.View.SearchAll}" />
+              </StackPanel>
+
               <StackPanel x:Name="SearchFields" IsEnabled="{Binding CanEditCriteria, Mode=OneWay}">
                 <!-- What is searched -->
                 <TextBlock Style="{StaticResource Ad.SectionHeader}" Text="{l:Tr Quarantine.View.SectionSearch}" />

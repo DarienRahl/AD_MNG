@@ -20,6 +20,8 @@ namespace AdMng.Presentation.Wizards;
 /// "Inactive accounts" (docs/dev/p3-inactive-wizard.md), stage 1: <em>Find</em> lists the inactive users and computers of the
 /// domain or one container with why each is not checked by default; the operator chooses the quarantine OU and the note;
 /// <em>Next</em> reads the checked accounts again and plans disable, note and move, which the preview executes and undoes.
+/// Opened from the account review (docs/dev/p3-daily-small.md 4), <em>Find</em> lists only the handed accounts that the
+/// search and the rules would offer.
 /// </summary>
 /// <remarks>
 /// Nothing is read on open. A change of what is searched drops the list; the switches and the number of days of "recently
@@ -39,6 +41,9 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
 
     // What the complete list was read with; null without one.
     private QuarantineCriteria? _listed;
+
+    // The accounts handed over from the account review, each once; null = the search is not limited to them.
+    private IReadOnlyList<string>? _handedOver;
 
     // Grows when the list is dropped: the answer of an older read of the domain controllers belongs to no list any more.
     private int _generation;
@@ -63,9 +68,17 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
         RecentlyCreatedDays = saved.RecentlyCreatedDays ?? QuarantineRuleOptions.DefaultRecentlyCreatedDays;
         _noteIsDefault = saved.NoteText is null;
         SetNote(saved.NoteText ?? Localizer[L.Quarantine.DefaultNote]);
+        if (start.AccountDns is { } accounts)
+        {
+            // The account review lists users of the domain.
+            _handedOver = DistinctNames(accounts);
+            IncludeComputers = false;
+            IncludeDisabled = start.IncludeDisabled;
+        }
+
         if (Session is { } session)
         {
-            ContainerDn = Container(start.ContainerDn, session);
+            ContainerDn = _handedOver is null ? Container(start.ContainerDn, session) : null;
             if (saved.QuarantineContainer is { } portable)
             {
                 var dn = DistinguishedName.FromPortable(portable, session.Info.DefaultNamingContext);
@@ -89,6 +102,28 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
     public partial string? ContainerDn { get; private set; }
 
     public bool HasContainer => ContainerDn is not null;
+
+    /// <summary>Only the accounts handed over from the account review are searched.</summary>
+    public bool IsHandedOver => _handedOver is not null;
+
+    /// <summary>
+    /// How many accounts the account review handed over and, once the list was read, how many of them are not in it; empty
+    /// when the search is not limited to them.
+    /// </summary>
+    public string HandedOverText
+    {
+        get
+        {
+            if (_handedOver is not { } handed)
+            {
+                return string.Empty;
+            }
+
+            var text = Localizer.Format(L.Quarantine.HandedOver, handed.Count);
+            var missing = handed.Count - Rows.Count;
+            return IsComplete && missing > 0 ? $"{text} {Localizer.Format(L.Quarantine.HandedOverNotListed, missing)}" : text;
+        }
+    }
 
     /// <summary>The domain name or the path of the container.</summary>
     public string ScopeText => ContainerDn is { } dn ? AddressResolver.ToDisplayPath(dn) : _domainName;
@@ -401,6 +436,26 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
 
     partial void OnSelectedRowChanged(InactiveAccountRow? value) => PropertiesCommand.NotifyCanExecuteChanged();
 
+    /// <summary>
+    /// <em>Search all accounts</em>: the search is no longer limited to the handed accounts and their list is dropped; the
+    /// other fields stay as they are.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSearchAll))]
+    private void SearchAll()
+    {
+        if (!CanSearchAll())
+        {
+            return;
+        }
+
+        _handedOver = null;
+        Error = null;
+        OnPropertyChanged(nameof(IsHandedOver));
+        ResetData();
+    }
+
+    private bool CanSearchAll() => IsHandedOver && CanEditCriteria;
+
     private void OnIncludedChanged(InactiveAccountRow row)
     {
         _includedCount += row.IsIncluded ? 1 : -1;
@@ -427,6 +482,7 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
         InactiveDays = InactiveDays,
         IncludeDisabled = IncludeDisabled,
         QuarantineContainerDn = QuarantineDn,
+        OnlyDistinguishedNames = _handedOver,
         PageSize = Services.Settings.Current.PageSize,
     }.Normalized();
 
@@ -692,6 +748,7 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
         OnPropertyChanged(nameof(CanEditCriteria));
         ChooseContainerCommand.NotifyCanExecuteChanged();
         UseWholeDomainCommand.NotifyCanExecuteChanged();
+        SearchAllCommand.NotifyCanExecuteChanged();
         ChooseQuarantineCommand.NotifyCanExecuteChanged();
         SelectSuggestedCommand.NotifyCanExecuteChanged();
         ClearCommand.NotifyCanExecuteChanged();
@@ -721,6 +778,8 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
 
     private void UpdateTotals()
     {
+        // It counts the rows that are (not) listed, so it follows every change of the list.
+        OnPropertyChanged(nameof(HandedOverText));
         EmptyText = IsComplete && Rows.Count == 0 ? Localizer[L.Quarantine.NoAccounts] : string.Empty;
         if (!IsComplete)
         {
@@ -776,6 +835,10 @@ public sealed partial class InactiveAccountsViewModel : PlanWizardViewModel
             }
         });
     }
+
+    // Each handed account once, as the search asks for it (compared as DNs); the count of the not listed is over these.
+    private static List<string> DistinctNames(IEnumerable<string> accounts) =>
+        [.. accounts.Where(n => DistinguishedName.TryParse(n, out var dn) && !dn.IsRoot).DistinctBy(DistinguishedName.KeyOf)];
 
     // The domain itself is "the whole domain".
     private static string? Container(string? dn, IDirectorySession session) =>

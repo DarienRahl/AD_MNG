@@ -49,10 +49,10 @@ public partial class AccountReviewWindow : Window, IDialogResultWindow
         AccountReviewColumns.Name => 230,
         AccountReviewColumns.Login => 150,
         AccountReviewColumns.Location => 260,
-        AccountReviewColumns.Problems or AccountReviewColumns.Groups => 280,
+        AccountReviewColumns.Problems or AccountReviewColumns.Groups or AccountReviewColumns.BadPasswords => 280,
         AccountReviewColumns.PasswordDays or AccountReviewColumns.AccountDays or AccountReviewColumns.LogonDays
             or AccountReviewColumns.PasswordAge => 110,
-        AccountReviewColumns.Mail or AccountReviewColumns.ExactLastLogon => 220,
+        AccountReviewColumns.Mail or AccountReviewColumns.ExactLastLogon or AccountReviewColumns.LastBadPassword => 220,
         _ => 160,
     };
 

@@ -904,8 +904,9 @@ addresses and group membership synchronization have first versions too.
   down, undo in the grid, marked changes and conflicts, and writing only through the change plan with preview and *Undo*.
   Verified with tests on a fake directory; not yet on a Windows Server domain controller. Guide:
   [docs/en/SHEET.md](docs/en/SHEET.md), design: [docs/dev/p3-sheet-editor.md](docs/dev/p3-sheet-editor.md).
-- 🟡 **Inactive accounts and computers** (*Tools → Inactive accounts…*, the command palette, or the context menu of a
-  domain, organizational unit or container in the tree): finds inactive user and computer accounts (on request checked
+- 🟡 **Inactive accounts and computers** (*Tools → Inactive accounts…*, the command palette, the context menu of a
+  domain, organizational unit or container in the tree, or *Inactive accounts wizard…* on the inactive, never-logged-on and
+  disabled lists of the account review): finds inactive user and computer accounts (on request checked
   on all domain controllers), disables the checked ones, adds a dated note to the description and moves them to a
   quarantine OU, through a change plan with preview, a typed object count and *Undo*; built-in accounts, domain
   controllers and managed service accounts are never listed. *Tools → Delete quarantined accounts…* later deletes what
@@ -1047,10 +1048,10 @@ DCs, change history, LAPS and BitLocker.
   and risk marks, filters, grouping and CSV export
   ([HELPDESK.md, chapter 6](docs/en/HELPDESK.md#6-security-tab)); ⬜ editing permissions, effective access, auditing.
 - 🟡 Last logon and lockout status on **all** DCs (a LockoutStatus.exe replacement): built as the *Check on all DCs*
-  button on the *Account* tab and *Exact last logon (all DCs)* in the account review
-  ([U2](#u2--account-status-review-)), and – with the bad password count and the last bad password on every DC – in the
-  *Lockout source* analysis ([Track E](#track-e--event-logs-reader-and-analysis--e1-e2-and-part-of-e3-), E2); ⬜ the bad
-  password count on the account review lists.
+  button on the *Account* tab, *Exact last logon (all DCs)* in the account review
+  ([U2](#u2--account-status-review-)) and – with the bad password count and the last bad password on every DC – *Bad
+  password attempts (all DCs)* on the locked accounts of the review and the *Lockout source* analysis
+  ([Track E](#track-e--event-logs-reader-and-analysis--e1-e2-and-part-of-e3-), E2).
 - 🟡 History tab: when and on which DC each attribute (`msDS-ReplAttributeMetaData`) and group member was changed.
 - ✅ Live list refresh through LDAP change notifications (a separate connection to the same DC, only the changed objects
   are refreshed); ⬜ fallback USN polling when the DC refuses notifications.
@@ -1392,6 +1393,12 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   all domain controllers (list from the configuration partition), each through its own short-lived session pinned to
   that DC; accounts that are active after all disappear from the lists, a DC that could not be read is named in the
   message with the reason (e.g. a timeout or access denied).
+- ✅ *Bad password attempts (all DCs)* on the "Locked out now" list: `badPwdCount` and `badPasswordTime` of the chosen
+  accounts from every domain controller, shown per DC and never added up; a DC that could not be read is named, and when
+  the list of DCs cannot be read, only the window's DC is asked and the list says so.
+- ✅ The "Inactive", "Never logged on" and "Disabled" lists hand the selection (or the whole list) to the inactive accounts
+  wizard (*Inactive accounts wizard…*), which reads the accounts again and judges them by its own rules
+  ([docs/en/WIZARDS.md, chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers)).
 - ✅ Check sets saved under a name (e.g. "Morning helpdesk review"): checks, N days and scope (DN in the portable
   form `{domain}`) – no directory data.
 - ✅ The *Account* tab of the properties window – the *Account state* section: lockout (since when), password expiry with
@@ -1405,9 +1412,7 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   server, constructed attributes in a subtree search, lockout after 5 bad passwords, expiries, flags,
   disabled manager, nested membership, DC list).
 - ✅ *Send message…* from the review lists (template matching the check, with the review's N days) and from the Account
-  tab – the sending window from U1. 🟡 Inactive account wizard (Phase 3, *Inactive accounts…* in *Tools*); handing
-  accounts over to it from the review lists is not built – disable from the list or in the bulk editor there.
-  ⬜ Bad password count and last failed attempt on every DC (Phase 5).
+  tab – the sending window from U1.
 - 🟡 To verify on Windows Server: consistency with `Get-ADUser` (`LockedOut`, `PasswordExpired`,
   `msDS-UserPasswordExpiryTimeComputed`, `AccountExpirationDate`, `LastLogonDate`) also for accounts covered by FGPP,
   review time for 10,000 accounts, the "no directory data on disk" test after a review.
@@ -1419,7 +1424,7 @@ tiles with counters, and clicking a tile opens a list of accounts with the colum
 
 | Check | Data source | What next |
 |---|---|---|
-| Locked out now | `lockoutTime` + bit 0x10 in `msDS-User-Account-Control-Computed`; on demand the state on all DCs (bad password count, last attempt, DC – Phase 5) | unlock, "account locked out / unlocked" message |
+| Locked out now | `lockoutTime` + bit 0x10 in `msDS-User-Account-Control-Computed`; on demand the bad password count and the last bad password on every DC (`badPwdCount`, `badPasswordTime`) | unlock, "account locked out / unlocked" message |
 | Password expired / expires in ≤ N days | `msDS-UserPasswordExpiryTimeComputed` | "password expires on …" message, force password change |
 | Account expired / expires in ≤ N days | `accountExpires` ("end of day", as on the Account tab) | extend (expiry date), message to the user or the manager |
 | Disabled | UAC 0x2 | inactive account wizard (Phase 3) |
@@ -1431,7 +1436,8 @@ tiles with counters, and clicking a tile opens a list of accounts with the colum
 | Privileged accounts with a problem | `adminCount = 1` or (nested) membership in protected groups + any of the above | report for the security team |
 
 - From every list: open properties, hand over to bulk editing, **hand over to message sending with a matching
-  template**, CSV export on demand. Check sets can be saved under a name (e.g. "Morning helpdesk review").
+  template**, CSV export on demand; from the inactive, never-logged-on and disabled lists also to the inactive accounts
+  wizard. Check sets can be saved under a name (e.g. "Morning helpdesk review").
 - **Single account:** on the Account tab of the properties window, a state summary – lockout (also on other DCs),
   password expiry date and the number of days until it, account expiry, last logon – with a *Send message…* button.
 - Constructed attributes cannot be used in a filter, so the review pre-filters on the server where possible (like

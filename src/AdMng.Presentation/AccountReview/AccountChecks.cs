@@ -131,6 +131,16 @@ public sealed record AccountReviewFacts
     /// <summary>The exact last logon was read (also when no DC had a logon).</summary>
     public bool HasExactLastLogon { get; init; }
 
+    /// <summary>
+    /// The wrong passwords of every DC asked, once <em>Bad password attempts (all DCs)</em> was read, else null. The counts
+    /// are not replicated and a change resets them, so a re-read of the account never carries them over
+    /// (docs/dev/p3-daily-small.md 3).
+    /// </summary>
+    public BadPasswordReport? BadPasswords { get; init; }
+
+    /// <summary>The one DC asked for <see cref="BadPasswords"/> because the DC list could not be read, else null.</summary>
+    public string? BadPasswordsOnlyServer { get; init; }
+
     /// <summary>Evaluates a read account.</summary>
     /// <param name="obj">The account.</param>
     /// <param name="now">Reference time.</param>

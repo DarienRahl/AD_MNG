@@ -38138,4 +38138,75 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>dzienniki Zabezpieczenia i pulpitu zdalnego</value>
   </data>
   <!-- Track E – logons on a computer : end -->
+  <!-- Daily work – small additions : begin -->
+  <data name="AccountReview.Column.BadPasswords" xml:space="preserve">
+    <value>Błędne hasła (na DC)</value>
+  </data>
+  <data name="AccountReview.Column.LastBadPassword" xml:space="preserve">
+    <value>Ostatnie błędne hasło</value>
+  </data>
+  <data name="AccountReview.ReadBadPasswords" xml:space="preserve">
+    <value>Próby z błędnym hasłem (wszystkie DC)</value>
+  </data>
+  <data name="AccountReview.ReadingBadPasswordCounters" xml:space="preserve">
+    <value>Odczyt badPwdCount {0} kont na każdym kontrolerze domeny...</value>
+  </data>
+  <data name="AccountReview.BadPasswordCount" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="AccountReview.BadPasswordNotFound" xml:space="preserve">
+    <value>{0}: brak konta</value>
+  </data>
+  <data name="AccountReview.BadPasswordNotRead" xml:space="preserve">
+    <value>{0}: nie odczytano</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNone" xml:space="preserve">
+    <value>Brak zliczonych</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNoneOnAnswered" xml:space="preserve">
+    <value>Brak zliczonych na DC, które odpowiedziały</value>
+  </data>
+  <data name="AccountReview.BadPasswordsOnAsked" xml:space="preserve">
+    <value>{0} na {1} (innych DC nie zapytano)</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNoneOnAsked" xml:space="preserve">
+    <value>Brak zliczonych na {0} (innych DC nie zapytano)</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNotFoundOnAsked" xml:space="preserve">
+    <value>Brak konta na {0} (innych DC nie zapytano)</value>
+  </data>
+  <data name="AccountReview.NeverOnAnswered" xml:space="preserve">
+    <value>Nigdy na DC, które odpowiedziały</value>
+  </data>
+  <data name="AccountReview.HandToInactiveWizard" xml:space="preserve">
+    <value>Kreator nieaktywnych kont…</value>
+  </data>
+  <data name="AccountReview.Status.ReadingBadPasswords" xml:space="preserve">
+    <value>Odczytywanie prób z błędnym hasłem kont ({0}) na wszystkich kontrolerach domeny…</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsDone" xml:space="preserve">
+    <value>Próby z błędnym hasłem odczytano na kontrolerach domeny: {0}. Konta, dla których są teraz zliczone błędne hasła: {1:N0}.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsNotListed" xml:space="preserve">
+    <value>Nie udało się odczytać listy kontrolerów domeny, więc zapytano tylko {0}. Konta ze zliczonymi tam błędnymi hasłami: {1:N0}.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsChanged" xml:space="preserve">
+    <value>Konta, które zmieniły się, zanim kontrolery domeny odpowiedziały, więc nie dostały wartości: {0:N0}. Wybierz „{1}”, aby odczytać ponownie.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsStopped" xml:space="preserve">
+    <value>Odczytywanie prób z błędnym hasłem zatrzymano: listy nie zmieniono. Wybierz „{0}”, aby odczytać je ponownie.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsFailed" xml:space="preserve">
+    <value>Nie udało się odczytać prób z błędnym hasłem na wszystkich kontrolerach domeny</value>
+  </data>
+  <data name="Quarantine.HandedOver" xml:space="preserve">
+    <value>Konta z przeglądu kont: {0:N0}.</value>
+  </data>
+  <data name="Quarantine.HandedOverNotListed" xml:space="preserve">
+    <value>Nie ma na liście: {0:N0} – nie pasują do wyszukiwania (liczba dni bez logowania, konta wyłączone), nigdy nie są proponowane, są w jednostce kwarantanny albo już ich nie ma.</value>
+  </data>
+  <data name="Quarantine.View.SearchAll" xml:space="preserve">
+    <value>Szukaj wszystkich kont</value>
+  </data>
+  <!-- Daily work – small additions : end -->
 </root>

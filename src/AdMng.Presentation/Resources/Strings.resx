@@ -38138,4 +38138,75 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Security and Remote Desktop logs</value>
   </data>
   <!-- Track E – logons on a computer : end -->
+  <!-- Daily work – small additions : begin -->
+  <data name="AccountReview.Column.BadPasswords" xml:space="preserve">
+    <value>Bad passwords (per DC)</value>
+  </data>
+  <data name="AccountReview.Column.LastBadPassword" xml:space="preserve">
+    <value>Last bad password</value>
+  </data>
+  <data name="AccountReview.ReadBadPasswords" xml:space="preserve">
+    <value>Bad password attempts (all DCs)</value>
+  </data>
+  <data name="AccountReview.ReadingBadPasswordCounters" xml:space="preserve">
+    <value>Reading badPwdCount of {0} accounts on every domain controller...</value>
+  </data>
+  <data name="AccountReview.BadPasswordCount" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="AccountReview.BadPasswordNotFound" xml:space="preserve">
+    <value>{0}: not found</value>
+  </data>
+  <data name="AccountReview.BadPasswordNotRead" xml:space="preserve">
+    <value>{0}: not read</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNone" xml:space="preserve">
+    <value>None counted</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNoneOnAnswered" xml:space="preserve">
+    <value>None counted on the DCs that answered</value>
+  </data>
+  <data name="AccountReview.BadPasswordsOnAsked" xml:space="preserve">
+    <value>{0} on {1} (other DCs not asked)</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNoneOnAsked" xml:space="preserve">
+    <value>None counted on {0} (other DCs not asked)</value>
+  </data>
+  <data name="AccountReview.BadPasswordsNotFoundOnAsked" xml:space="preserve">
+    <value>Not found on {0} (other DCs not asked)</value>
+  </data>
+  <data name="AccountReview.NeverOnAnswered" xml:space="preserve">
+    <value>Never on the DCs that answered</value>
+  </data>
+  <data name="AccountReview.HandToInactiveWizard" xml:space="preserve">
+    <value>Inactive accounts wizard…</value>
+  </data>
+  <data name="AccountReview.Status.ReadingBadPasswords" xml:space="preserve">
+    <value>Reading the bad password attempts of the accounts ({0}) on all domain controllers…</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsDone" xml:space="preserve">
+    <value>The bad password attempts were read on {0} domain controllers. Accounts with bad passwords counted now: {1:N0}.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsNotListed" xml:space="preserve">
+    <value>The list of domain controllers could not be read, so only {0} was asked. Accounts with bad passwords counted there: {1:N0}.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsChanged" xml:space="preserve">
+    <value>Accounts that changed while the domain controllers answered got no values: {0:N0}. Press “{1}” to read again.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsStopped" xml:space="preserve">
+    <value>Reading the bad password attempts was stopped: the list was not changed. Press “{0}” to read them again.</value>
+  </data>
+  <data name="AccountReview.Status.BadPasswordsFailed" xml:space="preserve">
+    <value>Could not read the bad password attempts on all domain controllers</value>
+  </data>
+  <data name="Quarantine.HandedOver" xml:space="preserve">
+    <value>Accounts from the account review: {0:N0}.</value>
+  </data>
+  <data name="Quarantine.HandedOverNotListed" xml:space="preserve">
+    <value>Not listed: {0:N0} – they do not match the search (days without logon, disabled accounts), are never offered, are in the quarantine OU or no longer exist.</value>
+  </data>
+  <data name="Quarantine.View.SearchAll" xml:space="preserve">
+    <value>Search all accounts</value>
+  </data>
+  <!-- Daily work – small additions : end -->
 </root>

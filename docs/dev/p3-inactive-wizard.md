@@ -32,7 +32,8 @@ Defers:
 - Stage 2: list objects in the quarantine OU whose note is older than N days, still disabled, and delete them with a typed
   confirmation. Stage 1 writes the marker that stage 2 will read (chapter 5).
 - Removing group memberships. Contacts and groups. Scheduled runs (Watchdog).
-- "Hand over" from the account review and computer review lists.
+- "Hand over" from the computer review lists. The account review hands over since
+  [p3-daily-small.md](p3-daily-small.md) 4.
 - Creating the quarantine OU (use *New*). A list of excluded containers. Exporting the candidate list.
 
 ## 3. Data read (memory only)
@@ -270,5 +271,9 @@ both languages; a "## Nowe: nieaktywne konta i komputery" section in `docs/relea
 - The smoke test renders the window of the domain and of an OU without a connection; the Windows UI tests
   (`InactiveAccountsWindowTests`) run the search, the boxes, the sorting, the plan with its execution and undo, and the
   entry points over the fake directory. They are written and build, but have not run (no Windows here).
-- Not built (chapter 2): group memberships, contacts and groups, the hand-over from the review lists. Stage 2 came later:
-  [p3-inactive-delete.md](p3-inactive-delete.md).
+- Not built (chapter 2): group memberships, contacts and groups, the hand-over from the computer review. Stage 2 came
+  later: [p3-inactive-delete.md](p3-inactive-delete.md).
+- Added later: the *Inactive*, *Never logged on* and *Disabled* lists of the account review hand accounts over
+  (`InactiveAccountsStart.AccountDns`, `QuarantineCriteria.OnlyDistinguishedNames`). The wizard reads them again with
+  its own search and rules and says so above its fields, with *Search all accounts*
+  ([p3-daily-small.md](p3-daily-small.md) 4).

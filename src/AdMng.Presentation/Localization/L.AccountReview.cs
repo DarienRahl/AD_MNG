@@ -43,8 +43,40 @@ public static partial class L
         public const string ClearFlag = "AccountReview.ClearFlag";
         public const string RemoveFromGroups = "AccountReview.RemoveFromGroups";
         public const string HideFromGal = "AccountReview.HideFromGal";
+
+        /// <summary>"Inactive accounts wizard…".</summary>
+        public const string HandToInactiveWizard = "AccountReview.HandToInactiveWizard";
         public const string ExactLastLogon = "AccountReview.ExactLastLogon";
         public const string ReadingDomainControllers = "AccountReview.ReadingDomainControllers";
+
+        /// <summary>"Bad password attempts (all DCs)".</summary>
+        public const string ReadBadPasswords = "AccountReview.ReadBadPasswords";
+
+        /// <summary>{0} = the number of accounts.</summary>
+        public const string ReadingBadPasswordCounters = "AccountReview.ReadingBadPasswordCounters";
+
+        /// <summary>A DC with a count; {0} = the DC, {1} = the count.</summary>
+        public const string BadPasswordCount = "AccountReview.BadPasswordCount";
+
+        /// <summary>A DC that does not have the account; {0} = the DC.</summary>
+        public const string BadPasswordNotFound = "AccountReview.BadPasswordNotFound";
+
+        /// <summary>A DC that could not be read; {0} = the DC.</summary>
+        public const string BadPasswordNotRead = "AccountReview.BadPasswordNotRead";
+        public const string BadPasswordsNone = "AccountReview.BadPasswordsNone";
+        public const string BadPasswordsNoneOnAnswered = "AccountReview.BadPasswordsNoneOnAnswered";
+
+        /// <summary>The DC list was not read; {0} = the count, {1} = the DC asked.</summary>
+        public const string BadPasswordsOnAsked = "AccountReview.BadPasswordsOnAsked";
+
+        /// <summary>The DC list was not read; {0} = the DC asked.</summary>
+        public const string BadPasswordsNoneOnAsked = "AccountReview.BadPasswordsNoneOnAsked";
+
+        /// <summary>The DC list was not read; {0} = the DC asked.</summary>
+        public const string BadPasswordsNotFoundOnAsked = "AccountReview.BadPasswordsNotFoundOnAsked";
+
+        /// <summary>No last bad password on the DCs that answered, some did not.</summary>
+        public const string NeverOnAnswered = "AccountReview.NeverOnAnswered";
         public const string SendMessage = "AccountReview.SendMessage";
         public const string Never = "AccountReview.Never";
         public const string EndOfDay = "AccountReview.EndOfDay";

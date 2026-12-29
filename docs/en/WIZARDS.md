@@ -175,7 +175,15 @@ in the quarantine is deleted later, by hand, in a window of its own ([5.7](#57-d
 - *Tools → Inactive accounts…* or the command palette (Ctrl+K): **Inactive accounts…** (command `tools.inactiveAccounts`)
   – the whole domain is searched;
 - the context menu of a domain, organizational unit or container in the tree, **Inactive accounts…** – that container is
-  searched.
+  searched;
+- *Account review*, the lists *Inactive*, *Never logged on* and *Disabled*: the button **Inactive accounts wizard…** takes
+  the selected accounts (the whole list when nothing is selected). The window then says above the fields how many accounts it
+  got; **Find** reads them again with the wizard's own search and applies its own rules, so only those that the wizard would
+  find by itself are listed (inactive for its number of days, enabled – unless disabled ones are searched too – and none of
+  those it never offers). The note says how many accounts are not listed. The same rules as always decide what is checked, not
+  the fact that an account was handed over. From the *Disabled* list the option *Also already disabled accounts* starts on. The
+  whole domain is searched, and only users. **Search all accounts** removes the limit to the accounts that were handed over,
+  and the list. The fields stay as they are, so **Computers** stays unchecked until you check it.
 
 ### 5.2 The search
 
@@ -250,7 +258,7 @@ open. Later the note in the description is what you have: the date and the conta
   note text and the numbers of days go to disk.
 - You need the permissions to disable accounts, write the description and move objects; without them the object gets an
   error in the results.
-- Not there yet: removing group memberships, contacts and groups, handing accounts over from the *Account review*,
+- Not there yet: removing group memberships, contacts and groups, handing accounts over from the *Computer review*,
   exporting the list.
 - In a child domain the window does not see membership of groups of the forest root domain (`adminCount` still counts).
 - Not confirmed on a Windows Server domain: how `lastLogonTimestamp` behaves, the nested membership queries and the reading

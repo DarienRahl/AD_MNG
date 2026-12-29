@@ -118,6 +118,17 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
 czytane są z niego i z kontrolera, na którym zapisano blokadę. Podsumowanie, uwagi i eksporty podają zapytane kontrolery i
 nigdy nie mówią, że konto nie jest zablokowane albo nie ma źródeł prób gdzie indziej.
 
+**Liczniki wielu kont naraz** są w *Przeglądzie kont* (*Narzędzia → Przegląd kont…*): na liście *Zablokowane teraz* przycisk
+**Próby z błędnym hasłem (wszystkie DC)** odczytuje `badPwdCount` i `badPasswordTime` zaznaczonych kont (bez zaznaczenia –
+całej listy) z każdego kontrolera domeny. Kolumna *Błędne hasła (na DC)* wymienia kontrolery z licznikiem
+(`dc01…: 5; dc02…: 2`), a także te, które nie mają konta albo nie odpowiedziały; *Ostatnie błędne hasło* to najnowsza próba z
+nazwą kontrolera. Liczników się nie sumuje, bo emulator PDC liczy też próby przekazane przez inne DC. Udane logowanie zeruje
+licznik kontrolera, ale zostawia czas ostatniego błędnego hasła. Bez prawa odczytu tych atrybutów kontroler wygląda, jakby
+nie liczył żadnej próby. Gdy nie da się odczytać listy kontrolerów domeny, zapytany zostaje tylko kontroler okna i obie
+kolumny to mówią. Odczyt trwa tylko na żądanie, *Zatrzymaj* zostawia listę bez zmian, a odblokowanie konta usuwa jego
+wartości. Konto, które zmieni się, zanim kontrolery odpowiedzą, nie dostaje wartości z tego odczytu; pasek stanu podaje, ile
+takich kont jest, i można odczytać ponownie. Kolumny trafiają do eksportu CSV.
+
 Konto zablokowane można odblokować zwykłym poleceniem (przez podgląd planu zmian). Gdy okno jest połączone z usługą
 Sternik Watchdog, *Historia w Watchdogu* pokazuje dłuższą historię zmian i blokad konta.
 

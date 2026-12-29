@@ -56,7 +56,8 @@ warns when it is more than 9 months old. Your own dates, for example after buyin
 
 **Columns and details.** Each tile has its own columns: the name with a type icon (workstation, server, domain controller,
 disabled), DNS name, type, system, release, support status with the date, last logon, exact last logon, site and subnet,
-creator (`mS-DS-CreatorSID`), owner (`managedBy`), location, description and OU. The details panel shows all facts about
+creator (`mS-DS-CreatorSID`), owner (`managedBy`), location, description and OU. Every list has the *Owner* column (saying
+when the owner is disabled or deleted), in the CSV export too. The details panel shows all facts about
 the selected computer, the report findings and the catalog row. Clicking a header sorts the list.
 
 **Actions** (for the selection, and where it makes sense – for the whole list):

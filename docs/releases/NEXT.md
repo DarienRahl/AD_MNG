@@ -30,6 +30,14 @@
   ostrzega, gdy usuwany lub przenoszony obiekt, albo obiekt w usuwanej zawartości, jest chroniony.
 <!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
 
+- **Błędne hasła zablokowanych kont.** W *Przeglądzie kont*, na liście *Zablokowane teraz*, przycisk *Próby z błędnym hasłem
+  (wszystkie DC)* pokazuje dla każdego kontrolera domeny licznik błędnych haseł i najnowszą próbę. Liczników się nie sumuje,
+  a kontroler, którego nie dało się odczytać, jest wymieniony.
+- **Konta z przeglądu kont do kreatora.** Z list *Nieaktywne*, *Nigdy nie logowane* i *Wyłączone* przycisk *Kreator
+  nieaktywnych kont…* przekazuje zaznaczone konta (bez zaznaczenia – całą listę). Kreator czyta je od nowa i ocenia własnymi
+  regułami; nic nie jest zaznaczane tylko dlatego, że zostało przekazane.
+- **Właściciel w przeglądzie komputerów.** Każda lista ma teraz kolumnę *Właściciel* (`managedBy`).
+
 ## Sternik Watchdog {{VERSION}}
 
 - Bez zmian w działaniu usługi i bez migracji bazy.
@@ -59,3 +67,8 @@ default, and the change plan warns when an object to be deleted or moved is prot
 **Who logged on to a computer:** *Logons on this computer…* lists the sessions of one computer – at the console, over
 Remote Desktop, with cached credentials or with run as – with the client address and whether a logoff was logged, from the
 computer's own Security and Remote Desktop logs, and says what was not read. No Windows computer was read with it yet.
+
+Daily work: the *Locked out now* list of the account review can read the bad password count and the last bad password of
+every domain controller; the inactive, never-logged-on and disabled lists hand their accounts to the inactive accounts
+wizard, which reads them again and judges them by its own rules; every list of the computer review has the owner column.
+

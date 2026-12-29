@@ -12,9 +12,10 @@ namespace AdMng.Core.Batch.Quarantine;
 
 /// <summary>
 /// The reads of the inactive accounts wizard (docs/dev/p3-inactive-wizard.md 3): the privileged accounts of the scope, the
-/// inactive accounts (one paged search, streamed) and their protection from accidental deletion, all on the window's DC.
-/// Never offered accounts (<see cref="QuarantineRules.ExclusionOf"/>) and objects in the quarantine OU are not returned.
-/// Nothing is kept after the read. The reads of the delete after quarantine are in <c>QuarantineReader.Delete.cs</c>.
+/// inactive accounts (one paged search, or one per batch of names handed over, streamed) and their protection from
+/// accidental deletion, all on the window's DC. Never offered accounts (<see cref="QuarantineRules.ExclusionOf"/>) and
+/// objects in the quarantine OU are not returned. Nothing is kept after the read. The reads of the delete after quarantine
+/// are in <c>QuarantineReader.Delete.cs</c>.
 /// </summary>
 public sealed partial class QuarantineReader
 {
@@ -119,17 +120,9 @@ public sealed partial class QuarantineReader
         var zone = _timeProvider.LocalTimeZone;
         var privileged = await ReadPrivilegedAsync(reader, criteria, cancellationToken).ConfigureAwait(false);
         var quarantine = Quarantine(criteria);
-        var search = new DirectorySearch
-        {
-            BaseDn = criteria.BaseDn,
-            Scope = criteria.Scope,
-            Filter = CandidateFilter(criteria, now),
-            Attributes = Attributes,
-            PageSize = criteria.PageSize,
-        };
         var batch = new List<QuarantineAccount>(ProtectionBatchSize);
         var returned = 0;
-        await foreach (var found in reader.SearchAsync(search, cancellationToken).ConfigureAwait(false))
+        await foreach (var found in SearchCandidatesAsync(reader, criteria, now, cancellationToken).ConfigureAwait(false))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsInside(found, quarantine))
@@ -170,6 +163,43 @@ public sealed partial class QuarantineReader
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>
+    /// The candidate search of the scope. With <see cref="QuarantineCriteria.OnlyDistinguishedNames"/> it is run once per
+    /// <see cref="DistinguishedNameBatch.Size"/> names, each name once, with the names added to the candidate filter.
+    /// </summary>
+    private static async IAsyncEnumerable<DirectoryObject> SearchCandidatesAsync(
+        IDirectoryReader reader,
+        QuarantineCriteria criteria,
+        DateTimeOffset now,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var candidates = CandidateFilter(criteria, now);
+        var filters = criteria.OnlyDistinguishedNames is not { } only
+            ? [candidates]
+            : only
+                .Where(n => DistinguishedName.TryParse(n, out var dn) && !dn.IsRoot)
+                .DistinctBy(DistinguishedName.KeyOf)
+                .Chunk(DistinguishedNameBatch.Size)
+                .Select(chunk => LdapFilter.And(candidates, LdapFilter.Or(chunk.Select(n => LdapFilter.Equal(Attr.DistinguishedName, n)))))
+                .ToList();
+        foreach (var filter in filters)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var search = new DirectorySearch
+            {
+                BaseDn = criteria.BaseDn,
+                Scope = criteria.Scope,
+                Filter = filter,
+                Attributes = Attributes,
+                PageSize = criteria.PageSize,
+            };
+            await foreach (var found in reader.SearchAsync(search, cancellationToken).ConfigureAwait(false))
+            {
+                yield return found;
+            }
+        }
     }
 
     /// <summary>The filter of the candidate search: the types, the inactivity rule and, unless asked for, enabled accounts only.</summary>

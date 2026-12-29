@@ -33,6 +33,13 @@ public sealed record QuarantineCriteria
     /// <summary>The quarantine OU: objects in it (and below) are not listed. Null = not chosen yet.</summary>
     public string? QuarantineContainerDn { get; init; }
 
+    /// <summary>
+    /// Only the accounts with these distinguished names (handed over from the account review); null = the whole scope. The
+    /// search itself does not change: type, inactivity, enabled state, base and scope still apply, so a name that does not
+    /// match is not listed. An empty list lists nothing.
+    /// </summary>
+    public IReadOnlyList<string>? OnlyDistinguishedNames { get; init; }
+
     /// <summary>LDAP page size.</summary>
     public int PageSize { get; init; } = 500;
 
@@ -43,7 +50,8 @@ public sealed record QuarantineCriteria
         PageSize = Math.Clamp(PageSize, 1, 1000),
     };
 
-    /// <summary>The choices only, no DNs.</summary>
+    /// <summary>The choices only, no DNs (of a restriction to names, their number).</summary>
     public override string ToString() =>
-        $"{nameof(QuarantineCriteria)} {{ Scope = {Scope}, Users = {Users}, Computers = {Computers}, InactiveDays = {InactiveDays}, IncludeDisabled = {IncludeDisabled} }}";
+        $"{nameof(QuarantineCriteria)} {{ Scope = {Scope}, Users = {Users}, Computers = {Computers}, InactiveDays = {InactiveDays}, IncludeDisabled = {IncludeDisabled}"
+        + $"{(OnlyDistinguishedNames is { } only ? $", OnlyDistinguishedNames = {only.Count}" : string.Empty)} }}";
 }

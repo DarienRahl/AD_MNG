@@ -394,6 +394,27 @@ public static partial class L
         /// <summary>What was tried, without a full stop.</summary>
         public const string ExactFailed = "AccountReview.Status.ExactFailed";
 
+        /// <summary>"Bad password attempts (all DCs)"; {0} = the number of accounts.</summary>
+        public const string ReadingBadPasswords = "AccountReview.Status.ReadingBadPasswords";
+
+        /// <summary>{0} = the domain controllers on which it was read ("2 of 3"), {1} = the accounts with a bad password counted.</summary>
+        public const string BadPasswordsDone = "AccountReview.Status.BadPasswordsDone";
+
+        /// <summary>The DC list could not be read; {0} = the one DC asked, {1} = the accounts with a bad password counted.</summary>
+        public const string BadPasswordsNotListed = "AccountReview.Status.BadPasswordsNotListed";
+
+        /// <summary>
+        /// Said after <see cref="BadPasswordsDone"/> or <see cref="BadPasswordsNotListed"/>: {0} = the accounts that changed
+        /// during the read and got no values, {1} = the text of the button that reads again.
+        /// </summary>
+        public const string BadPasswordsChanged = "AccountReview.Status.BadPasswordsChanged";
+
+        /// <summary>{0} = the text of the button that reads again.</summary>
+        public const string BadPasswordsStopped = "AccountReview.Status.BadPasswordsStopped";
+
+        /// <summary>What was tried, without a full stop.</summary>
+        public const string BadPasswordsFailed = "AccountReview.Status.BadPasswordsFailed";
+
         /// <summary>The "Privileges" tab; {0} = the scope.</summary>
         public const string PrivilegesChecking = "PrivilegedAccess.Status.Checking";
 

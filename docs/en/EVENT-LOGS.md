@@ -117,6 +117,17 @@ Each tab belongs to its connection window and uses its credentials.
 state, and the logs are read from it and from the controller where the lockout was recorded. The summary, the notes and the
 exports name the controllers asked and never say that the account is not locked, or has no source of attempts, anywhere else.
 
+**The counters of many accounts at once** are in *Account review* (*Tools → Account review…*): on the *Locked out now* list the
+button **Bad password attempts (all DCs)** reads `badPwdCount` and `badPasswordTime` of the selected accounts (of the whole
+list when nothing is selected) from every domain controller. The column *Bad passwords (per DC)* lists the controllers with a
+count (`dc01…: 5; dc02…: 2`) and those that do not have the account or did not answer; *Last bad password* is the newest
+attempt with its controller. The counts are not added up, because the PDC emulator also counts failures that other DCs forward
+to it. A successful logon resets a controller's count but keeps the time of the last bad password. Without the right to read
+these attributes a controller looks as if it counted no attempt. When the list of domain controllers cannot be read, only the
+window's controller is asked and both columns say so. The read runs only on request, *Stop* leaves the list unchanged, and
+unlocking an account drops its values. An account that changes while the controllers answer gets no values from that read; the
+status line says how many, and you can read again. The columns are part of the CSV export.
+
 A locked account can be unlocked with the ordinary command (through the change plan preview). When the window is
 connected to Sternik Watchdog, *History in Watchdog* shows a longer history of account changes and lockouts.
 

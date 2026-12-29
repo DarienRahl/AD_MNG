@@ -176,7 +176,15 @@ w kwarantannie, usuwa się później, ręcznie, w osobnym oknie ([5.7](#57-usuwa
 - *Narzędzia → Nieaktywne konta…* albo paleta poleceń (Ctrl+K): **Nieaktywne konta…** (polecenie
   `tools.inactiveAccounts`) – przeszukiwana jest cała domena;
 - menu kontekstowe domeny, jednostki organizacyjnej lub kontenera w drzewie, **Nieaktywne konta…** – przeszukiwany jest
-  ten kontener.
+  ten kontener;
+- *Przegląd kont*, listy *Nieaktywne*, *Nigdy nie logowane* i *Wyłączone*: przycisk **Kreator nieaktywnych kont…** bierze
+  zaznaczone konta (bez zaznaczenia – całą listę). Okno mówi wtedy nad polami, ile kont dostało; **Znajdź** czyta je od nowa
+  własnym wyszukiwaniem i stosuje własne reguły, więc na liście są tylko te, które kreator sam by znalazł (nieaktywne
+  według jego liczby dni, włączone – chyba że wybrano też wyłączone – i nie z tych, których nigdy nie proponuje). Komunikat
+  podaje, ilu kont nie ma na liście. O zaznaczeniu decydują te same reguły, co zwykle, a nie to, że konto przekazano. Z listy
+  *Wyłączone* opcja *Również konta już wyłączone* jest od razu włączona. Przeszukiwana jest cała domena i tylko użytkownicy.
+  **Szukaj wszystkich kont** usuwa ograniczenie do przekazanych kont i listę. Pola zostają bez zmian, więc **Komputery**
+  pozostają odznaczone, dopóki ich nie zaznaczycie.
 
 ### 5.2 Wyszukiwanie
 
@@ -251,7 +259,7 @@ notatka w opisie: data i kontener, z którego obiekt przyszedł.
   względem domeny), treść notatki i liczby dni.
 - Potrzebne są uprawnienia do wyłączania kont, zapisu opisu i przenoszenia obiektów; bez nich obiekt dostaje błąd w
   wynikach.
-- Nie ma jeszcze usuwania członkostw w grupach, kontaktów i grup, przekazania z *Przeglądu kont* ani eksportu listy.
+- Nie ma jeszcze usuwania członkostw w grupach, kontaktów i grup, przekazania z *Przeglądu komputerów* ani eksportu listy.
 - W domenie podrzędnej okno nie widzi członkostwa w grupach domeny głównej lasu (`adminCount` nadal się liczy).
 - Nie sprawdzono w domenie Windows Server: zachowania `lastLogonTimestamp`, zapytań o członkostwo zagnieżdżone i odczytu
   uprawnień przy dużej liczbie obiektów, uprawnień delegowanych, odmowy kontrolera domeny dla obiektów chronionych ani

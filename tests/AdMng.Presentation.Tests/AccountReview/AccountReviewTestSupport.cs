@@ -139,6 +139,12 @@ internal sealed class HookedSession(IDirectorySession inner, string? server = nu
     /// <summary>Values to add to the objects a search returns (DN → attribute → value).</summary>
     public Dictionary<string, (string Attribute, string Value)> Extra { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// What this DC returns instead of what the shared directory holds (non-replicated values such as badPwdCount); null:
+    /// it does not have the object.
+    /// </summary>
+    public Func<DirectoryObject, DirectoryObject?>? Change { get; set; }
+
     /// <summary>After this many objects of the review query (user filter with attributes) the search waits until cancelled.</summary>
     public int? HoldAfter { get; set; }
 
@@ -169,9 +175,17 @@ internal sealed class HookedSession(IDirectorySession inner, string? server = nu
                 await Release.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            yield return Extra.TryGetValue(obj.DistinguishedName, out var extra)
+            var found = Extra.TryGetValue(obj.DistinguishedName, out var extra)
                 ? obj.With([new AttributeValues(extra.Attribute, [extra.Value])])
                 : obj;
+            if (Change is null)
+            {
+                yield return found;
+            }
+            else if (Change(found) is { } changed)
+            {
+                yield return changed;
+            }
         }
     }
 
