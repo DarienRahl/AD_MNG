@@ -341,6 +341,8 @@ public sealed class GpoCleanupAnalyzerTests
         watch.Stop();
 
         Assert.NotEmpty(result.Proposals);
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), watch.Elapsed.ToString());
+        // A generous bound: it catches a cost that grows with the settings, not a slow runner (14 s was seen on a
+        // loaded Windows runner, 1 s on Linux).
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(45), watch.Elapsed.ToString());
     }
 }

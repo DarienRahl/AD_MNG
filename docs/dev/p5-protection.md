@@ -203,4 +203,10 @@ What a user sees today:
   the rows. A direct delete or move shows them as a notification after the confirmation, and the operation runs.
 - The *New object* dialog is unchanged.
 - The export and the undo are as in section 5.
+- A direct delete with content reads the permissions of every object below after the typed confirmation, with no
+  progress and no Stop (closing the window cancels it). The check before the confirmation (section 4) will move it there.
+
+Known gaps for a later stage (found by the release review, both narrow): an undo of a created, protected unit that got
+children meanwhile removes its protection and then the delete fails; an undo of an undo can put the parent's entry back
+when some of the units were never created.
 

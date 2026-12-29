@@ -3,9 +3,14 @@
      comment, fills {{VERSION}}, {{PREVIOUS}} and {{DOWNLOADS}}, and refuses to release while a TODO comment or an
      empty section is left. Sections "Nowe: ...", "Inne zmiany" and "Co dalej" may be removed or repeated; the others
      are required. Notes are in Polish with an English summary at the end. -->
-<!-- TODO: wstęp – jeden akapit: co w tej wersji najważniejsze (pogrubione nazwy funkcji) -->
+W tej wersji: **kto logował się na komputerze** (karta z sesjami z dzienników komputera), **błędne hasła
+zablokowanych kont na każdym kontrolerze domeny** i **przekazanie kont do kreatora nieaktywnych kont** w *Przeglądzie
+kont*, **kolumna właściciela** w przeglądzie komputerów oraz **ochrona nowej jednostki organizacyjnej przed
+przypadkowym usunięciem** w oknie PowerShell, z ostrzeżeniami przy usuwaniu i przenoszeniu chronionych obiektów.
 
-> **Przed pilotażem ({{VERSION}}).** <!-- TODO: czym zostało sprawdzone i czego nie uruchomiono na prawdziwej domenie Windows Server; po pilotażu nadaj ramce inny tytuł albo ją usuń -->
+> **Przed pilotażem ({{VERSION}}).** Nowe funkcje przeszły testy jednostkowe i testy modeli widoku na fałszywym katalogu
+> i fałszywych dziennikach, a testy interfejsu przechodzą na Windows w CI. Nowych kart i przycisków nikt jeszcze nie
+> oglądał na ekranie, a **na domenie Windows Server żadnej z tych funkcji jeszcze nie uruchamiano**.
 > Lista kontrolna pilotażu: [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
 
 ## Pobieranie
@@ -50,12 +55,20 @@
 
 ## Znane ograniczenia
 
-<!-- TODO: ograniczenia nowych funkcji i to, czego nie sprawdzono na prawdziwej domenie -->
-- Wszystkie ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
+- Logowania na komputerze: nie odczytano żadnego komputera z Windows; tylko logowania przy komputerze, przez pulpit
+  zdalny, z pamięci podręcznej i *uruchom jako* (bez sieciowych, usług i zadań wsadowych); jeden komputer naraz.
+- Błędne hasła: liczniki są na każdym kontrolerze osobno i się nie replikują; nie sprawdzono, czy konto z
+  delegowanymi uprawnieniami je odczyta.
+- Ochrona przed usunięciem: okno *Nowy obiekt* nie chroni jeszcze nowej jednostki, a przy usunięciu wprost z listy
+  ostrzeżenie pojawia się po potwierdzeniu i nie zatrzymuje operacji. Usunięcie z zawartością bardzo dużej jednostki
+  może trwać dłużej niż dotąd (program czyta uprawnienia wszystkich obiektów w środku), bez postępu i przycisku Stop.
+- Pozostałe ograniczenia z wersji {{PREVIOUS}} obowiązują nadal.
 
 ## Co dalej
 
-<!-- TODO: następne kroki z ROADMAP.md (albo usuń ten rozdział) -->
+- Pilotaż na domenie Windows Server według [PILOTAZ.md](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/PILOTAZ.md).
+- Dalsze etapy z [roadmapy](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/README.pl.md#-roadmapa): m.in. cofanie
+  z dziennika sesji, DNS przy komputerach, publikowanie szablonów certyfikatów i odnowa interfejsu (V3).
 
 ## English summary
 
