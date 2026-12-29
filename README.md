@@ -1394,8 +1394,9 @@ description: [docs/dev/u1-user-messages.md](docs/dev/u1-user-messages.md), U1c a
   that DC; accounts that are active after all disappear from the lists, a DC that could not be read is named in the
   message with the reason (e.g. a timeout or access denied).
 - ✅ *Bad password attempts (all DCs)* on the "Locked out now" list: `badPwdCount` and `badPasswordTime` of the chosen
-  accounts from every domain controller, shown per DC and never added up; a DC that could not be read is named, and when
-  the list of DCs cannot be read, only the window's DC is asked and the list says so.
+  accounts from every domain controller. The counts are listed for each DC that has one and never added up, the newest
+  bad password of all DCs is shown with its DC, a DC that could not be read is named, and when the list of DCs cannot be
+  read, only the window's DC is asked and the list says so.
 - ✅ The "Inactive", "Never logged on" and "Disabled" lists hand the selection (or the whole list) to the inactive accounts
   wizard (*Inactive accounts wizard…*), which reads the accounts again and judges them by its own rules
   ([docs/en/WIZARDS.md, chapter 5](docs/en/WIZARDS.md#5-inactive-accounts-and-computers)).

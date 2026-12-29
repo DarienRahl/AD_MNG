@@ -261,6 +261,50 @@ public sealed class NewObjectPermissionsTests
         Assert.Null(plan.Objects[0].ParentProtection);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_refused_new_OU_is_not_taken_for_the_container_that_is_there(bool childFirst)
+    {
+        // OU=IT exists, so its row is refused; the other row creates a unit inside the existing one.
+        var taken = NewOu("IT", _company.EmployeesOu);
+        var child = NewOu("Archiwum", _company.ItOu);
+
+        var plan = childFirst ? await ComposeAsync(child, taken) : await ComposeAsync(taken, child);
+
+        Assert.Equal(3, plan.Objects.Count);
+        var container = plan.Objects[0];
+        Assert.True(container.ForChildrenOnly);
+        Assert.Equal(_company.ItOu, container.DistinguishedName);
+        Assert.Equal([child.Target.DistinguishedName], container.ParentProtection!.Children);
+        Assert.Equal([IssueCodes.AlreadyExists], Errors(Assert.Single(plan.Objects, o => o.ObjectGuid == taken.Target.ObjectGuid)));
+        Assert.Empty(Errors(Assert.Single(plan.Objects, o => o.ObjectGuid == child.Target.ObjectGuid)));
+
+        var result = await ExecuteAsync(plan);
+
+        Assert.Equal(2, result.SucceededCount);
+        Assert.Equal(0x10040, DeniedToEveryone(child.Target.DistinguishedName));
+        Assert.Equal(0x2, DeniedToEveryone(_company.ItOu));
+    }
+
+    [Fact]
+    public async Task The_change_of_the_container_takes_the_entry_and_a_refused_new_OU_with_its_name_stays()
+    {
+        var taken = NewOu("IT", _company.EmployeesOu);
+        var describe = Change(_company.ItOu, new SetValuesOperation(Attr.Description, ["notatka"]));
+        var child = NewOu("Archiwum", _company.ItOu);
+
+        var plan = await ComposeAsync(taken, describe, child);
+
+        Assert.Equal(
+            [describe.Target.ObjectGuid, taken.Target.ObjectGuid, child.Target.ObjectGuid],
+            plan.Objects.Select(o => o.ObjectGuid!.Value));
+        Assert.False(plan.Objects[0].ForChildrenOnly);
+        Assert.Equal([ChangeAction.ModifySecurity, ChangeAction.Modify], plan.Objects[0].Changes.Select(c => c.Action));
+        Assert.Equal([IssueCodes.AlreadyExists], Errors(plan.Objects[1]));
+        Assert.Empty(Errors(plan.Objects[2]));
+    }
+
     [Fact]
     public async Task Only_an_organizational_unit_can_be_asked_to_be_protected()
     {

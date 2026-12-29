@@ -78,6 +78,9 @@ wszystkie fakty o zaznaczonym komputerze, ustalenia raportów i wiersz katalogu.
   adres dopasowywany do podsieci lasu (najdłuższy prefiks, także IPv6). Lokacja kontrolera domeny to lokacja jego obiektu
   serwera. Przy ponad 500 komputerach okno najpierw pyta o zgodę. Komunikaty: *brak podsieci*, *nie rozwiązano*.
 - *Zdalne akcje…*, *Pulpit zdalny*, *Ping* – rozdział 4.
+- *Logowania na tym komputerze…* (jeden zaznaczony komputer) – lista logowań na nim (konto, czas, sposób) z jego
+  dzienników zdarzeń, w karcie okna głównego:
+  [DZIENNIKI-ZDARZEN.md, rozdział 7](DZIENNIKI-ZDARZEN.md#7-logowania-na-komputerze).
 - *Ustaw właściciela…* (`managedBy` z okna wyboru), *Wyłącz…*, *Przenieś…*, *Resetuj konto…*, *Usuń…* – rozdział 3.
 
 Po każdej opublikowanej zmianie zmienione wiersze są odczytywane ponownie.

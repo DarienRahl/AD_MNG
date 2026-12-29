@@ -78,6 +78,8 @@ the selected computer, the report findings and the catalog row. Clicking a heade
   controller is the site of its server object. With more than 500 computers the window first asks for consent. Messages:
   *no subnet*, *not resolved*.
 - *Remote actions…*, *Remote Desktop*, *Ping* – chapter 4.
+- *Logons on this computer…* (one selected computer) – the list of logons on it (account, time, type) from its event
+  logs, in a tab of the main window: [EVENT-LOGS.md, chapter 7](EVENT-LOGS.md#7-logons-on-a-computer).
 - *Set owner…* (`managedBy` from the picker), *Disable…*, *Move…*, *Reset Account…*, *Delete…* – chapter 3.
 
 After each published change, the changed rows are read again.

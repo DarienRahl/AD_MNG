@@ -106,9 +106,9 @@ Three options of ADUC that are not attributes but entries in the permissions of 
 - **Protection does not cover deleting a whole subtree.** *Also delete everything inside the containers (tree delete)*
   removes protected objects inside the container as well.
 - The change plan warns when an object to delete or move is protected, when objects inside content being deleted are
-  protected (the count and up to five names) and when somebody's permissions cannot be read. The warning shows in the
-  preview, in the batch editor and in the plan of the PowerShell window. For a delete or move straight from the list it
-  comes as a notification after the confirmation and **does not stop** the operation.
+  protected (the count and up to five names) and when the permissions of the object, or of objects inside it, cannot be
+  read. The warning shows in the preview, in the batch editor and in the plan of the PowerShell window. For a delete or
+  move straight from the list it comes as a notification after the confirmation and **does not stop** the operation.
 - An organizational unit created in the *New object* dialog is not protected automatically (ADUC ticks the box in its
   dialog): tick it in the properties afterwards. `New-AdmOrganizationalUnit` in the PowerShell window protects a new
   unit by default, like RSAT ([POWERSHELL.md](POWERSHELL.md)).

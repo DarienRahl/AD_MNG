@@ -30,10 +30,10 @@ public static class NewObjectPermissions
 
     /// <summary>
     /// Adds the entry that the protection of the new objects of <paramref name="plan"/> (<see cref="ProtectStep"/>) needs on
-    /// their parent containers: a plan object for each parent whose permissions lack it (merged with an object of the plan with
-    /// the same DN), containers first, and the errors of a parent that does not exist or whose permissions cannot be read or
-    /// written on the objects below it. With an entry in it the plan runs one object at a time
-    /// (<see cref="ChangePlan.OneAtATime"/>), so the entry is written before the objects are.
+    /// their parent containers: a plan object for each parent whose permissions lack it (merged with the plan's change of that
+    /// existing container, never with a new object of the plan), containers first, and the errors of a parent that does not
+    /// exist or whose permissions cannot be read or written on the objects below it. With an entry in it the plan runs one
+    /// object at a time (<see cref="ChangePlan.OneAtATime"/>), so the entry is written before the objects are.
     /// </summary>
     /// <param name="reader">The session's reader (one DC).</param>
     /// <param name="plan">The plan of the new objects.</param>
@@ -59,11 +59,15 @@ public static class NewObjectPermissions
 
         var requirements = PermissionOptionRules.ForParent(PermissionOption.ProtectFromDeletion, enabled: true);
         var containers = new List<ObjectPlan>();
+        var merged = new HashSet<int>();
         foreach (var group in groups)
         {
             var parentDn = group.First().Parent!.ToString();
             var children = group.Select(x => x.Index).ToList();
-            var existingIndex = objects.FindIndex(o => DistinguishedName.AreEqual(o.DistinguishedName, parentDn));
+
+            // The plan's change of this container. A new object with its DN is another object (a refused row that names a
+            // container which is there already): its errors are not the container's.
+            var existingIndex = objects.FindIndex(o => !IsNewObject(o) && DistinguishedName.AreEqual(o.DistinguishedName, parentDn));
             var existing = existingIndex < 0 ? null : objects[existingIndex];
 
             // The plan already writes the entry (a protection of an existing object below the same parent).
@@ -130,6 +134,11 @@ public static class NewObjectPermissions
                     Changes = [entry, .. existing.Changes],
                     Issues = [.. existing.Issues.Where(i => i.Code != IssueCodes.NoChange)],
                 };
+            if (existing is not null)
+            {
+                merged.Add(existingIndex);
+            }
+
             containers.Add(container with
             {
                 ParentProtection = new ParentProtection { Children = [.. children.Select(i => objects[i].DistinguishedName)], EntryStep = entry },
@@ -142,10 +151,10 @@ public static class NewObjectPermissions
             return plan with { Objects = objects };
         }
 
-        var moved = containers.Select(c => PlanningContext.Key(c.DistinguishedName)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return plan with
         {
-            Objects = [.. containers, .. objects.Where(o => !moved.Contains(PlanningContext.Key(o.DistinguishedName)))],
+            // By index: a new object that only has the DN of a container stays in the plan.
+            Objects = [.. containers, .. objects.Where((_, i) => !merged.Contains(i))],
             OneAtATime = true,
         };
     }
@@ -159,9 +168,12 @@ public static class NewObjectPermissions
         return AclPlanning.ForNewObject(delta) with { AceRequirements = requirements };
     }
 
+    /// <summary>An object the plan creates, refused or not.</summary>
+    private static bool IsNewObject(ObjectPlan obj) => obj.Changes.Any(c => c.Action == ChangeAction.Create);
+
     /// <summary>An object the plan creates and protects, and that can run.</summary>
     private static bool IsProtectedNewObject(ObjectPlan obj) =>
-        !obj.HasErrors && obj.Changes.Any(c => c.Action == ChangeAction.Create) && obj.Changes.Any(DeletionProtection.Protects);
+        !obj.HasErrors && IsNewObject(obj) && obj.Changes.Any(DeletionProtection.Protects);
 
     private static DistinguishedName? ParentOf(string distinguishedName) =>
         DistinguishedName.TryParse(distinguishedName, out var dn) && !dn.IsRoot && dn.Parent is { IsRoot: false } parent ? parent : null;

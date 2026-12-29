@@ -1385,9 +1385,9 @@ Profesorze” we wklejonym formatowaniu z logo osadzonym, bezpośrednio przez SM
   tego DC; konta aktywne mimo wszystko znikają z list, kontroler, z którego nie udało się odczytać, jest wymieniony w
   komunikacie razem z powodem (np. upływ limitu czasu albo odmowa dostępu).
 - ✅ *Próby z błędnym hasłem (wszystkie DC)* na liście „Zablokowane teraz”: `badPwdCount` i `badPasswordTime` wybranych kont
-  z każdego kontrolera domeny, pokazane osobno dla każdego DC i nigdy nie sumowane; kontroler, którego nie dało się
-  odczytać, jest wymieniony, a gdy nie da się odczytać listy kontrolerów, zapytany zostaje tylko kontroler okna i lista to
-  mówi.
+  z każdego kontrolera domeny. Liczniki są wypisane przy każdym DC, który ma coś w liczniku, i nigdy nie są sumowane,
+  najnowsze błędne hasło ze wszystkich DC jest pokazane z nazwą kontrolera, kontroler, którego nie dało się odczytać, jest
+  wymieniony, a gdy nie da się odczytać listy kontrolerów, zapytany zostaje tylko kontroler okna i lista to mówi.
 - ✅ Listy „Nieaktywne”, „Nigdy nie logowane” i „Wyłączone” przekazują zaznaczenie (albo całą listę) kreatorowi nieaktywnych
   kont (*Kreator nieaktywnych kont…*), który czyta konta od nowa i ocenia je własnymi regułami
   ([docs/WIZARDS.md, rozdział 5](docs/WIZARDS.md#5-nieaktywne-konta-i-komputery)).
