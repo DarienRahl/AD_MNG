@@ -445,6 +445,7 @@
           <MenuItem b:CommandMenu.Id="computer.manage" />
           <MenuItem b:CommandMenu.Id="computer.eventViewer" />
           <MenuItem b:CommandMenu.Id="events.computer" />
+          <MenuItem b:CommandMenu.Id="events.computerLogons" />
           <MenuItem b:CommandMenu.Id="computer.ping" />
           <MenuItem b:CommandMenu.Id="gpo.model" />
           <Separator />
@@ -1181,7 +1182,7 @@
             <DataTemplate DataType="{x:Type gpclean:GpoCleanupDocumentViewModel}">
               <gpv:GpoCleanupView />
             </DataTemplate>
-            <!-- Event logs (track E): the reader, the lockout source, the failed logons, the account history, the hardening readiness. -->
+            <!-- Event logs (track E): the reader, the lockout source, the failed logons, the account history, the logons on a computer, the hardening readiness. -->
             <DataTemplate DataType="{x:Type evt:EventLogReaderDocumentViewModel}">
               <evtv:EventLogReaderView />
             </DataTemplate>
@@ -1193,6 +1194,9 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type evt:DcHistoryDocumentViewModel}">
               <evtv:DcHistoryView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type evt:ComputerLogonsDocumentViewModel}">
+              <evtv:ComputerLogonsView />
             </DataTemplate>
             <DataTemplate DataType="{x:Type evt:HardeningDocumentViewModel}">
               <evtv:HardeningView />

@@ -37911,4 +37911,231 @@ Saved queries inside: {1}. Subfolders: {2}.</value>
     <value>Objects inside whose permissions cannot be read: {0}. Any of them may be protected from accidental deletion.</value>
   </data>
   <!-- Roadmap phase 5 – protection : end -->
+  <!-- Track E – logons on a computer : begin -->
+  <data name="EvtLogons.Title" xml:space="preserve">
+    <value>Logons on {0}</value>
+  </data>
+  <data name="EvtLogons.Command" xml:space="preserve">
+    <value>Logons on this computer…</value>
+  </data>
+  <data name="EvtLogons.NeverRun" xml:space="preserve">
+    <value>Press Check to read the Security and Remote Desktop logs of this computer.</value>
+  </data>
+  <data name="EvtLogons.Run" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="EvtLogons.RangeLabel" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="EvtLogons.OnlyWithoutLogoff" xml:space="preserve">
+    <value>Only without a logged logoff</value>
+  </data>
+  <data name="EvtLogons.SearchPlaceholder" xml:space="preserve">
+    <value>Search the sessions…</value>
+  </data>
+  <data name="EvtLogons.SessionsHeading" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="EvtLogons.CoverageHeading" xml:space="preserve">
+    <value>Coverage and audit</value>
+  </data>
+  <data name="EvtLogons.AuditHeading" xml:space="preserve">
+    <value>Auditing of logons and logoffs</value>
+  </data>
+  <data name="EvtLogons.RareEventsHeading" xml:space="preserve">
+    <value>Lock and reconnect events</value>
+  </data>
+  <data name="EvtLogons.NotesHeading" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="EvtLogons.ColumnAccount" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="EvtLogons.ColumnKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="EvtLogons.ColumnStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="EvtLogons.ColumnEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="EvtLogons.ColumnState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="EvtLogons.ColumnClient" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="EvtLogons.ColumnSource" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="EvtLogons.ColumnSid" xml:space="preserve">
+    <value>SID</value>
+  </data>
+  <data name="EvtLogons.ColumnClientName" xml:space="preserve">
+    <value>Client name</value>
+  </data>
+  <data name="EvtLogons.ColumnClientAddress" xml:space="preserve">
+    <value>Client address</value>
+  </data>
+  <data name="EvtLogons.ColumnLogonIds" xml:space="preserve">
+    <value>Logon ID</value>
+  </data>
+  <data name="EvtLogons.StartNotLogged" xml:space="preserve">
+    <value>before the range or not logged</value>
+  </data>
+  <data name="EvtLogons.EndAtOrBefore" xml:space="preserve">
+    <value>no later than {0}</value>
+  </data>
+  <data name="EvtLogons.StateLocked" xml:space="preserve">
+    <value>screen locked</value>
+  </data>
+  <data name="EvtLogons.StateDisconnected" xml:space="preserve">
+    <value>disconnected</value>
+  </data>
+  <data name="EvtLogons.ClientLocal" xml:space="preserve">
+    <value>local</value>
+  </data>
+  <data name="EvtLogons.SecurityLogRow" xml:space="preserve">
+    <value>computer – Security log</value>
+  </data>
+  <data name="EvtLogons.RemoteDesktopLogRow" xml:space="preserve">
+    <value>computer – Remote Desktop log</value>
+  </data>
+  <data name="EvtLogons.OpenAccount" xml:space="preserve">
+    <value>Account properties</value>
+  </data>
+  <data name="EvtLogons.ComputerNotFound" xml:space="preserve">
+    <value>The computer account no longer exists.</value>
+  </data>
+  <data name="EvtLogons.NotComputer" xml:space="preserve">
+    <value>The object is not a computer.</value>
+  </data>
+  <data name="EvtLogons.NoDnsName" xml:space="preserve">
+    <value>The computer has no full DNS name in AD, so its logs cannot be read.</value>
+  </data>
+  <data name="EvtLogons.AccountNotFound" xml:space="preserve">
+    <value>The account is not found in the domain (a local account, a deleted one or one of another domain).</value>
+  </data>
+  <data name="EvtLogons.OpenFailed" xml:space="preserve">
+    <value>Could not open the account</value>
+  </data>
+  <data name="EvtLogons.Running" xml:space="preserve">
+    <value>Reading the logons on “{0}”</value>
+  </data>
+  <data name="EvtLogons.Failed" xml:space="preserve">
+    <value>Could not read the logons on “{0}”</value>
+  </data>
+  <data name="EvtLogons.StageObject" xml:space="preserve">
+    <value>reading the computer account</value>
+  </data>
+  <data name="EvtLogons.StageSecurity" xml:space="preserve">
+    <value>reading the Security log, sources: {0}, events: {1}</value>
+  </data>
+  <data name="EvtLogons.StageRemoteDesktop" xml:space="preserve">
+    <value>reading the Remote Desktop log, sources: {0}, events: {1}</value>
+  </data>
+  <data name="EvtLogons.StageEvidence" xml:space="preserve">
+    <value>checking which events the computer records</value>
+  </data>
+  <data name="EvtLogons.Summary" xml:space="preserve">
+    <value>Sessions: {0}, without a logged logoff: {1}, logs read: {2} of 2</value>
+  </data>
+  <data name="EvtLogons.SummaryNothingRead" xml:space="preserve">
+    <value>No log of this computer could be read.</value>
+  </data>
+  <data name="EvtLogons.NoSessions" xml:space="preserve">
+    <value>No session was found. Read: {0}. This does not prove that nobody logged on; see the notes.</value>
+  </data>
+  <data name="EvtLogons.NoSessionsIncomplete" xml:space="preserve">
+    <value>No session was found in what was read ({0}). The read is incomplete, so this does not mean that nobody logged on.</value>
+  </data>
+  <data name="EvtLogons.NoSessionsNothingRead" xml:space="preserve">
+    <value>No log could be read, so nothing is known about logons; see Coverage and audit.</value>
+  </data>
+  <data name="EvtLogons.NoSessionsStopped" xml:space="preserve">
+    <value>The read was stopped before any session was found. This does not mean that nobody logged on.</value>
+  </data>
+  <data name="EvtLogons.NoMatches" xml:space="preserve">
+    <value>No session matches the filters.</value>
+  </data>
+  <data name="EvtLogons.Note.Stopped" xml:space="preserve">
+    <value>The read was stopped: only what was read is shown.</value>
+  </data>
+  <data name="EvtLogons.Note.SecurityNotRead" xml:space="preserve">
+    <value>The Security log was not read completely. Sessions, and their start and end, may be missing.</value>
+  </data>
+  <data name="EvtLogons.Note.RemoteDesktopNotRead" xml:space="preserve">
+    <value>The Remote Desktop log was not read completely. Sessions and client addresses that only it holds are missing.</value>
+  </data>
+  <data name="EvtLogons.Note.RemoteDesktopSkipped" xml:space="preserve">
+    <value>The Remote Desktop log was not asked for, because the computer could not be reached.</value>
+  </data>
+  <data name="EvtLogons.Note.SecurityCoverage" xml:space="preserve">
+    <value>The Security log does not show that it covers the whole range (it starts later, is disabled or its reach is unknown): earlier events are not here.</value>
+  </data>
+  <data name="EvtLogons.Note.RemoteDesktopCoverage" xml:space="preserve">
+    <value>The Remote Desktop log does not show that it covers the whole range (it starts later, is disabled or its reach is unknown): earlier events are not here.</value>
+  </data>
+  <data name="EvtLogons.Note.Dropped" xml:space="preserve">
+    <value>Only the newest events were kept: {0} of {1}. Shorten the range.</value>
+  </data>
+  <data name="EvtLogons.Note.Restarts" xml:space="preserve">
+    <value>Restarts seen in the range: {0}. A session that was open then is shown as ended by a restart.</value>
+  </data>
+  <data name="EvtLogons.Note.Audit" xml:space="preserve">
+    <value>The computer records these events only with auditing on: Audit Logon (4624) and Audit Logoff (4634, 4647), both success. Lock, unlock, disconnect and reconnect (4800, 4801, 4778, 4779) need Audit Other Logon/Logoff Events, which is off by default; restarts (4608) need Audit Security State Change. The Remote Desktop log and event 1100 need no audit setting.</value>
+  </data>
+  <data name="EvtLogons.Note.Access" xml:space="preserve">
+    <value>Reading needs the computer switched on, your account in its local Event Log Readers or Administrators group, and the firewall rule group Remote Event Log Management (off by default on client Windows).</value>
+  </data>
+  <data name="EvtLogons.Note.Retention" xml:space="preserve">
+    <value>How far back the logs reach depends on their size. The oldest event of each is shown under Coverage and audit.</value>
+  </data>
+  <data name="EvtLogons.Note.Scope" xml:space="preserve">
+    <value>Shown are logons at the console, over Remote Desktop, with cached credentials and with run as. Network, batch and service logons are not, nor are failed logons (see Failed logons). The DCs' view of the same logons is under History in DC logs of the account.</value>
+  </data>
+  <data name="EvtLogons.Note.NotNow" xml:space="preserve">
+    <value>“No logoff logged” does not mean that the account is still logged on. Remote actions show who is logged on now.</value>
+  </data>
+  <data name="EvtLogons.Kind.Unknown" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="EvtLogons.Kind.Console" xml:space="preserve">
+    <value>at the console</value>
+  </data>
+  <data name="EvtLogons.Kind.RemoteDesktop" xml:space="preserve">
+    <value>Remote Desktop</value>
+  </data>
+  <data name="EvtLogons.Kind.CachedCredentials" xml:space="preserve">
+    <value>cached credentials</value>
+  </data>
+  <data name="EvtLogons.Kind.RunAs" xml:space="preserve">
+    <value>run as</value>
+  </data>
+  <data name="EvtLogons.Kind.ProgramLogon" xml:space="preserve">
+    <value>logon by a program</value>
+  </data>
+  <data name="EvtLogons.End.NotLogged" xml:space="preserve">
+    <value>no logoff logged</value>
+  </data>
+  <data name="EvtLogons.End.LoggedOff" xml:space="preserve">
+    <value>logged off</value>
+  </data>
+  <data name="EvtLogons.End.Restart" xml:space="preserve">
+    <value>ended by a restart</value>
+  </data>
+  <data name="EvtLogons.End.IdReused" xml:space="preserve">
+    <value>ID used again</value>
+  </data>
+  <data name="EvtLogons.Source.SecurityLog" xml:space="preserve">
+    <value>Security log</value>
+  </data>
+  <data name="EvtLogons.Source.RemoteDesktopLog" xml:space="preserve">
+    <value>Remote Desktop log</value>
+  </data>
+  <data name="EvtLogons.Source.Both" xml:space="preserve">
+    <value>Security and Remote Desktop logs</value>
+  </data>
+  <!-- Track E – logons on a computer : end -->
 </root>

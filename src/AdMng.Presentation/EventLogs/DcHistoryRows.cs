@@ -226,14 +226,17 @@ public sealed partial class LogonSourceRow : ObservableObject
 /// </summary>
 public sealed class SubcategoryEvidenceRow
 {
-    public SubcategoryEvidenceRow(SubcategoryEvidence evidence, ILocalizer localizer)
+    /// <param name="evidence">Seen or cannot tell.</param>
+    /// <param name="localizer">The texts.</param>
+    /// <param name="eventIds">The events of the subcategory that were read; null: those of the DC history.</param>
+    public SubcategoryEvidenceRow(SubcategoryEvidence evidence, ILocalizer localizer, IReadOnlyList<int>? eventIds = null)
     {
         ArgumentNullException.ThrowIfNull(evidence);
         ArgumentNullException.ThrowIfNull(localizer);
         Evidence = evidence;
         HostText = EventHostNames.ShortName(evidence.Host) is { Length: > 0 } shortName ? shortName : evidence.Host;
         SubcategoryText = localizer[SecuritySettingsText.AuditSubcategoryKey(evidence.Subcategory.Id)];
-        EventsText = string.Join(", ", DirectoryChangeHistory.EventIdsOf(evidence.Subcategory).Select(id => id.ToString(CultureInfo.InvariantCulture)));
+        EventsText = string.Join(", ", (eventIds ?? DirectoryChangeHistory.EventIdsOf(evidence.Subcategory)).Select(id => id.ToString(CultureInfo.InvariantCulture)));
         StateText = localizer[evidence.Seen ? L.EventLogsHistory.AuditSeen : L.EventLogsHistory.AuditCannotTell];
     }
 
@@ -245,7 +248,7 @@ public sealed class SubcategoryEvidenceRow
 
     public string SubcategoryText { get; }
 
-    /// <summary>The event IDs of the subcategory the history reads.</summary>
+    /// <summary>The event IDs of the subcategory that are read.</summary>
     public string EventsText { get; }
 
     public string StateText { get; }

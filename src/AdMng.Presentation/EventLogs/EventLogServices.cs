@@ -144,6 +144,8 @@ public sealed class EventLogServices(
 
     public HardeningDocumentViewModel CreateHardening() => new(this);
 
+    public ComputerLogonsDocumentViewModel CreateComputerLogons(string computerDn, string? name) => new(this, computerDn, name);
+
     /// <summary>
     /// The DCs of the session's domain (configuration partition; the PDC emulator marked), the session's DC when the list
     /// cannot be read - <see cref="EventLogDomainControllerList.IsDomainList"/> then is false and the caller must not claim

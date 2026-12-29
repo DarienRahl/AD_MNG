@@ -40,7 +40,7 @@ public class EventLogEntryPointTests
         var harness = await EventLogHarness.CreateAsync();
         using var shell = CreateShell(harness);
 
-        foreach (var id in new[] { "events.open", "events.failedLogons", "events.hardening", "events.lockout", "events.computer" })
+        foreach (var id in new[] { "events.open", "events.failedLogons", "events.hardening", "events.lockout", "events.computer", "events.computerLogons" })
         {
             Assert.NotNull(shell.CommandPalette.Find(id));
         }

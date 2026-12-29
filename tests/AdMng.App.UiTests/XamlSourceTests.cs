@@ -82,6 +82,7 @@ public sealed partial class XamlSourceTests
         "DnsZones/DnsRecordsView.xaml",
         "DnsZones/DnsReviewView.xaml",
         "DnsZones/DnsZonesView.xaml",
+        "EventLogs/ComputerLogonsView.xaml",
         "EventLogs/DcHistoryView.xaml",
         "EventLogs/EventLogReaderView.xaml",
         "EventLogs/FailedLogonsView.xaml",

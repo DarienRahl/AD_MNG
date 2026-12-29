@@ -5,7 +5,8 @@
 Od ścieżki **E** Sternik AD czyta dzienniki zdarzeń kontrolerów domeny, serwerów i stacji oraz pliki `.evtx` – bez
 Podglądu zdarzeń i bez instalowania czegokolwiek – i od razu je **analizuje**: **skąd blokada konta** (z przejściem
 do komputera źródłowego), **nieudane logowania** (zgadywanie haseł, rozpylanie haseł, sprawdzanie istnienia kont,
-sukces po serii niepowodzeń), **historia konta i grup** (zmiany i logowania użytkownika, zmiany członków grupy) oraz
+sukces po serii niepowodzeń), **historia konta i grup** (zmiany i logowania użytkownika, zmiany członków grupy),
+**logowania na komputerze** (kto się na nim logował, kiedy, jak i skąd) oraz
 **gotowość na utwardzenie** (kto przestanie działać bez RC4, NTLMv1 lub niepodpisanego LDAP).
 To **osobna funkcja, niezależna od usługi Sternik Watchdog**: Watchdog stale zbiera
 wybrane zdarzenia DC i przechowuje ich historię, a dzienniki zdarzeń w programie Sternik AD służą do doraźnego
@@ -21,10 +22,11 @@ Specyfikacja dla programistów (po angielsku): [dev/e-event-logs.md](dev/e-event
 |---|---|
 | *Narzędzia → Dzienniki zdarzeń…*, paleta `events.open` | karta **Dzienniki zdarzeń** (czytnik, rozdział 3) |
 | *Narzędzia → Nieudane logowania…*, paleta `events.failedLogons` | karta **Nieudane logowania** (rozdział 5) |
-| *Narzędzia → Gotowość na utwardzenie…*, paleta `events.hardening` | karta **Gotowość na utwardzenie** (rozdział 7) |
+| *Narzędzia → Gotowość na utwardzenie…*, paleta `events.hardening` | karta **Gotowość na utwardzenie** (rozdział 8) |
 | Menu kontekstowe użytkownika, zakładka *Konto* we właściwościach, *Przegląd kont* (konta zablokowane), paleta `events.lockout` | **Skąd blokada konta…** – karta **Skąd blokada konta – <konto>** (rozdział 4) |
 | *Akcja*, menu kontekstowe użytkownika lub grupy, paleta `events.history` | **Historia z dzienników DC…** – karta **Historia z dzienników DC – <nazwa>** (rozdział 6) |
 | Menu kontekstowe komputera, strona *Stan* we właściwościach, paleta `events.computer` | **Dziennik zdarzeń tego komputera** – czytnik ustawiony na ten komputer (uruchamianie Podglądu zdarzeń zostaje) |
+| *Akcja → Komputer*, menu kontekstowe komputera, menu kontekstowe w *Przeglądzie komputerów*, paleta `events.computerLogons` | **Logowania na tym komputerze…** – karta **Logowania na komputerze <nazwa>** (rozdział 7) |
 
 Każda karta należy do swojego okna połączenia i korzysta z jego poświadczeń.
 
@@ -48,8 +50,8 @@ Każda karta należy do swojego okna połączenia i korzysta z jego poświadcze�
   (niepowodzenie); 4624 – *Logowanie* (sukces). Karty pokazują, czy te zdarzenia w ogóle są rejestrowane (rozdział 4).
   Ustawienia inspekcji zmienia się w edytorze ustawień zabezpieczeń GPO
   ([ZASADY-GRUPY.md, rozdział 10](ZASADY-GRUPY.md#10-ustawienia-zabezpieczeń-grupy-lokalne-prawa-zasady-kont-inspekcja-usługi)).
-  Historia konta i grup potrzebuje więcej podkategorii (rozdział 6), a gotowość na utwardzenie – dodatkowej inspekcji i
-  ustawienia diagnostycznego (rozdział 7).
+  Historia konta i grup potrzebuje więcej podkategorii (rozdział 6), logowania na komputerze – inspekcji na tym
+  komputerze (rozdział 7), a gotowość na utwardzenie – dodatkowej inspekcji i ustawienia diagnostycznego (rozdział 8).
 
 ## 3. Czytnik – karta „Dzienniki zdarzeń”
 
@@ -226,7 +228,92 @@ usługą Sternik Watchdog, *Historia w Watchdogu* pokazuje zmiany obiektu, któr
 - Nie w tym etapie: konta komputerów i usług, kontakty, zmiany nazw i przeniesienia obiektów oraz zmiany innych atrybutów,
   konta usunięte i DC innych domen lasu.
 
-## 7. Gotowość na utwardzenie
+## 7. Logowania na komputerze
+
+**Logowania na tym komputerze…** odpowiada, *kto się logował na tym komputerze, kiedy, jak i skąd*, z dzienników samego
+komputera. Tylko czyta: nie ma planu zmian i nic w AD się nie zmienia. Te same logowania od strony kontrolerów domeny
+pokazuje historia konta (rozdział 6).
+
+**Gdzie:** *Akcja → Komputer → Logowania na tym komputerze…*, to samo miejsce w menu kontekstowym komputera na liście, menu
+kontekstowe komputera w *Przeglądzie komputerów* i paleta poleceń (`events.computerLogons`). Bierze jeden zaznaczony
+komputer, a gdy go brak, pozwala wybrać z AD. Jedna karta na komputer; czyta po otwarciu, a *Sprawdź* (albo F5) czyta od
+nowa. Komputer musi mieć w AD pełną nazwę DNS; bez niej nic nie jest czytane i karta to mówi.
+
+**Przedział:** *Ostatnia godzina*, *Ostatnie 24 godziny*, *Ostatnie 7 dni* (domyślnie – sesja często zaczyna się na kilka
+dni przed pytaniem) albo *Własny* (dzień *Do* czytany w całości).
+
+### Co jest na liście
+
+Jeden wiersz to jedna **sesja**, od najnowszej:
+
+| Kolumna | Co pokazuje |
+|---|---|
+| Konto | `DOMENA\nazwa`; przy koncie lokalnym domeną jest nazwa komputera |
+| Rodzaj | przy komputerze, pulpit zdalny, poświadczenia z pamięci podręcznej, uruchom jako, logowanie przez program, nieznany |
+| Początek, Koniec | czas lokalny. Początek, którego dzienniki nie mają, to *przed przedziałem albo niezapisany*; koniec ustalony przez ponowne uruchomienie albo ponownie użyty identyfikator to *najpóźniej …* |
+| Stan | wylogowanie zapisane, zakończona przez ponowne uruchomienie, identyfikator użyty ponownie albo **brak zapisanego wylogowania**; także *ekran zablokowany* i *rozłączona* |
+| Klient | adres klienta (i nazwa, gdy podało ją ponowne połączenie); *lokalnie* przy komputerze |
+| Źródło | dziennik Zabezpieczenia, dziennik pulpitu zdalnego albo oba |
+| Identyfikator logowania | tak jak w dzienniku (administrator z UAC ma dwa) |
+
+- Sesja, której początku dzienniki nie mają, ma rodzaj *nieznany*, chyba że jej wylogowanie mówi o pulpicie zdalnym albo
+  o poświadczeniach z pamięci podręcznej lub pokazuje ją dziennik pulpitu zdalnego: wylogowanie interaktywne zapisują
+  także *uruchom jako* i logowanie przez program.
+- *Brak zapisanego wylogowania* nie oznacza, że konto jest nadal zalogowane: dziennik może być niepełny albo komputer
+  wyłączono. Kto jest zalogowany teraz, pokazują **Zdalne akcje**.
+- *Tylko bez zapisanego wylogowania* i **Ctrl+F** zawężają listę. *Właściwości konta* (albo Enter) otwierają konto
+  znalezione w AD po SID. Sesja widziana tylko w dzienniku pulpitu zdalnego nie ma SID i jest szukana po nazwie, tylko
+  w domenie okna. Konta lokalnego nie da się znaleźć i karta to mówi.
+- *Dziennik zdarzeń tego komputera* otwiera czytnik (rozdział 3) na tym komputerze. *Eksportuj do CSV…* zapisuje pokazane
+  wiersze, z przedziałem i tym, czego nie odczytano, do wskazanego pliku; pierwszy wiersz mówi, że zawiera dane osobowe.
+
+### Co jest czytane
+
+| Przebieg | Dziennik | Zdarzenia |
+|---|---|---|
+| 1 | *Zabezpieczenia* | 4624 i 4634 z typami logowania 2, 10 i 11; 4647, 4778, 4779, 4800, 4801, 4608, 1100 |
+| 2 | *Microsoft-Windows-TerminalServices-LocalSessionManager/Operational* | 21, 23, 24, 25 |
+
+4608 (uruchamianie systemu) i 1100 (zatrzymanie usługi dziennika zdarzeń) nie są sesjami: kończą sesję, która była otwarta
+przed ponownym uruchomieniem. Zdarzenia dopasowuje identyfikator logowania w dzienniku Zabezpieczenia i identyfikator
+sesji w dzienniku pulpitu zdalnego, a sesja znaleziona w obu dziennikach to jeden wiersz, gdy zgadzają się konto i rodzaj,
+a początki różnią się najwyżej o 30 sekund (bez początków porównywane są końce, a bez jednego i drugiego – ostatnie
+rozłączenie albo ponowne połączenie). Konta samego systemu (SYSTEM, konta usług, menedżer okien i sterownik
+czcionek) są pomijane.
+
+Każdy dziennik ma w karcie *Zasięg i inspekcja* własny zasięg i błąd. Dziennik, którego nie da się odczytać, nie ukrywa
+drugiego; gdy nie da się połączyć z komputerem, drugi nie jest czytany. *Zatrzymaj* zostawia to, co odczytano, i mówi, że
+to część. Każdy z dzienników trzyma najwyżej 50 000 zdarzeń; gdy było ich więcej, mówi o tym uwaga. Pusta lista nigdy nie
+znaczy, że nikt się nie logował: mówi, które dzienniki odczytano i czy odczyt jest pełny.
+
+**Nie ma:** logowań sieciowych, wsadowych i usług (typy 3, 4, 5, 8, 9), odblokowań (7, 13), pulpitu zdalnego z
+poświadczeń w pamięci podręcznej (12), nieudanych logowań (rozdział 5) ani wielu komputerów naraz. Nie ma też nazw DNS
+adresów klientów, eksportu do HTML ani wejścia ze strony *Stan* komputera.
+
+### Co komputer musi inspekcjonować
+
+| Zdarzenia | Podkategoria inspekcji na tym komputerze |
+|---|---|
+| 4624 | Logowanie (sukces) |
+| 4634, 4647 | Wylogowywanie (sukces) |
+| 4778, 4779, 4800, 4801 | Inne zdarzenia logowania/wylogowywania (sukces) – **domyślnie wyłączona** |
+| 4608 | Zmiany stanu zabezpieczeń (sukces) |
+| 1100, dziennik pulpitu zdalnego | bez ustawień inspekcji |
+
+Dla 4624 i 4634 karta mówi *zarejestrowane*, *prawdopodobnie nie jest inspekcjonowane* (tylko po sprawdzeniu bez filtra,
+gdy dziennik obejmuje przedział) albo *nie wiadomo*. Zdarzenia blokady ekranu i ponownego połączenia są rzadkie, więc mówi
+tylko, że któreś odczytano, albo że nie da się tego stwierdzić. *Pokaż w modelu* otwiera model zasad grupy komputera.
+Zasady inspekcji ustawia się w edytorze ustawień zabezpieczeń GPO
+([ZASADY-GRUPY.md, rozdział 10](ZASADY-GRUPY.md#10-ustawienia-zabezpieczeń-grupy-lokalne-prawa-zasady-kont-inspekcja-usługi)).
+
+### Czego potrzebuje odczyt
+
+Włączonego komputera; konta operatora w jego lokalnej grupie *Czytelnicy dziennika zdarzeń* albo *Administratorzy*; grupy
+reguł zapory *Zdalne zarządzanie dziennikiem zdarzeń*, w systemach klienckich domyślnie wyłączonej (rozdział 2). Dziennik
+sięga wstecz tak daleko, jak pozwala jego rozmiar: wiersze zasięgu pokazują najstarsze zdarzenie i ostrzegają, gdy
+przedział zaczyna się wcześniej.
+
+## 8. Gotowość na utwardzenie
 
 **Gotowość na utwardzenie** odpowiada, *kto przestanie działać*, gdy wyłączysz RC4 i DES, NTLMv1 (albo NTLM) lub LDAP bez
 podpisywania i z jawnym hasłem. Czyta dzienniki **wszystkich kontrolerów domeny** okna z wybranego przedziału oraz konta w
@@ -311,14 +398,14 @@ wycofujące RC4, powiązania kanału LDAP (3039–3041, 3074, 3075), kont zaufa�
 wierszem, zapisane wyniki, eksport HTML, sprawdzenie zasad inspekcji DC z modelu zasad grupy przed odczytem i stosowanie
 poprawki – później.
 
-## 8. Co Sternik AD zapisuje na dysku
+## 9. Co Sternik AD zapisuje na dysku
 
 Nic z dzienników zdarzeń (zasada 1): zdarzenia, zasięgi, wyniki analiz, nazwy DNS i komunikaty są tylko w pamięci karty,
 dopóki jest otwarta; dziennik diagnostyczny programu nie zawiera treści zdarzeń. Zapisywane są tylko zapisane zapytania
 (rozdział 3). Pliki powstają wyłącznie tam, gdzie wskaże je operator (eksport CSV i HTML). Hasło okna jest tylko w
 pamięci (zasada 2).
 
-## 9. Ograniczenia i pilotaż
+## 10. Ograniczenia i pilotaż
 
 - Sprawdzone testami na fałszywych dziennikach (polskie konta i komputery, scenariusze blokad, rozpylania i
   zgadywania haseł) i testach interfejsu na Windows; odczyt z prawdziwych komputerów przez RPC i z plików `.evtx` –
@@ -328,7 +415,12 @@ pamięci (zasada 2).
   na Windows Server AD musi potwierdzić rejestrowane formaty (konto i obszar w 4769, SID w nieudanym 4768, wielkość liter
   w nazwach w 4776 i 4625), które podkategorie są włączone domyślnie, czas i rozmiar odczytu na zapracowanym DC oraz to,
   że wystarcza grupa *Czytelnicy dziennika zdarzeń*.
-- Gotowość na utwardzenie (rozdział 7) jest sprawdzona testami na fałszywych dziennikach i fałszywym katalogu, jeszcze nie
+- Logowania na komputerze (rozdział 7) są sprawdzone tylko testami na fałszywych dziennikach i fałszywym katalogu:
+  **żaden komputer z Windows nie został odczytany**. Pilotaż musi potwierdzić nazwy i wartości pól 4624, 4634, 4647, 4778,
+  4779, 4800 i 4801 oraz dziennika pulpitu zdalnego, kolejność dwóch wylogowań administratora z UAC, co zapisuje ponowne
+  połączenie pulpitu zdalnego, czy 30 sekund wystarcza do połączenia dwóch dzienników, czy *Czytelnicy dziennika zdarzeń*
+  mogą czytać dziennik pulpitu zdalnego i ile trwa odczyt tygodnia z zapracowanego komputera.
+- Gotowość na utwardzenie (rozdział 8) jest sprawdzona testami na fałszywych dziennikach i fałszywym katalogu, jeszcze nie
   w domenie: pilotaż na Windows Server AD musi potwierdzić nazwy i wartości nowszych pól klucza sesji i wstępnego
   uwierzytelniania w 4768 i 4769, kolejność wartości w 2886–2889, które podkategorie inspekcji są włączone domyślnie, czy
   *Czytelnicy dziennika zdarzeń* mogą czytać dziennik *Usługa katalogowa*, czas odczytu na zapracowanym DC oraz to, że data

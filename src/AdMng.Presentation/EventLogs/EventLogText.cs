@@ -112,6 +112,20 @@ public static class EventLogText
 
     public static string HardeningTableKey(HardeningTable table) => $"EvtHard.Table.{table}";
 
+    /// <summary>How somebody was logged on to a computer ("Remote Desktop").</summary>
+    public static string LogonSessionKindKey(LogonSessionKind kind) => $"EvtLogons.Kind.{kind}";
+
+    /// <summary>What the logs show about the end of a session ("no logoff logged").</summary>
+    public static string SessionEndKey(SessionEndKind kind) => $"EvtLogons.End.{kind}";
+
+    /// <summary>The logs a session was read from (both as one text).</summary>
+    public static string SessionSourceKey(SessionSources sources) => sources switch
+    {
+        SessionSources.SecurityLog => "EvtLogons.Source.SecurityLog",
+        SessionSources.RemoteDesktopLog => "EvtLogons.Source.RemoteDesktopLog",
+        _ => "EvtLogons.Source.Both",
+    };
+
     private static string ChannelKey(string suffix) => $"EvtLog.Channel.{suffix}";
 
     /// <summary>The note keys of the lockout analysis (every constant of <see cref="LockoutNoteKeys"/>).</summary>
@@ -185,6 +199,10 @@ public static class EventLogText
             .Concat(Enum.GetValues<AccountKeyKind>().Select(HardeningAccountKindKey))
             .Concat(Enum.GetValues<AccountKeyRisk>().Where(r => r != AccountKeyRisk.None).Select(HardeningRiskKey))
             .Concat(Enum.GetValues<HardeningTable>().Select(HardeningTableKey))
+            .Concat(Enum.GetValues<LogonSessionKind>().Select(LogonSessionKindKey))
+            .Concat(Enum.GetValues<SessionEndKind>().Select(SessionEndKey))
+            .Concat([SessionSourceKey(SessionSources.SecurityLog), SessionSourceKey(SessionSources.RemoteDesktopLog),
+                SessionSourceKey(SessionSources.SecurityLog | SessionSources.RemoteDesktopLog)])
             .Concat([OutcomeKey(null), OutcomeKey(EventAuditOutcome.Success), OutcomeKey(EventAuditOutcome.Failure)]))
         {
             yield return key;

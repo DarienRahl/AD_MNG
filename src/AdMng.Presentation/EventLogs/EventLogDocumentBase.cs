@@ -382,8 +382,10 @@ public abstract partial class EventLogDocumentBase : ObservableObject, IShellDoc
             return null;
         }
 
+        // A computer may be two sources (two of its logs): it is named once, the panel says which log failed.
         const int Named = 3;
-        var names = string.Join(", ", failed.Take(Named).Select(h => h.Host)) + (failed.Count > Named ? ", …" : string.Empty);
+        var hosts = failed.Select(h => h.Host).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var names = string.Join(", ", hosts.Take(Named)) + (hosts.Count > Named ? ", …" : string.Empty);
         return PageStatus.Attention(
             Localizer.Format(
                 L.EventLogsStatus.NotRead,

@@ -57,6 +57,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
     private readonly WindowsReleaseCatalog _catalog;
     private readonly ComputerActions _actions;
     private readonly IHostAddressResolver? _resolver;
+    private readonly EventLogs.EventLogLauncher? _eventLogs;
     private readonly SerialCancellation _runs = new();
     private readonly SerialCancellation _reads = new();
     private readonly Debouncer _refreshDebouncer;
@@ -90,7 +91,8 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         DomainControllerReader domainControllers,
         WindowsReleaseCatalog catalog,
         ComputerActions actions,
-        IHostAddressResolver? resolver = null)
+        IHostAddressResolver? resolver = null,
+        EventLogs.EventLogLauncher? eventLogs = null)
         : base(services)
     {
         _views = views ?? throw new ArgumentNullException(nameof(views));
@@ -99,6 +101,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _actions = actions ?? throw new ArgumentNullException(nameof(actions));
         _resolver = resolver;
+        _eventLogs = eventLogs;
         Status = new PageStatusHolder(Localizer, services.Dispatcher, services.Lists.StatusLog);
         Status.PropertyChanged += (_, e) =>
         {
@@ -728,6 +731,21 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
 
         await Services.Coordinator.ApplyAsync(new ChangeRequest(Dns(rows), [new SetValuesOperation(Attr.ManagedBy, [picked[0]])], Localizer[L.ComputerReview.SetOwner])).ConfigureAwait(true);
     }
+
+    /// <summary>"Logowania na tym komputerze…" is offered (the window has the event log documents).</summary>
+    public bool IsLogonsAvailable => _eventLogs?.IsAvailable == true;
+
+    /// <summary>"Logowania na tym komputerze…" of the selected computer (the document opens in the main window).</summary>
+    [RelayCommand(CanExecute = nameof(CanShowLogons))]
+    private void ShowLogons()
+    {
+        if (Selection is [var row])
+        {
+            _eventLogs?.OpenComputerLogons(row.Dn, row.Name);
+        }
+    }
+
+    private bool CanShowLogons() => IsLogonsAvailable && HasSingleSelection();
 
     [RelayCommand(CanExecute = nameof(HasSingleSelection))]
     private Task RemoteActionsAsync() =>
@@ -1540,6 +1558,7 @@ public sealed partial class ComputerReviewViewModel : WindowViewModelBase, IHasP
         RemoteActionsCommand.NotifyCanExecuteChanged();
         RemoteDesktopCommand.NotifyCanExecuteChanged();
         PingCommand.NotifyCanExecuteChanged();
+        ShowLogonsCommand.NotifyCanExecuteChanged();
         OpenCommand.NotifyCanExecuteChanged();
     }
 

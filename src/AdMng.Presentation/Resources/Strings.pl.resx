@@ -37911,4 +37911,231 @@ Zapisane zapytania w środku: {1}. Podfoldery: {2}.</value>
     <value>Obiekty wewnątrz, których uprawnień nie można odczytać: {0}. Każdy z nich może być chroniony przed przypadkowym usunięciem.</value>
   </data>
   <!-- Roadmap phase 5 – protection : end -->
+  <!-- Track E – logons on a computer : begin -->
+  <data name="EvtLogons.Title" xml:space="preserve">
+    <value>Logowania na komputerze {0}</value>
+  </data>
+  <data name="EvtLogons.Command" xml:space="preserve">
+    <value>Logowania na tym komputerze…</value>
+  </data>
+  <data name="EvtLogons.NeverRun" xml:space="preserve">
+    <value>Wybierz Sprawdź, aby odczytać dzienniki Zabezpieczenia i pulpitu zdalnego tego komputera.</value>
+  </data>
+  <data name="EvtLogons.Run" xml:space="preserve">
+    <value>Sprawdź</value>
+  </data>
+  <data name="EvtLogons.RangeLabel" xml:space="preserve">
+    <value>Przedział</value>
+  </data>
+  <data name="EvtLogons.OnlyWithoutLogoff" xml:space="preserve">
+    <value>Tylko bez zapisanego wylogowania</value>
+  </data>
+  <data name="EvtLogons.SearchPlaceholder" xml:space="preserve">
+    <value>Szukaj w sesjach…</value>
+  </data>
+  <data name="EvtLogons.SessionsHeading" xml:space="preserve">
+    <value>Sesje</value>
+  </data>
+  <data name="EvtLogons.CoverageHeading" xml:space="preserve">
+    <value>Zasięg i inspekcja</value>
+  </data>
+  <data name="EvtLogons.AuditHeading" xml:space="preserve">
+    <value>Inspekcja logowań i wylogowań</value>
+  </data>
+  <data name="EvtLogons.RareEventsHeading" xml:space="preserve">
+    <value>Zdarzenia blokady ekranu i ponownego połączenia</value>
+  </data>
+  <data name="EvtLogons.NotesHeading" xml:space="preserve">
+    <value>Uwagi</value>
+  </data>
+  <data name="EvtLogons.ColumnAccount" xml:space="preserve">
+    <value>Konto</value>
+  </data>
+  <data name="EvtLogons.ColumnKind" xml:space="preserve">
+    <value>Rodzaj</value>
+  </data>
+  <data name="EvtLogons.ColumnStart" xml:space="preserve">
+    <value>Początek</value>
+  </data>
+  <data name="EvtLogons.ColumnEnd" xml:space="preserve">
+    <value>Koniec</value>
+  </data>
+  <data name="EvtLogons.ColumnState" xml:space="preserve">
+    <value>Stan</value>
+  </data>
+  <data name="EvtLogons.ColumnClient" xml:space="preserve">
+    <value>Klient</value>
+  </data>
+  <data name="EvtLogons.ColumnSource" xml:space="preserve">
+    <value>Źródło</value>
+  </data>
+  <data name="EvtLogons.ColumnSid" xml:space="preserve">
+    <value>SID</value>
+  </data>
+  <data name="EvtLogons.ColumnClientName" xml:space="preserve">
+    <value>Nazwa klienta</value>
+  </data>
+  <data name="EvtLogons.ColumnClientAddress" xml:space="preserve">
+    <value>Adres klienta</value>
+  </data>
+  <data name="EvtLogons.ColumnLogonIds" xml:space="preserve">
+    <value>Identyfikator logowania</value>
+  </data>
+  <data name="EvtLogons.StartNotLogged" xml:space="preserve">
+    <value>przed przedziałem albo niezapisany</value>
+  </data>
+  <data name="EvtLogons.EndAtOrBefore" xml:space="preserve">
+    <value>najpóźniej {0}</value>
+  </data>
+  <data name="EvtLogons.StateLocked" xml:space="preserve">
+    <value>ekran zablokowany</value>
+  </data>
+  <data name="EvtLogons.StateDisconnected" xml:space="preserve">
+    <value>rozłączona</value>
+  </data>
+  <data name="EvtLogons.ClientLocal" xml:space="preserve">
+    <value>lokalnie</value>
+  </data>
+  <data name="EvtLogons.SecurityLogRow" xml:space="preserve">
+    <value>komputer – dziennik Zabezpieczenia</value>
+  </data>
+  <data name="EvtLogons.RemoteDesktopLogRow" xml:space="preserve">
+    <value>komputer – dziennik pulpitu zdalnego</value>
+  </data>
+  <data name="EvtLogons.OpenAccount" xml:space="preserve">
+    <value>Właściwości konta</value>
+  </data>
+  <data name="EvtLogons.ComputerNotFound" xml:space="preserve">
+    <value>Konto komputera już nie istnieje.</value>
+  </data>
+  <data name="EvtLogons.NotComputer" xml:space="preserve">
+    <value>Obiekt nie jest komputerem.</value>
+  </data>
+  <data name="EvtLogons.NoDnsName" xml:space="preserve">
+    <value>Komputer nie ma w AD pełnej nazwy DNS, więc nie można odczytać jego dzienników.</value>
+  </data>
+  <data name="EvtLogons.AccountNotFound" xml:space="preserve">
+    <value>Nie znaleziono konta w domenie (konto lokalne, usunięte albo z innej domeny).</value>
+  </data>
+  <data name="EvtLogons.OpenFailed" xml:space="preserve">
+    <value>Nie udało się otworzyć konta</value>
+  </data>
+  <data name="EvtLogons.Running" xml:space="preserve">
+    <value>Odczytywanie logowań na komputerze „{0}”</value>
+  </data>
+  <data name="EvtLogons.Failed" xml:space="preserve">
+    <value>Nie udało się odczytać logowań na komputerze „{0}”</value>
+  </data>
+  <data name="EvtLogons.StageObject" xml:space="preserve">
+    <value>odczyt konta komputera</value>
+  </data>
+  <data name="EvtLogons.StageSecurity" xml:space="preserve">
+    <value>odczyt dziennika Zabezpieczenia, źródła: {0}, zdarzenia: {1}</value>
+  </data>
+  <data name="EvtLogons.StageRemoteDesktop" xml:space="preserve">
+    <value>odczyt dziennika pulpitu zdalnego, źródła: {0}, zdarzenia: {1}</value>
+  </data>
+  <data name="EvtLogons.StageEvidence" xml:space="preserve">
+    <value>sprawdzanie, które zdarzenia rejestruje komputer</value>
+  </data>
+  <data name="EvtLogons.Summary" xml:space="preserve">
+    <value>Sesje: {0}, bez zapisanego wylogowania: {1}, odczytane dzienniki: {2} z 2</value>
+  </data>
+  <data name="EvtLogons.SummaryNothingRead" xml:space="preserve">
+    <value>Nie udało się odczytać żadnego dziennika tego komputera.</value>
+  </data>
+  <data name="EvtLogons.NoSessions" xml:space="preserve">
+    <value>Nie znaleziono sesji. Odczytano: {0}. Nie wynika z tego, że nikt się nie logował – zobacz uwagi.</value>
+  </data>
+  <data name="EvtLogons.NoSessionsIncomplete" xml:space="preserve">
+    <value>Nie znaleziono sesji w tym, co udało się odczytać ({0}). Odczyt jest niepełny, więc nie wynika z tego, że nikt się nie logował.</value>
+  </data>
+  <data name="EvtLogons.NoSessionsNothingRead" xml:space="preserve">
+    <value>Nie odczytano żadnego dziennika, więc o logowaniach nic nie wiadomo – zobacz Zasięg i inspekcja.</value>
+  </data>
+  <data name="EvtLogons.NoSessionsStopped" xml:space="preserve">
+    <value>Odczyt zatrzymano, zanim znaleziono sesje. Nie wynika z tego, że nikt się nie logował.</value>
+  </data>
+  <data name="EvtLogons.NoMatches" xml:space="preserve">
+    <value>Żadna sesja nie pasuje do filtrów.</value>
+  </data>
+  <data name="EvtLogons.Note.Stopped" xml:space="preserve">
+    <value>Odczyt zatrzymano: pokazano tylko to, co zdążono odczytać.</value>
+  </data>
+  <data name="EvtLogons.Note.SecurityNotRead" xml:space="preserve">
+    <value>Dziennika Zabezpieczenia nie odczytano w całości. Może brakować sesji albo ich początków i końców.</value>
+  </data>
+  <data name="EvtLogons.Note.RemoteDesktopNotRead" xml:space="preserve">
+    <value>Dziennika pulpitu zdalnego nie odczytano w całości. Brakuje sesji i adresów klientów, które są tylko w nim.</value>
+  </data>
+  <data name="EvtLogons.Note.RemoteDesktopSkipped" xml:space="preserve">
+    <value>Dziennika pulpitu zdalnego nie czytano, bo nie udało się połączyć z komputerem.</value>
+  </data>
+  <data name="EvtLogons.Note.SecurityCoverage" xml:space="preserve">
+    <value>Dziennik Zabezpieczenia nie daje pewności, że obejmuje cały przedział (zaczyna się później, jest wyłączony albo ma nieznany zasięg): wcześniejszych zdarzeń tu nie ma.</value>
+  </data>
+  <data name="EvtLogons.Note.RemoteDesktopCoverage" xml:space="preserve">
+    <value>Dziennik pulpitu zdalnego nie daje pewności, że obejmuje cały przedział (zaczyna się później, jest wyłączony albo ma nieznany zasięg): wcześniejszych zdarzeń tu nie ma.</value>
+  </data>
+  <data name="EvtLogons.Note.Dropped" xml:space="preserve">
+    <value>Zachowano tylko najnowsze zdarzenia: {0} z {1}. Skróć przedział.</value>
+  </data>
+  <data name="EvtLogons.Note.Restarts" xml:space="preserve">
+    <value>Ponowne uruchomienia w przedziale: {0}. Sesję otwartą w tym czasie pokazano jako zakończoną przez ponowne uruchomienie.</value>
+  </data>
+  <data name="EvtLogons.Note.Audit" xml:space="preserve">
+    <value>Komputer zapisuje te zdarzenia tylko przy włączonej inspekcji: Inspekcja logowania (4624) i Inspekcja wylogowywania (4634, 4647), w obu przypadkach sukces. Blokada i odblokowanie ekranu oraz rozłączenie i ponowne połączenie (4800, 4801, 4778, 4779) wymagają podkategorii Inspekcja innych zdarzeń logowania/wylogowywania, domyślnie wyłączonej, a ponowne uruchomienie (4608) podkategorii Inspekcja zmian stanu zabezpieczeń. Dziennik pulpitu zdalnego i zdarzenie 1100 nie wymagają ustawień inspekcji.</value>
+  </data>
+  <data name="EvtLogons.Note.Access" xml:space="preserve">
+    <value>Do odczytu komputer musi być włączony, konto musi należeć do jego lokalnej grupy Czytelnicy dziennika zdarzeń albo Administratorzy, a zapora musi przepuszczać grupę reguł „Zdalne zarządzanie dziennikiem zdarzeń” (w systemach klienckich domyślnie wyłączoną).</value>
+  </data>
+  <data name="EvtLogons.Note.Retention" xml:space="preserve">
+    <value>To, jak daleko wstecz sięgają dzienniki, zależy od ich rozmiaru. Najstarsze zdarzenie każdego widać w sekcji Zasięg i inspekcja.</value>
+  </data>
+  <data name="EvtLogons.Note.Scope" xml:space="preserve">
+    <value>Pokazywane są logowania przy komputerze, przez pulpit zdalny, z pamięci podręcznej poświadczeń i przez uruchom jako. Nie ma logowań sieciowych, wsadowych i usług ani nieudanych (zobacz Nieudane logowania). Widok tych samych logowań od strony kontrolerów domeny daje Historia z dzienników DC konta.</value>
+  </data>
+  <data name="EvtLogons.Note.NotNow" xml:space="preserve">
+    <value>„Brak zapisanego wylogowania” nie oznacza, że sesja nadal trwa. Kto korzysta z komputera teraz, pokazują Zdalne akcje.</value>
+  </data>
+  <data name="EvtLogons.Kind.Unknown" xml:space="preserve">
+    <value>nieznany</value>
+  </data>
+  <data name="EvtLogons.Kind.Console" xml:space="preserve">
+    <value>przy komputerze</value>
+  </data>
+  <data name="EvtLogons.Kind.RemoteDesktop" xml:space="preserve">
+    <value>pulpit zdalny</value>
+  </data>
+  <data name="EvtLogons.Kind.CachedCredentials" xml:space="preserve">
+    <value>poświadczenia z pamięci podręcznej</value>
+  </data>
+  <data name="EvtLogons.Kind.RunAs" xml:space="preserve">
+    <value>uruchom jako</value>
+  </data>
+  <data name="EvtLogons.Kind.ProgramLogon" xml:space="preserve">
+    <value>logowanie przez program</value>
+  </data>
+  <data name="EvtLogons.End.NotLogged" xml:space="preserve">
+    <value>brak zapisanego wylogowania</value>
+  </data>
+  <data name="EvtLogons.End.LoggedOff" xml:space="preserve">
+    <value>wylogowanie zapisane</value>
+  </data>
+  <data name="EvtLogons.End.Restart" xml:space="preserve">
+    <value>zakończona przez ponowne uruchomienie</value>
+  </data>
+  <data name="EvtLogons.End.IdReused" xml:space="preserve">
+    <value>identyfikator użyty ponownie</value>
+  </data>
+  <data name="EvtLogons.Source.SecurityLog" xml:space="preserve">
+    <value>dziennik Zabezpieczenia</value>
+  </data>
+  <data name="EvtLogons.Source.RemoteDesktopLog" xml:space="preserve">
+    <value>dziennik pulpitu zdalnego</value>
+  </data>
+  <data name="EvtLogons.Source.Both" xml:space="preserve">
+    <value>dzienniki Zabezpieczenia i pulpitu zdalnego</value>
+  </data>
+  <!-- Track E – logons on a computer : end -->
 </root>

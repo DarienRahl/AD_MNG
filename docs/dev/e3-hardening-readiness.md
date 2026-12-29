@@ -300,8 +300,8 @@ All three parts of section 11 are on the branch of this stage. What a reader sho
   `HardeningUiTests` covers the menu place, the tabs, the fix text, the search, a language switch and a window that cannot
   read event logs.
 
-**Documents:** chapter 7 of [EVENT-LOGS.md](../en/EVENT-LOGS.md) and [DZIENNIKI-ZDARZEN.md](../DZIENNIKI-ZDARZEN.md) (the later
-chapters moved to 8 and 9), pilot scenarios E9 to E12, the README and roadmap rows and a section in `docs/releases/NEXT.md`.
+**Documents:** chapter 8 of [EVENT-LOGS.md](../en/EVENT-LOGS.md) and [DZIENNIKI-ZDARZEN.md](../DZIENNIKI-ZDARZEN.md) (7
+until the chapter *Logons on a computer* was added; the later chapters moved on by one), pilot scenarios E9 to E12, the README and roadmap rows and a section in `docs/releases/NEXT.md`.
 
 **Not run:** the App UI tests and the smoke test (Windows only; the project compiles with no warnings on Linux, and the
 numbers the UI test asserts were checked against the view model with a throwaway probe).

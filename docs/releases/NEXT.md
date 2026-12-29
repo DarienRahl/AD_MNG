@@ -12,6 +12,17 @@
 
 {{DOWNLOADS}}
 
+## Nowe: kto logował się na komputerze
+
+- **Logowania na tym komputerze…** (*Akcja → Komputer*, menu kontekstowe komputera, *Przegląd komputerów*, paleta
+  poleceń) pokazuje w karcie, kto i kiedy logował się na komputerze: przy komputerze, przez pulpit zdalny, z pamięci
+  podręcznej poświadczeń i przez *uruchom jako*, z jakiego adresu i czy zapisano wylogowanie.
+- Program czyta dzienniki *Zabezpieczenia* i pulpitu zdalnego tego komputera. Mówi, czego nie odczytał i czego komputer nie
+  rejestruje; brak wylogowania nie jest przedstawiany jako trwająca sesja (kto korzysta z komputera teraz, pokazują *Zdalne
+  akcje*). Eksport do CSV tylko na żądanie, na dysk nie trafia nic więcej.
+- Sprawdzone testami na fałszywych dziennikach: **nie odczytano nim żadnego komputera z Windows**. Opis:
+  [DZIENNIKI-ZDARZEN.md, rozdział 7](https://github.com/DarienRahl/AD_MNG/blob/v{{VERSION}}/docs/DZIENNIKI-ZDARZEN.md#7-logowania-na-komputerze).
+
 ## Inne zmiany
 
 - **Ochrona przed przypadkowym usunięciem.** Polecenie `New-AdmOrganizationalUnit` w oknie PowerShell chroni nową
@@ -44,3 +55,7 @@
 Sternik AD {{VERSION}} adds the features below; they are tested against a fake directory, not yet on a Windows domain.
 `New-AdmOrganizationalUnit` in the PowerShell window now protects a new organizational unit from accidental deletion by
 default, and the change plan warns when an object to be deleted or moved is protected.
+
+**Who logged on to a computer:** *Logons on this computer…* lists the sessions of one computer – at the console, over
+Remote Desktop, with cached credentials or with run as – with the client address and whether a logoff was logged, from the
+computer's own Security and Remote Desktop logs, and says what was not read. No Windows computer was read with it yet.

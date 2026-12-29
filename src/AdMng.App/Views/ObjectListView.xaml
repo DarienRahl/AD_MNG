@@ -255,6 +255,7 @@
               <MenuItem b:CommandMenu.Id="computer.manage" />
               <MenuItem b:CommandMenu.Id="computer.eventViewer" />
               <MenuItem b:CommandMenu.Id="events.computer" />
+              <MenuItem b:CommandMenu.Id="events.computerLogons" />
               <MenuItem b:CommandMenu.Id="computer.ping" />
               <MenuItem b:CommandMenu.Id="gpo.model" />
               <Separator />

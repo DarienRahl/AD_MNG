@@ -434,8 +434,9 @@ internal static partial class SmokeTest
     /// preview with SYSVOL rows (a sample plan; nothing is executed). No DC and no SYSVOL share is contacted.
     /// </summary>
     /// <summary>
-    /// Track E: the reader, the lockout source of an account, the failed logons, the account history and the hardening
-    /// readiness as tabs of the (disconnected) main window – every view with its "not connected" or "not supported" state.
+    /// Track E: the reader, the lockout source of an account, the failed logons, the account history, the logons on a computer
+    /// and the hardening readiness as tabs of the (disconnected) main window – every view with its "not connected" or "not
+    /// supported" state.
     /// </summary>
     private static async Task RenderEventLogsAsync(MainWindow main)
     {
@@ -451,6 +452,7 @@ internal static partial class SmokeTest
             new(Presentation.EventLogs.EventLogDocumentKind.Lockout) { UserDn = "CN=Jan Kowalski,OU=IT,OU=Pracownicy,OU=Firma," + GroupPolicySamples.DomainDn, Name = "Jan Kowalski" },
             new(Presentation.EventLogs.EventLogDocumentKind.FailedLogons),
             new(Presentation.EventLogs.EventLogDocumentKind.History) { ObjectDn = "CN=Jan Kowalski,OU=IT,OU=Pracownicy,OU=Firma," + GroupPolicySamples.DomainDn, Name = "Jan Kowalski" },
+            new(Presentation.EventLogs.EventLogDocumentKind.ComputerLogons) { ComputerDn = "CN=WAW-PC001,OU=Komputery,OU=Firma," + GroupPolicySamples.DomainDn, Name = "WAW-PC001" },
             new(Presentation.EventLogs.EventLogDocumentKind.Hardening),
         })
         {

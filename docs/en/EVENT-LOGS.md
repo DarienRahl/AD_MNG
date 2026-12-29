@@ -6,7 +6,8 @@ Starting with track **E**, Sternik AD reads the event logs of domain controllers
 `.evtx` files – without Event Viewer and without installing anything – and **analyzes** them right away: **the lockout
 source** (with a jump to the source computer), **failed logons** (password guessing, password spraying, account
 enumeration, success after a series of failures), the **account and group history** (changes and logons of a user,
-membership changes of a group) and **hardening readiness** (who will stop working without RC4, NTLMv1 or unsigned LDAP).
+membership changes of a group), **logons on a computer** (who logged on to it, when, how and from where) and **hardening
+readiness** (who will stop working without RC4, NTLMv1 or unsigned LDAP).
 This is a **separate feature, independent of Sternik Watchdog**: the
 Watchdog continuously collects selected DC events and keeps their history, whereas the event logs in Sternik AD are for
 ad hoc investigation – any channel, any computer, history reaching as far back as the log itself.
@@ -21,10 +22,11 @@ Developer specification (in English): [dev/e-event-logs.md](../dev/e-event-logs.
 |---|---|
 | *Tools → Event logs…*, palette `events.open` | the **Event logs** tab (the reader, chapter 3) |
 | *Tools → Failed logons…*, palette `events.failedLogons` | the **Failed logons** tab (chapter 5) |
-| *Tools → Hardening readiness…*, palette `events.hardening` | the **Hardening readiness** tab (chapter 7) |
+| *Tools → Hardening readiness…*, palette `events.hardening` | the **Hardening readiness** tab (chapter 8) |
 | The user's context menu, the *Account* tab in properties, *Account review* (locked accounts), palette `events.lockout` | **Find the lockout source…** – the **Lockout source – <account>** tab (chapter 4) |
 | *Action*, the context menu of a user or group, palette `events.history` | **History in DC logs…** – the **DC log history – <name>** tab (chapter 6) |
 | The computer's context menu, the *Status* page in properties, palette `events.computer` | **Event log of this computer** – the reader set to this computer (launching Event Viewer remains) |
+| *Action → Computer*, the computer's context menu, the context menu of *Computer review*, palette `events.computerLogons` | **Logons on this computer…** – the **Logons on <name>** tab (chapter 7) |
 
 Each tab belongs to its connection window and uses its credentials.
 
@@ -47,8 +49,8 @@ Each tab belongs to its connection window and uses its credentials.
   (success). The tabs show whether these events are recorded at all (chapter 4). Auditing settings are changed in the GPO
   security settings editor
   ([GROUP-POLICY.md, chapter 10](GROUP-POLICY.md#10-security-settings-local-groups-rights-account-policies-auditing-services)).
-  The account and group history needs more subcategories (chapter 6), and the hardening readiness needs more auditing and a
-  diagnostic setting (chapter 7).
+  The account and group history needs more subcategories (chapter 6), the logons on a computer need auditing on that
+  computer (chapter 7), and the hardening readiness needs more auditing and a diagnostic setting (chapter 8).
 
 ## 3. The reader – the "Event logs" tab
 
@@ -223,7 +225,88 @@ Watchdog, *History in Watchdog* shows the changes of the object that the service
 - Not in this stage: computer and service accounts, contacts, renames and moves of objects and changes of other attributes,
   deleted accounts, and DCs of other domains of the forest.
 
-## 7. Hardening readiness
+## 7. Logons on a computer
+
+**Logons on this computer…** answers *who logged on to this computer, when, how and from where*, from the logs of the
+computer itself. It is read only: there is no change plan and nothing in AD changes. The DCs' view of the same logons is
+the account history (chapter 6).
+
+**Where:** *Action → Computer → Logons on this computer…*, the same place in the context menu of a computer on a list, the
+context menu of a computer in *Computer review*, and the command palette (`events.computerLogons`). It takes the one
+selected computer, else asks you to pick one from AD. There is one tab per computer; it reads when it opens, and *Check*
+(or F5) reads again. The computer needs a full DNS name in AD; without one nothing is read and the tab says so.
+
+**Range:** *Last hour*, *Last 24 hours*, *Last 7 days* (the default – a session often starts days before the question) or
+*Custom* dates (the *To* day is read whole).
+
+### What is listed
+
+One row per **session**, the newest first:
+
+| Column | What it shows |
+|---|---|
+| Account | `DOMAIN\name`; a local account shows the computer name as its domain |
+| Kind | at the console, Remote Desktop, cached credentials, run as, logon by a program, unknown |
+| Start, End | local time. A start the logs do not hold reads *before the range or not logged*; an end found through a restart or a reused ID reads *no later than …* |
+| State | logged off, ended by a restart, ID used again, or **no logoff logged**; also *screen locked* and *disconnected* |
+| Client | the client's address (and its name, when a reconnect gave one); *local* for the console |
+| Source | the Security log, the Remote Desktop log, or both |
+| Logon ID | as logged (an administrator with UAC has two) |
+
+- A session whose start the logs do not hold has the kind *unknown*, unless its logoff says Remote Desktop or cached
+  credentials, or the Remote Desktop log shows it: an interactive logoff is also *run as* and a program's logon.
+- *No logoff logged* does not mean that the account is still logged on: the log may be incomplete or the computer may have
+  been switched off. **Remote actions** shows who is logged on now.
+- *Only without a logged logoff* and **Ctrl+F** narrow the list. *Account properties* (or Enter) opens the account found in
+  AD by its SID. A session seen only in the Remote Desktop log has no SID and is looked up by its name, for the window's
+  domain only. A local account is not found, and the tab says so.
+- *Event log of this computer* opens the reader (chapter 3) on the computer. *Export to CSV…* writes the rows shown, with
+  the range and what was not read, to a file you choose; its first line says that it holds personal data.
+
+### What is read
+
+| Pass | Log | Events |
+|---|---|---|
+| 1 | *Security* | 4624 and 4634 with logon types 2, 10 and 11; 4647, 4778, 4779, 4800, 4801, 4608, 1100 |
+| 2 | *Microsoft-Windows-TerminalServices-LocalSessionManager/Operational* | 21, 23, 24, 25 |
+
+4608 (Windows is starting) and 1100 (the event log service stopped) are not sessions; they end a session that was open
+before a restart. The events are matched by the logon ID in the Security log and by the session ID in the Remote Desktop
+log, and a session found in both logs is one row when the account and the kind agree and the starts differ by at most 30
+seconds (without starts the ends are compared, and without either the last disconnect or reconnect). The system's own
+accounts (SYSTEM, the service accounts, the window manager and font driver) are left out.
+
+Each log has its own coverage and error in the tab *Coverage and audit*. A log that cannot be read does not hide the other;
+when the computer cannot be reached, the second log is not asked for. *Stop* keeps what was read and says that it is
+partial. Each log keeps at most 50,000 events; when more were found, a note says so. An empty list never means that nobody
+logged on: it says which logs were read and whether the read is complete.
+
+**Not listed:** network, batch and service logons (types 3, 4, 5, 8, 9), unlocking (7, 13), cached Remote Desktop (12),
+failed logons (chapter 5), and many computers at once. There are also no DNS names of client addresses, no HTML export
+and no entry point on the computer's *Status* page.
+
+### What the computer must audit
+
+| Events | Audit subcategory on that computer |
+|---|---|
+| 4624 | Logon (success) |
+| 4634, 4647 | Logoff (success) |
+| 4778, 4779, 4800, 4801 | Other Logon/Logoff Events (success) – **off by default** |
+| 4608 | Security State Change (success) |
+| 1100, the Remote Desktop log | no audit setting |
+
+For 4624 and 4634 the tab says *seen*, *probably not audited* (only after a check without a filter, on a log that covers
+the range) or *unknown*. Lock and reconnect events are rare, so it only says that one was read or that it cannot be told.
+*Show in model* opens the Group Policy model of the computer. The audit policy is set in the GPO security settings editor
+([GROUP-POLICY.md, chapter 10](GROUP-POLICY.md#10-security-settings-local-groups-rights-account-policies-auditing-services)).
+
+### What the read needs
+
+The computer switched on; the operator's account in its local *Event Log Readers* or *Administrators* group; the firewall
+rule group *Remote Event Log Management*, which client Windows has off by default (chapter 2). A log reaches back only as
+far as its size allows: the coverage rows show the oldest event and warn when the range starts earlier.
+
+## 8. Hardening readiness
 
 **Hardening readiness** answers *who will stop working* when you turn off RC4 and DES, NTLMv1 (or NTLM) or unsigned and
 clear text LDAP. It reads the logs of **every domain controller** of the window's domain for the chosen time range, and
@@ -303,14 +386,14 @@ NTLM auditing), the KDC events of the *System* log added by the updates that pha
 (3039–3041, 3074, 3075), trust accounts and other domains of the forest. The events behind a row, saved results, HTML
 export, a check of the DCs' audit policy from the Group Policy model before the read and applying a fix come later.
 
-## 8. What Sternik AD writes to disk
+## 9. What Sternik AD writes to disk
 
 Nothing from the event logs (rule 1): events, coverage, analysis results, DNS names and messages are only in the memory of
 the tab while it is open; the program's diagnostic log does not contain event content. Only saved queries are stored
 (chapter 3). Files are created only where the operator points (CSV and HTML export). The window's password is only in
 memory (rule 2).
 
-## 9. Limitations and pilot
+## 10. Limitations and pilot
 
 - Verified with tests on fake logs (Polish accounts and computers, lockout, spraying and password guessing scenarios) and
   with UI tests on Windows; reading from real computers over RPC and from `.evtx` files – a pilot on Windows Server AD
@@ -320,7 +403,12 @@ memory (rule 2).
   Server AD must confirm the logged formats (the account and realm in 4769, the SID in a failed 4768, the case of names in
   4776 and 4625), which subcategories are on by default, the time and volume of a read on a busy DC, and that *Event Log
   Readers* is enough.
-- The hardening readiness (chapter 7) is verified with tests on fake logs and a fake directory, not yet on a domain: a
+- The logons on a computer (chapter 7) are verified with tests on fake logs and a fake directory only: **no Windows
+  computer was read**. A pilot must confirm the field names and values of 4624, 4634, 4647, 4778, 4779, 4800 and 4801 and
+  of the Remote Desktop log, the order of the two logoffs of an administrator with UAC, what a Remote Desktop reconnect
+  logs, that 30 seconds are enough to merge the two logs, whether *Event Log Readers* may read the Remote Desktop log, and
+  how long a week of a busy computer takes.
+- The hardening readiness (chapter 8) is verified with tests on fake logs and a fake directory, not yet on a domain: a
   pilot on Windows Server AD must confirm the names and values of the newer session key and pre-authentication fields of
   4768 and 4769, the order of the values in 2886–2889, which audit subcategories are on by default, whether *Event Log
   Readers* may read the *Directory Service* log, the time a busy DC takes, and that the creation date of *Read-only Domain

@@ -12,7 +12,8 @@ namespace AdMng.Presentation.Computers;
 /// <summary>
 /// Creates the computer windows' view models (K1 design note 7) with the window's services: the review, the remote actions
 /// of one computer and the restart dialog. One per connection window (scoped); the remote client, the resolver, ping and
-/// the tool launcher are application-wide and optional (a host without them – tests, Linux – hides their actions).
+/// the tool launcher are application-wide and optional (a host without them – tests, Linux – hides their actions), and so is
+/// the window's event log launcher ("Logowania na tym komputerze" of the review).
 /// </summary>
 public sealed class ComputerViewModelFactory(
     DialogServices services,
@@ -25,7 +26,8 @@ public sealed class ComputerViewModelFactory(
     IDirectoryConnector? connector = null,
     IHostAddressResolver? resolver = null,
     IRemoteComputerClient? remote = null,
-    IPingService? ping = null)
+    IPingService? ping = null,
+    EventLogs.EventLogLauncher? eventLogs = null)
 {
     private readonly DomainControllerReader _domainControllers = new(connector, services.Errors);
 
@@ -34,7 +36,7 @@ public sealed class ComputerViewModelFactory(
 
     /// <summary>"Przegląd komputerów".</summary>
     public ComputerReviewViewModel CreateReview() =>
-        new(services, views, engines.Csv, _domainControllers, catalog, actions, resolver);
+        new(services, views, engines.Csv, _domainControllers, catalog, actions, resolver, eventLogs);
 
     /// <summary>"Zdalne akcje" of one computer.</summary>
     public RemoteComputerViewModel CreateRemote(string distinguishedName) =>

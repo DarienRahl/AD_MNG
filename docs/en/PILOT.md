@@ -145,8 +145,10 @@ Limitations and details: [GROUP-POLICY.md, chapter 15](GROUP-POLICY.md#15-limita
 | E10 | Access a domain controller's share by IP address (NTLM), then *Hardening readiness* → *NTLM* | 4624 rows (with the NTLM version) and 4776 rows (without one) with the account and workstation; anonymous logons only counted | Event Viewer |
 | E11 | On a test DC set `16 LDAP Interface Events` = 2; an unsigned bind and a simple bind in clear text (e.g. `ldp.exe` on port 389), run the check, then restore the level | the client with its address, identity and binding type; the DC row with the summaries 2886–2888; the order of the values in 2886–2889 as the events describe it; note whether *Event Log Readers* can read the *Directory Service* log | Event Viewer |
 | E12 | *Hardening readiness* with one DC unreachable and with Kerberos auditing switched off on a test DC | an empty table says that the read is incomplete (never that nobody uses it); the note and the audit table name the DC; write down the time a busy DC takes | – |
+| E13 | A test workstation: log on at the console, lock and unlock, log off; log on as another account over Remote Desktop, disconnect, reconnect from a second computer, log off; a `runas` of a third account; then restart it with a session open, and *Logons on this computer…* | every session with its kind, start, end and client address as in Event Viewer; the administrator with UAC is one row with two logon IDs; a session of the two logs is one row; the restarted session is *ended by a restart*; note the field values that did not match and what a Remote Desktop reconnect logs | Event Viewer |
+| E14 | The same computer with an account that is only in *Event Log Readers*, then with the firewall rule group off, then with *Other Logon/Logoff Events* auditing off | what can be read is shown and what cannot has a clear cause in *Coverage and audit* (whether *Event Log Readers* reads the Remote Desktop log: note it); with auditing off the tab never says that nobody logged on; write down the time a week of a busy computer takes | Event Viewer |
 
-Limitations: [EVENT-LOGS.md, chapter 9](EVENT-LOGS.md#9-limitations-and-pilot).
+Limitations: [EVENT-LOGS.md, chapter 10](EVENT-LOGS.md#10-limitations-and-pilot).
 
 ### 3.5 Certificate Services (P1, P2a + P4a)
 
