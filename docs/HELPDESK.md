@@ -107,9 +107,14 @@ Trzy opcje z ADUC, które nie są atrybutami, tylko wpisami w uprawnieniach obie
 - Opcji *Użytkownik nie może zmienić hasła* nie można łączyć z *Użytkownik musi zmienić hasło przy następnym
   logowaniu*.
 - **Ochrona nie obejmuje usunięcia całego poddrzewa.** Opcja *Usuń również całą zawartość kontenerów (usuwanie
-  drzewa)* usuwa też chronione obiekty w kontenerze, a program jeszcze o tym nie ostrzega.
-- Nowa jednostka organizacyjna nie jest chroniona automatycznie (ADUC zaznacza to pole w swoim oknie): zaznacz je potem
-  we właściwościach.
+  drzewa)* usuwa też chronione obiekty w kontenerze.
+- Plan zmian ostrzega, gdy usuwany lub przenoszony obiekt jest chroniony, gdy chronione są obiekty w usuwanej
+  zawartości (liczba i do pięciu nazw) i gdy czyichś uprawnień nie da się odczytać. Ostrzeżenie widać w podglądzie, w
+  edycji zbiorczej i w planie okna PowerShell. Przy usunięciu lub przeniesieniu wprost z listy pojawia się jako
+  powiadomienie już po potwierdzeniu i **nie zatrzymuje** operacji.
+- Jednostka organizacyjna utworzona w oknie *Nowy obiekt* nie jest chroniona automatycznie (ADUC zaznacza to pole w
+  swoim oknie): zaznacz je potem we właściwościach. Polecenie `New-AdmOrganizationalUnit` w oknie PowerShell chroni
+  nową jednostkę domyślnie, jak RSAT ([POWERSHELL.md](POWERSHELL.md)).
 
 ### Kilka obiektów
 

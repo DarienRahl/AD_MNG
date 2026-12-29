@@ -14,6 +14,9 @@
 
 ## Inne zmiany
 
+- **Ochrona przed przypadkowym usunięciem.** Polecenie `New-AdmOrganizationalUnit` w oknie PowerShell chroni nową
+  jednostkę organizacyjną domyślnie, jak RSAT (`-ProtectedFromAccidentalDeletion $false` to wyłącza). Plan zmian
+  ostrzega, gdy usuwany lub przenoszony obiekt, albo obiekt w usuwanej zawartości, jest chroniony.
 <!-- TODO: lista mniejszych zmian widocznych dla użytkownika (albo usuń ten rozdział) -->
 
 ## Sternik Watchdog {{VERSION}}
@@ -39,3 +42,5 @@
 ## English summary
 
 Sternik AD {{VERSION}} adds the features below; they are tested against a fake directory, not yet on a Windows domain.
+`New-AdmOrganizationalUnit` in the PowerShell window now protects a new organizational unit from accidental deletion by
+default, and the change plan warns when an object to be deleted or moved is protected.

@@ -3704,7 +3704,8 @@ simplifications in what already works.
   in a phone book).
 - **ACL-based fields** ("Protect object from accidental deletion", "User cannot change password", "Manager can update
   membership list") are built but not yet verified on Windows Server AD; protection does not cover a delete of a whole
-  subtree and a new organizational unit is not protected automatically
+  subtree (the plan warns about it) and a unit created in the *New object* dialog is not protected automatically
+  (`New-AdmOrganizationalUnit` protects it by default)
   ([HELPDESK.md](docs/en/HELPDESK.md#5-permission-options)).
 - **Security tab** – read only: no editing, no effective access, no auditing entries (SACL), no names for SIDs of
   trusted forests. Built, not yet verified on Windows Server AD (that the entries agree with ADUC, two-domain forests)

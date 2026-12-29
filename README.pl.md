@@ -3632,7 +3632,8 @@ działa.
   po kolumnie sortowania (jak w książce telefonicznej).
 - **Pola oparte o ACL** („Chroń obiekt przed przypadkowym usunięciem”, „Użytkownik nie może zmienić hasła”, „Menedżer
   może aktualizować listę członków”) są zbudowane, ale nie sprawdzono ich jeszcze na Windows Server AD; ochrona nie
-  obejmuje usunięcia całego poddrzewa, a nowa jednostka organizacyjna nie jest chroniona automatycznie
+  obejmuje usunięcia całego poddrzewa (plan o tym ostrzega), a jednostka utworzona w oknie *Nowy obiekt* nie jest
+  chroniona automatycznie (`New-AdmOrganizationalUnit` chroni ją domyślnie)
   ([HELPDESK.md](docs/HELPDESK.md#5-opcje-uprawnień)).
 - **Karta Zabezpieczenia** – tylko do odczytu: bez edycji, dostępu skutecznego, wpisów inspekcji (SACL) i nazw dla SID z
   zaufanych lasów. Zbudowana, jeszcze nie sprawdzona na Windows Server AD (zgodność wpisów z ADUC, lasy z dwiema

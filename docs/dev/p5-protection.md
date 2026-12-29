@@ -190,3 +190,17 @@ Each has a safe default that the stage is built with.
    paragraph in `## English summary`), the "as built" chapter of this note and a line in the R2b note about its decision 2.
 
 All strings are one block in both resx files, directly before `</root>`, marked `Roadmap phase 5 – protection`.
+
+## 14. As built (1.4.0)
+
+Only part 1 (section 13) is built: Core, the engine command and their tests. Sections 3 (the dialog boxes), 4 (the check
+before the typed confirmation and the question of the coordinator), 8 and 9 are **not built yet**.
+
+What a user sees today:
+
+- `New-AdmOrganizationalUnit` protects the new unit by default.
+- Plans of delete and move carry the warnings of section 4. Previews, the batch editor and the pending plan show them on
+  the rows. A direct delete or move shows them as a notification after the confirmation, and the operation runs.
+- The *New object* dialog is unchanged.
+- The export and the undo are as in section 5.
+

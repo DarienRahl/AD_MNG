@@ -239,7 +239,8 @@ Each has a default that the stage is built with.
 1. A password set by the plan: must it be changed at the next logon, and is a reset account unlocked? Default: yes to
    both, as in the program's dialogs. RSAT does neither unless asked.
 2. `New-AdmOrganizationalUnit`: RSAT protects a new OU from accidental deletion. Default for this stage: it does not,
-   refuses `$true` and warns. Is protection needed before release?
+   refuses `$true` and warns. Is protection needed before release? *Decided later (1.4.0): protected by default, like
+   RSAT ([p5-protection.md](p5-protection.md)).*
 3. Generated passwords: only in the preview window after the execution and its confirmed export, never in the console.
    Default: yes.
 4. May one typed password go to several accounts in one command? Default: yes, as the batch editor allows; a password

@@ -583,9 +583,11 @@ The rules:
 - `-Manager` (a user or contact) and `-ManagedBy` (a user, contact or group) name an object that is already in AD.
   `-OtherAttributes` refuses secret attributes and those that a parameter or the directory sets, or that this kind of object does
   not have (`userAccountControl`, `pwdLastSet`, `groupType`, `member`, `proxyAddresses` and others).
-- **A new organizational unit is not protected from accidental deletion** (unlike RSAT): the command warns about it,
-  `-ProtectedFromAccidentalDeletion $false` silences the warning, and `$true` is refused. Protect it on the *Object* tab of its
-  properties after the execution.
+- **A new organizational unit is protected from accidental deletion by default**, as in RSAT;
+  `-ProtectedFromAccidentalDeletion $false` turns it off. The protection is entries in the permissions of the unit and of
+  its parent container (the plan shows them). When the permissions of the parent cannot be read or changed, the command is
+  refused and suggests `$false`. *Undo* takes the protection out first and then deletes the unit. The PowerShell script of
+  the preview has `Set-ADObject -ProtectedFromAccidentalDeletion`.
 - **A new object cannot be used in the same plan** (as `-Path`, `-Identity`, `-Members`, `-Manager` or `-ManagedBy`): the
   commands see only objects that are in AD. To create a unit and users in it, execute the plan with the unit first.
 - `-WhatIf` and `-Confirm` work as in the other commands. The PowerShell script of the preview holds no password (it has
@@ -617,8 +619,8 @@ The rules:
 - **Not everything goes through the plan (the rest of R2).** One object cannot be taken out of the plan (there is *Clear plan*),
   a command of the PowerShell history cannot be copied into the window, and an object that the plan is about to create cannot be
   used in the same plan. There is no `New-AdmComputer`, no parameters `-Instance`, `-Type`, `-PassThru`,
-  `-PasswordNeverExpires`, `-CannotChangePassword`, `-AccountExpirationDate` or `-Country`, no adding of a new object to groups
-  and no protection of a new unit from deletion. There is no `AD:` drive. Do these in the program's windows.
+  `-PasswordNeverExpires`, `-CannotChangePassword`, `-AccountExpirationDate` or `-Country`, and no adding of a new object to
+  groups. There is no `AD:` drive. Do these in the program's windows.
 - **No RSAT modules (stage R3).** `Import-Module ActiveDirectory` and `GroupPolicy` are refused, `Get-ADUser` and the other
   `…-AD…` commands do not exist in the window. Use `Get-AdmUser` and its relatives; R3 will add the modules, pointed at the
   window's domain controller, and translate their write commands into the change plan.

@@ -577,9 +577,11 @@ Zasady:
 - `-Manager` (użytkownik lub kontakt) i `-ManagedBy` (użytkownik, kontakt lub grupa) wskazują obiekt, który już jest w AD.
   `-OtherAttributes` odmawia atrybutów tajnych oraz tych, które ustawia parametr, katalog albo których ten rodzaj obiektu nie
   ma (`userAccountControl`, `pwdLastSet`, `groupType`, `member`, `proxyAddresses` i inne).
-- **Nowa jednostka organizacyjna nie jest chroniona przed przypadkowym usunięciem** (inaczej niż w RSAT): polecenie o tym
-  ostrzega, `-ProtectedFromAccidentalDeletion $false` ucisza ostrzeżenie, a `$true` jest odrzucane. Ochronę włączysz po
-  wykonaniu na karcie *Obiekt* jej właściwości.
+- **Nowa jednostka organizacyjna jest domyślnie chroniona przed przypadkowym usunięciem**, jak w RSAT;
+  `-ProtectedFromAccidentalDeletion $false` to wyłącza. Ochrona to wpisy w uprawnieniach jednostki i kontenera
+  nadrzędnego (widać je w planie). Gdy uprawnień kontenera nadrzędnego nie da się odczytać albo zmienić, polecenie jest
+  odrzucane i podpowiada `$false`. *Cofnij* najpierw zdejmuje ochronę, a potem usuwa jednostkę. Skrypt PowerShell w
+  podglądzie ma `Set-ADObject -ProtectedFromAccidentalDeletion`.
 - **Nowego obiektu nie można użyć w tym samym planie** (jako `-Path`, `-Identity`, `-Members`, `-Manager` czy `-ManagedBy`):
   polecenia widzą tylko obiekty, które są w AD. Żeby utworzyć jednostkę i użytkowników w niej, wykonaj najpierw plan z
   jednostką.
@@ -611,7 +613,7 @@ Zasady:
 - **Nie wszystko przez plan (reszta R2).** Nie da się usunąć z planu jednego obiektu (jest *Wyczyść plan*), przenieść polecenia
   z historii PowerShell do okna ani użyć w tym samym planie obiektu, który plan dopiero tworzy. Nie ma `New-AdmComputer`,
   parametrów `-Instance`, `-Type`, `-PassThru`, `-PasswordNeverExpires`, `-CannotChangePassword`, `-AccountExpirationDate` i
-  `-Country`, dodawania nowego obiektu do grup ani ochrony nowej jednostki przed usunięciem. Nie ma dysku `AD:`. Tego
+  `-Country` ani dodawania nowego obiektu do grup. Nie ma dysku `AD:`. Tego
   dokonasz w oknach programu.
 - **Brak modułów RSAT (etap R3).** `Import-Module ActiveDirectory` i `GroupPolicy` są odrzucane, a `Get-ADUser` i inne polecenia
   `…-AD…` w oknie nie istnieją. Używaj `Get-AdmUser` i jego krewnych; R3 doda moduły skierowane na kontroler domeny okna i
